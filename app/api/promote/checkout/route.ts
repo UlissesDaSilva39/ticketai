@@ -29,7 +29,7 @@ export async function POST(req: NextRequest) {
 
   const admin = createAdminClient();
   const { data: row, error } = await admin
-    .from("promotions")
+    .from("boosts")
     .insert({ owner_id: user.id, kind, ref_id: refId, plan: plan.id, amount_pence: plan.pence })
     .select("id")
     .single();
@@ -50,6 +50,6 @@ export async function POST(req: NextRequest) {
     success_url: `${origin}${back}${sep}promoted=success&session_id={CHECKOUT_SESSION_ID}`,
     cancel_url: `${origin}${back}${sep}promoted=cancelled`,
   });
-  await admin.from("promotions").update({ stripe_session_id: session.id }).eq("id", row.id);
+  await admin.from("boosts").update({ stripe_session_id: session.id }).eq("id", row.id);
   return NextResponse.json({ url: session.url });
 }

@@ -6,8 +6,10 @@ begin;
 alter table public.post_boosts drop constraint if exists post_boosts_source_check;
 alter table public.post_boosts add constraint post_boosts_source_check check (source in ('premium_monthly', 'admin', 'paid'));
 
--- 2) Promotions: a member pays to push their own post, listing, live or profile.
-create table if not exists public.promotions (
+-- 2) Boosts: a member pays to push their own post, listing, live or profile.
+--    (Named "boosts" because a separate "promotions" table already exists for
+--    the event promotion scheduler; that table is not touched.)
+create table if not exists public.boosts (
   id                 uuid primary key default gen_random_uuid(),
   owner_id           uuid not null references auth.users (id) on delete cascade,
   kind               text not null check (kind in ('post', 'listing', 'live', 'profile')),
@@ -20,13 +22,13 @@ create table if not exists public.promotions (
   ends_at            timestamptz,
   created_at         timestamptz not null default now()
 );
-create index if not exists promotions_live_idx on public.promotions (kind, status, ends_at desc);
-create index if not exists promotions_owner_idx on public.promotions (owner_id, created_at desc);
+create index if not exists boosts_live_idx on public.boosts (kind, status, ends_at desc);
+create index if not exists boosts_owner_idx on public.boosts (owner_id, created_at desc);
 
-alter table public.promotions enable row level security;
+alter table public.boosts enable row level security;
 -- Owners see their own; "Promoted" labels are served by the server (service key).
-drop policy if exists "promotions own" on public.promotions;
-create policy "promotions own" on public.promotions for select using (auth.uid() = owner_id);
+drop policy if exists "boosts own" on public.boosts;
+create policy "boosts own" on public.boosts for select using (auth.uid() = owner_id);
 
 -- 3) Ad campaigns: a sponsored card (headline, text, image, link) shown on GRID.
 create table if not exists public.ad_campaigns (
@@ -72,4 +74,4 @@ commit;
 -- Quick check: two rows, rls = true
 select relname as table_name, relrowsecurity as rls
 from pg_class
-where relnamespace = 'public'::regnamespace and relname in ('promotions', 'ad_campaigns');
+where relnamespace = 'public'::regnamespace and relname in ('boosts', 'ad_campaigns');
