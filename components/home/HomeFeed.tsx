@@ -4,7 +4,14 @@ import { useCallback, useEffect, useState } from "react";
 import PromoteButton from "@/components/promote/PromoteButton";
 import TipButton from "@/components/coins/TipButton";
 import Link from "next/link";
-import { HeartIcon, ReplyIcon, RocketIcon } from "@/components/MusicIcons";
+import { Heart, MessageCircle, Rocket, Share2 } from "lucide-react";
+
+// Feed card action buttons: one shape, GRID green when active.
+const ACTION = "inline-flex items-center gap-1 sm:gap-1.5 h-9 px-2.5 sm:px-3.5 rounded-full border text-sm font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500";
+const ACTION_IDLE = "border-gray-200 dark:border-zinc-700 text-gray-700 dark:text-gray-300 hover:border-emerald-500 hover:text-emerald-700 hover:bg-emerald-50 dark:hover:text-emerald-400 dark:hover:bg-emerald-900/20";
+const ACTION_ON = "border-emerald-500 bg-emerald-50 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400";
+const ACTION_PRIMARY = "inline-flex items-center gap-1.5 h-9 px-3 sm:px-4 rounded-full text-sm font-bold text-white bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors";
+const Count = ({ n }: { n: number }) => <span className="sm:ml-0.5 min-w-5 px-1.5 rounded-full bg-black/5 dark:bg-white/10 text-xs font-bold text-center">{n}</span>;
 import ShareMenu from "./ShareMenu";
 import ProBadge from "@/components/ProBadge";
 import { addComment, deleteComment, getComments, incrementShare, type FeedComment } from "@/app/home/actions";
@@ -338,8 +345,8 @@ function PostCard({
   );
 
   return (
-    <article className={`bg-white dark:bg-zinc-900 rounded-xl border p-5 shadow-sm ${post.boosted ? "border-violet-300 dark:border-violet-800" : "border-gray-200 dark:border-zinc-800"}`}>
-      {post.boosted && <p className="mb-2 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-violet-700 dark:text-violet-400"><RocketIcon className="w-3.5 h-3.5" /> Boosted</p>}
+    <article className={`bg-white dark:bg-zinc-900 rounded-xl border p-5 shadow-sm ${post.boosted ? "border-emerald-300 dark:border-emerald-800" : "border-gray-200 dark:border-zinc-800"}`}>
+      {post.boosted && <p className="mb-2 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-emerald-700 dark:text-emerald-400"><Rocket className="w-3.5 h-3.5" aria-hidden="true" /> Promoted</p>}
       <div className="flex items-start gap-3">
         {profileHref ? <Link href={profileHref}>{avatar}</Link> : avatar}
         <div className="flex-1 min-w-0">
@@ -410,41 +417,45 @@ function PostCard({
             </Link>
           )}
 
-          <div className="flex gap-8 mt-4 pt-4 border-t border-gray-100 dark:border-zinc-800">
+          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 mt-4 pt-4 border-t border-gray-100 dark:border-zinc-800">
             <button
               type="button"
               onClick={onHype}
               aria-pressed={liked}
               aria-label={liked ? "Unlike" : "Like"}
-              className={`flex items-center gap-2 text-sm font-semibold transition-colors ${liked ? "text-rose-600" : "text-gray-600 dark:text-gray-400 hover:text-rose-600"}`}
+              className={`${ACTION} ${liked ? "border-rose-200 bg-rose-50 text-rose-600 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-400" : ACTION_IDLE + " hover:!border-rose-300 hover:!text-rose-600 hover:!bg-rose-50 dark:hover:!bg-rose-950/30"}`}
             >
-              <HeartIcon filled={liked} /> Like{post.like_count ? ` (${post.like_count})` : ""}
+              <Heart className={`w-4 h-4 transition-transform ${liked ? "fill-current scale-110" : ""}`} aria-hidden="true" /> <span className="sr-only sm:not-sr-only">Like</span>
+              {post.like_count ? <Count n={post.like_count} /> : null}
             </button>
             <button
               type="button"
               onClick={toggleReplies}
               aria-expanded={replyOpen}
-              className={`flex items-center gap-2 text-sm font-semibold transition-colors ${replyOpen ? "text-emerald-600" : "text-gray-600 dark:text-gray-400 hover:text-emerald-600"}`}
+              className={`${ACTION} ${replyOpen ? ACTION_ON : ACTION_IDLE}`}
             >
-              <ReplyIcon className="w-5 h-5" /> Reply{post.comment_count ? ` (${post.comment_count})` : ""}
+              <MessageCircle className="w-4 h-4" aria-hidden="true" /> <span className="sr-only sm:not-sr-only">Reply</span>
+              {post.comment_count ? <Count n={post.comment_count} /> : null}
             </button>
             <ShareMenu
               url={typeof window !== "undefined" ? `${window.location.origin}/post/${post.id}` : `/post/${post.id}`}
               text={post.body ?? `${name} on GRID`}
-              label={`Share${post.share_count ? ` (${post.share_count})` : ""}`}
+              label={<><span className="sr-only sm:not-sr-only">Share</span>{post.share_count ? <Count n={post.share_count} /> : null}</>}
               onShared={countShare}
+              icon={<Share2 className="w-4 h-4" aria-hidden="true" />}
+              buttonClassName={(open) => `${ACTION} ${open ? ACTION_ON : ACTION_IDLE}`}
             />
-            {!isMine && <TipButton targetType="post" targetId={post.id} creatorName={name} />}
+            {!isMine && <TipButton targetType="post" targetId={post.id} creatorName={name} className={`${ACTION} ${ACTION_IDLE}`} label={<span className="sr-only sm:not-sr-only">Tip</span>} />}
             {canBoost && (
               <div className="ml-auto flex items-center gap-2">
                 {confirmBoost ? (
                   <>
                     <span className="hidden sm:inline text-xs text-gray-500">Pin for 24h? Uses your 1 monthly boost.</span>
-                    <button type="button" onClick={() => setConfirmBoost(false)} className="px-4 py-2 rounded-md text-sm font-bold text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-zinc-800 transition-colors">
+                    <button type="button" onClick={() => setConfirmBoost(false)} className={`${ACTION} ${ACTION_IDLE}`}>
                       Cancel
                     </button>
-                    <button type="button" onClick={boost} className="inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed text-white text-sm font-bold px-6 py-2 rounded-md transition-colors">
-                      <RocketIcon className="w-3.5 h-3.5" /> Confirm boost
+                    <button type="button" onClick={boost} className={ACTION_PRIMARY}>
+                      <Rocket className="w-4 h-4" aria-hidden="true" /> Confirm boost
                     </button>
                   </>
                 ) : (
@@ -453,20 +464,20 @@ function PostCard({
                     onClick={() => setConfirmBoost(true)}
                     disabled={boosting}
                     title="Pin this post to the top of everyone's feed for 24 hours (Premium: 1 per month)"
-                    className="inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed text-white text-sm font-bold px-6 py-2 rounded-md transition-colors"
+                    className={ACTION_PRIMARY}
                   >
-                    <RocketIcon className="w-3.5 h-3.5" /> {boosting ? "Boosting…" : "Boost post"}
+                    <Rocket className="w-4 h-4" aria-hidden="true" /> {boosting ? "Boosting…" : "Boost post"}
                   </button>
                 )}
               </div>
             )}
             {isMine && !post.boosted && (!canBoost || !!boostNote) && (
               <div className="ml-auto">
-                <PromoteButton kind="post" refId={post.id} label="Promote" />
+                <PromoteButton kind="post" refId={post.id} label={<span className="sr-only sm:not-sr-only">Promote</span>} className={ACTION_PRIMARY} />
               </div>
             )}
           </div>
-          {boostNote && <p role="status" className="mt-2 text-xs font-semibold text-violet-700 dark:text-violet-400">{boostNote}</p>}
+          {boostNote && <p role="status" className="mt-2 text-xs font-semibold text-emerald-700 dark:text-emerald-400">{boostNote}</p>}
 
           {replyOpen && (
             <ul className="mt-3 space-y-3" aria-label="Replies">
