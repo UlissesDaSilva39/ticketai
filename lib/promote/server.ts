@@ -25,7 +25,7 @@ export async function activatePromotion(session: Stripe.Checkout.Session) {
   const id = session.metadata?.promotion_id;
   if (session.metadata?.type !== "promotion" || !id || session.payment_status !== "paid") return null;
   const admin = createAdminClient();
-  const { data: row } = await admin.from("promotions").select("*").eq("id", id).maybeSingle();
+  const { data: row } = await admin.from("boosts").select("*").eq("id", id).maybeSingle();
   if (!row) return null;
   if (row.status === "active") return row;
   if (row.stripe_session_id && row.stripe_session_id !== session.id) return null;
@@ -35,13 +35,13 @@ export async function activatePromotion(session: Stripe.Checkout.Session) {
   const ends = new Date(now.getTime() + days * 86400000).toISOString();
   // Only the first caller flips pending -> active.
   const { data: updated } = await admin
-    .from("promotions")
+    .from("boosts")
     .update({ status: "active", starts_at: now.toISOString(), ends_at: ends, stripe_session_id: session.id })
     .eq("id", id)
     .eq("status", "pending")
     .select("*")
     .maybeSingle();
-  if (!updated) return (await admin.from("promotions").select("*").eq("id", id).maybeSingle()).data;
+  if (!updated) return (await admin.from("boosts").select("*").eq("id", id).maybeSingle()).data;
   if (updated.kind === "post") {
     await admin.from("post_boosts").insert({ post_id: updated.ref_id, user_id: updated.owner_id, source: "paid", ends_at: ends });
   }
@@ -60,7 +60,7 @@ export async function handlePromotionEvent(event: Stripe.Event): Promise<boolean
 export async function promotedIds(kind: PromoKind): Promise<string[]> {
   if (!isPromoKind(kind)) return [];
   const { data, error } = await createAdminClient()
-    .from("promotions")
+    .from("boosts")
     .select("ref_id")
     .eq("kind", kind)
     .eq("status", "active")

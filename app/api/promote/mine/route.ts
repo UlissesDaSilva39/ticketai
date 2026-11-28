@@ -17,7 +17,7 @@ export async function GET() {
     admin.from("posts").select("id, body, created_at").eq("author_id", user.id).order("created_at", { ascending: false }).limit(10),
     admin.from("marketplace_listings").select("id, title, price_pence").eq("seller_id", user.id).eq("status", "active").order("created_at", { ascending: false }).limit(10),
     admin.from("live_streams").select("id, title, status").eq("host_id", user.id).neq("status", "ended").order("created_at", { ascending: false }).limit(5),
-    admin.from("promotions").select("kind, ref_id, ends_at").eq("owner_id", user.id).eq("status", "active").gt("ends_at", now),
+    admin.from("boosts").select("kind, ref_id, ends_at").eq("owner_id", user.id).eq("status", "active").gt("ends_at", now),
     admin.from("profiles").select("full_name, username").eq("id", user.id).maybeSingle(),
   ]);
   const activeUntil = new Map((promos.data ?? []).map((p) => [`${p.kind}:${p.ref_id}`, p.ends_at as string]));
