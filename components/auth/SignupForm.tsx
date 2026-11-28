@@ -30,6 +30,8 @@ export default function SignupForm() {
         username: String(form.get("username") || ""),
         role,
         city: String(form.get("city") || ""),
+        acceptTerms: form.get("terms") === "on",
+        marketing: form.get("marketing") === "on",
       });
 
       if ("error" in res && res.error) {
@@ -130,6 +132,17 @@ export default function SignupForm() {
           placeholder="London"
         />
       </div>
+
+      <label className="flex items-start gap-2 text-sm text-gray-700 dark:text-gray-300">
+        <input name="terms" type="checkbox" required className="mt-0.5 w-4 h-4 accent-emerald-600" />
+        <span>
+          I agree to the <Link href="/terms" target="_blank" className="underline">Terms of Service</Link> and <Link href="/privacy" target="_blank" className="underline">Privacy Policy</Link>.
+        </span>
+      </label>
+      <label className="flex items-start gap-2 text-sm text-gray-700 dark:text-gray-300">
+        <input name="marketing" type="checkbox" className="mt-0.5 w-4 h-4 accent-emerald-600" />
+        <span>Send me GRID news, tips and offers (optional).</span>
+      </label>
 
       {error ? <p className="text-sm text-red-600">{error}</p> : null}
 
