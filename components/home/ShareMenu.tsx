@@ -6,13 +6,16 @@ import { ShareIcon } from "@/components/MusicIcons";
 type Props = {
   url: string;
   text: string;
-  label: string;
+  label: React.ReactNode;
   /** Called once when the user actually shares (copies or picks a destination). */
   onShared: () => void;
+  /** Optional button styling (open state appended) and icon, for the feed action row. */
+  buttonClassName?: (open: boolean) => string;
+  icon?: React.ReactNode;
 };
 
 // GRID's own share menu: the same on every device (Windows' share window is confusing).
-export default function ShareMenu({ url, text, label, onShared }: Props) {
+export default function ShareMenu({ url, text, label, onShared, buttonClassName, icon }: Props) {
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -80,9 +83,9 @@ export default function ShareMenu({ url, text, label, onShared }: Props) {
         onClick={() => setOpen((o) => !o)}
         aria-haspopup="menu"
         aria-expanded={open}
-        className={`flex items-center gap-2 text-sm font-semibold transition-colors ${open ? "text-emerald-600" : "text-gray-600 dark:text-gray-400 hover:text-emerald-600"}`}
+        className={buttonClassName ? buttonClassName(open) : `flex items-center gap-2 text-sm font-semibold transition-colors ${open ? "text-emerald-600" : "text-gray-600 dark:text-gray-400 hover:text-emerald-600"}`}
       >
-        <ShareIcon />
+        {icon ?? <ShareIcon />}
         {label}
       </button>
 

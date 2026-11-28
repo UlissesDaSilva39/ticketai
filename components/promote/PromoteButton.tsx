@@ -20,7 +20,7 @@ export default function PromoteButton({
   kind: PromoKind;
   refId: string;
   className?: string;
-  label?: string;
+  label?: React.ReactNode;
   promotedUntil?: string | null;
 }) {
   const [open, setOpen] = useState(false);

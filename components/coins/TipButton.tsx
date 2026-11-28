@@ -7,7 +7,7 @@ import { COIN_PACKS, HOST_SHARE, formatGbp } from "@/lib/live/catalog";
 import { TIP_AMOUNTS } from "@/lib/tips";
 
 /** Tip a post or a profile with GRID coins (creator keeps 70%). */
-export default function TipButton({ targetType, targetId, creatorName, className, label = "Tip" }: { targetType: "post" | "profile"; targetId: string; creatorName: string; className?: string; label?: string }) {
+export default function TipButton({ targetType, targetId, creatorName, className, label = "Tip" }: { targetType: "post" | "profile"; targetId: string; creatorName: string; className?: string; label?: React.ReactNode }) {
   const [open, setOpen] = useState(false);
   const [amount, setAmount] = useState(100);
   const [balance, setBalance] = useState<number | null>(null);
