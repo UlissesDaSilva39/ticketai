@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { recordReferral } from "@/lib/referrals";
+import { consentRecord } from "@/lib/legal";
 
 // Google (OAuth) and email-confirmation links land here with a one-time ?code=.
 // We swap it for a session cookie, make sure a profile row exists, then redirect.
@@ -57,6 +58,14 @@ export async function GET(req: Request) {
       { onConflict: "id" }
     );
     if (profileError) console.error("[auth/callback] profile upsert failed:", profileError);
+
+    // New Google sign-up: record that they ticked the Terms/Privacy box on /signup.
+    if (url.searchParams.get("terms") === "1") {
+      const { error: consentError } = await admin.auth.admin.updateUserById(user.id, {
+        user_metadata: { ...meta, ...consentRecord(url.searchParams.get("marketing") === "1") },
+      });
+      if (consentError) console.error("[auth/callback] consent not recorded:", consentError.message);
+    }
 
     // New Google sign-up through an invite link (/signup?ref=CODE).
     const ref = url.searchParams.get("ref");

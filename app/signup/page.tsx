@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState, useTransition } from "react";
+import { Check, Eye, EyeOff } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { signUp } from "./actions";
@@ -19,6 +20,11 @@ export default function SignupPage() {
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [confirm, setConfirm] = useState("");
+  const [showPw, setShowPw] = useState(false);
+  const [agree, setAgree] = useState(false);
+  const [marketing, setMarketing] = useState(false);
+  const [agreeError, setAgreeError] = useState(false);
   const [isLoading, startTransition] = useTransition();
   const [googleLoading, setGoogleLoading] = useState(false);
   const [error, setError] = useState("");
@@ -51,9 +57,14 @@ export default function SignupPage() {
     if (!fullName.trim()) return setError("Please enter your full name.");
     const weak = passwordProblem(password, email);
     if (weak) return setError(weak);
+    if (password !== confirm) return setError("The two passwords don't match.");
+    if (!agree) {
+      setAgreeError(true);
+      return setError("Please tick the box to agree to the Terms of Service and Privacy Policy.");
+    }
 
     startTransition(async () => {
-      const res = await signUp({ email, password, full_name: fullName, role: profileRole, ref });
+      const res = await signUp({ email, password, full_name: fullName, role: profileRole, ref, acceptTerms: agree, marketing });
       if ("error" in res && res.error) {
         setError(res.error);
         return;
@@ -69,9 +80,17 @@ export default function SignupPage() {
 
   const handleGoogle = async () => {
     setError("");
+    if (!agree) {
+      // Google sign-up also needs the agreement: point them to the box.
+      setAgreeError(true);
+      setError("Please tick the box to agree to the Terms of Service and Privacy Policy first.");
+      document.getElementById("agree")?.scrollIntoView({ behavior: "smooth", block: "center" });
+      document.getElementById("agree")?.focus();
+      return;
+    }
     setGoogleLoading(true);
     const next = `/onboarding`;
-    const params = new URLSearchParams({ next, ...(role ? { role: profileRole } : {}), ...(ref ? { ref } : {}) });
+    const params = new URLSearchParams({ next, terms: "1", ...(marketing ? { marketing: "1" } : {}), ...(role ? { role: profileRole } : {}), ...(ref ? { ref } : {}) });
     const { error } = await createClient().auth.signInWithOAuth({
       provider: "google",
       options: { redirectTo: `${window.location.origin}/auth/callback?${params}` },
@@ -225,14 +244,75 @@ export default function SignupPage() {
             {/* Password */}
             <div>
               <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">Password</label>
+              <div className="relative">
+                <input
+                  id="password"
+                  type={showPw ? "text" : "password"}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder={PASSWORD_HINT}
+                  autoComplete="new-password"
+                  className="w-full bg-white dark:bg-zinc-900 border border-gray-300 dark:border-zinc-700 rounded-xl pl-4 pr-12 py-3 text-sm focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPw((v) => !v)}
+                  aria-label={showPw ? "Hide passwords" : "Show passwords"}
+                  aria-pressed={showPw}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 p-2 rounded-lg text-gray-500 hover:text-emerald-600"
+                >
+                  {showPw ? <EyeOff className="w-4 h-4" aria-hidden="true" /> : <Eye className="w-4 h-4" aria-hidden="true" />}
+                </button>
+              </div>
+            </div>
+
+            {/* Confirm password */}
+            <div>
+              <label htmlFor="confirm-password" className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">Confirm Password</label>
               <input
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder={PASSWORD_HINT}
+                id="confirm-password"
+                type={showPw ? "text" : "password"}
+                value={confirm}
+                onChange={(e) => setConfirm(e.target.value)}
+                placeholder="Type your password again"
                 autoComplete="new-password"
-                className="w-full bg-white dark:bg-zinc-900 border border-gray-300 dark:border-zinc-700 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500"
+                aria-invalid={!!confirm && confirm !== password}
+                aria-describedby="confirm-hint"
+                className={`w-full bg-white dark:bg-zinc-900 border rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-1 ${confirm && confirm !== password ? "border-red-400 focus:border-red-500 focus:ring-red-500" : "border-gray-300 dark:border-zinc-700 focus:border-emerald-500 focus:ring-emerald-500"}`}
               />
+              <p id="confirm-hint" className={`mt-1.5 text-xs flex items-center gap-1 ${!confirm ? "text-transparent" : confirm === password ? "text-emerald-700 dark:text-emerald-400" : "text-red-600"}`} aria-live="polite">
+                {confirm ? (confirm === password ? <><Check className="w-3.5 h-3.5" aria-hidden="true" /> Passwords match</> : "Passwords don't match yet") : "."}
+              </p>
+            </div>
+
+            {/* Agreements */}
+            <div className={`space-y-3 rounded-xl border p-4 ${agreeError && !agree ? "border-red-300 bg-red-50/60 dark:border-red-900 dark:bg-red-950/30" : "border-gray-200 dark:border-zinc-800 bg-white/60 dark:bg-zinc-900/60"}`}>
+              <label className="flex items-start gap-3 text-sm text-gray-700 dark:text-gray-300 cursor-pointer">
+                <input
+                  id="agree"
+                  type="checkbox"
+                  checked={agree}
+                  onChange={(e) => {
+                    setAgree(e.target.checked);
+                    if (e.target.checked) {
+                      setAgreeError(false);
+                      setError("");
+                    }
+                  }}
+                  aria-required="true"
+                  aria-invalid={agreeError && !agree}
+                  className="mt-0.5 w-5 h-5 flex-none rounded accent-emerald-600"
+                />
+                <span>
+                  I agree to GRID&apos;s{" "}
+                  <Link href="/terms" target="_blank" className="font-semibold text-emerald-700 dark:text-emerald-400 hover:underline">Terms of Service</Link> and{" "}
+                  <Link href="/privacy" target="_blank" className="font-semibold text-emerald-700 dark:text-emerald-400 hover:underline">Privacy Policy</Link>. <span className="text-red-600" aria-hidden="true">*</span>
+                </span>
+              </label>
+              <label className="flex items-start gap-3 text-sm text-gray-700 dark:text-gray-300 cursor-pointer">
+                <input type="checkbox" checked={marketing} onChange={(e) => setMarketing(e.target.checked)} className="mt-0.5 w-5 h-5 flex-none rounded accent-emerald-600" />
+                <span>Send me GRID news, gig opportunities and offers by email. <span className="text-gray-500">Optional, unsubscribe any time.</span></span>
+              </label>
             </div>
 
             {error && (
@@ -244,14 +324,14 @@ export default function SignupPage() {
             {/* Submit Button */}
             <button
               type="submit"
-              disabled={!role || !email || !password || isLoading}
+              disabled={!role || !email || !password || !confirm || isLoading}
               className="w-full bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold py-3.5 rounded-xl transition-colors flex items-center justify-center gap-2 mt-2"
             >
               {isLoading ? "Creating account..." : "Create Free Account →"}
             </button>
 
             <p className="text-center text-xs text-gray-500 mt-4">
-              By signing up, you agree to our <Link href="/legal" className="text-emerald-600 hover:underline">Terms of Service</Link> and <Link href="/legal" className="text-emerald-600 hover:underline">Privacy Policy</Link>.
+              See how we use your data in our <Link href="/privacy" target="_blank" className="text-emerald-600 hover:underline">Privacy Policy</Link>.
             </p>
           </form>
 

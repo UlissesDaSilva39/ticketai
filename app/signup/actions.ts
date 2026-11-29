@@ -6,6 +6,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { clientIp, rateLimit } from "@/lib/rate-limit";
 import { passwordProblem } from "@/lib/auth/password-policy";
 import { recordReferral } from "@/lib/referrals";
+import { consentRecord } from "@/lib/legal";
 
 // Must match the live check constraint on public.profiles.role:
 // attendee, promoter, venue, artist, a_and_r, record_company (admin is staff-only).
@@ -20,6 +21,10 @@ type SignupInput = {
   city?: string;
   /** Invite code from /signup?ref=CODE */
   ref?: string | null;
+  /** Ticked "I agree to the Terms of Service and Privacy Policy" (required). */
+  acceptTerms: boolean;
+  /** Ticked "Send me news and offers" (optional, off by default). */
+  marketing?: boolean;
 };
 
 export type SignupResult =
@@ -62,6 +67,7 @@ export async function signUp(input: SignupInput): Promise<SignupResult> {
   const role = input.role;
   const city = (input.city ?? "").trim();
 
+  if (!input.acceptTerms) return { error: "Please agree to the Terms of Service and Privacy Policy to create your account." };
   if (!email || !password) return { error: "Email and password are required." };
   const weak = passwordProblem(password, email);
   if (weak) return { error: weak };
@@ -94,7 +100,7 @@ export async function signUp(input: SignupInput): Promise<SignupResult> {
     email,
     password,
     options: {
-      data: { full_name, username, role },
+      data: { full_name, username, role, ...consentRecord(!!input.marketing) },
       emailRedirectTo: `${origin}/auth/callback?next=/onboarding`,
     },
   });
