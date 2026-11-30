@@ -3,13 +3,14 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { CalendarDays, Eye, Inbox, MessageSquareQuote, Pause, Pencil, Play, Plus, ShoppingBag, Star, Store, Trash2 } from "lucide-react";
+import { BarChart3, CalendarDays, Eye, Inbox, MessageSquareQuote, Pause, Pencil, Play, Plus, ShoppingBag, Star, Store, Trash2 } from "lucide-react";
 import { CATEGORIES, ORDER_STATUS, gbp, type Package, type ServiceCategory } from "@/lib/services/catalog";
 
 type Mine = { id: string; category: ServiceCategory; specialty: string; title: string; status: string; packages: Package[]; views: number; rating_avg: number; rating_count: number; orders_completed: number };
 type OrderRow = { id: string; title: string; status: string; kind: string; total_pence: number; price_pence: number; seller_fee_pence: number; seller_earn_pence: number; released: boolean; event_date: string | null; due_at: string | null; created_at: string; other: string };
 type Quote = { id: string; listingTitle: string; other: string; brief: string; event_date: string | null; hours: number | null; price_pence: number | null; delivery_days: number | null; seller_note: string | null; status: string; created_at: string };
-type Tab = "orders" | "purchases" | "quotes" | "calendar" | "listings";
+type Tab = "orders" | "purchases" | "quotes" | "calendar" | "listings" | "stats";
+type Stats = { views: number; orders: number; conversion: number; earnedThisMonth: number; earnedTotal: number; inEscrow: number; rating: number | null; reviews: number; repeatBuyers: number; responseHours: number | null; listings: { id: string; title: string; views: number; orders: number; conversion: number; rating: number; reviews: number }[] };
 
 const card = "bg-white dark:bg-zinc-900 rounded-2xl border border-gray-200 dark:border-zinc-800";
 const btn = "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold border border-gray-300 dark:border-zinc-700 text-gray-700 dark:text-gray-200 hover:border-emerald-500";
@@ -20,24 +21,27 @@ const ACTIVE = ["in_progress", "delivered", "revision", "booked", "awaiting_bala
 export default function Dashboard() {
   const router = useRouter();
   const sp = useSearchParams();
-  const [tab, setTab] = useState<Tab>((["orders", "purchases", "quotes", "calendar", "listings"].includes(sp.get("tab") ?? "") ? sp.get("tab") : "orders") as Tab);
+  const [tab, setTab] = useState<Tab>((["orders", "purchases", "quotes", "calendar", "listings", "stats"].includes(sp.get("tab") ?? "") ? sp.get("tab") : "orders") as Tab);
   const [listings, setListings] = useState<Mine[] | null>(null);
   const [orders, setOrders] = useState<{ selling: OrderRow[]; buying: OrderRow[] } | null>(null);
   const [quotes, setQuotes] = useState<{ received: Quote[]; sent: Quote[] } | null>(null);
   const [days, setDays] = useState<{ day: string; status: string; order_id: string | null }[] | null>(null);
+  const [stats, setStats] = useState<Stats | null>(null);
 
   const load = useCallback(async () => {
-    const [l, o, q, d] = await Promise.all([
+    const [l, o, q, d, st] = await Promise.all([
       fetch("/api/services/mine", { cache: "no-store" }),
       fetch("/api/services/orders", { cache: "no-store" }),
       fetch("/api/services/quotes", { cache: "no-store" }),
       fetch("/api/services/availability", { cache: "no-store" }),
+      fetch("/api/services/stats", { cache: "no-store" }),
     ]);
     if (l.status === 401) return router.replace("/login?redirect=/services/dashboard");
     setListings((await l.json().catch(() => ({}))).listings ?? []);
     setOrders(await o.json().catch(() => ({ selling: [], buying: [] })));
     setQuotes(await q.json().catch(() => ({ received: [], sent: [] })));
     setDays((await d.json().catch(() => ({}))).days ?? []);
+    setStats(await st.json().catch(() => null));
   }, [router]);
   useEffect(() => {
     load();
@@ -59,6 +63,7 @@ export default function Dashboard() {
     { id: "quotes", label: "Quotes", Icon: MessageSquareQuote, badge: pendingQuotes },
     { id: "calendar", label: "Calendar", Icon: CalendarDays },
     { id: "listings", label: "My services", Icon: Store },
+    { id: "stats", label: "Stats", Icon: BarChart3 },
   ];
 
   return (
@@ -99,6 +104,7 @@ export default function Dashboard() {
         {(tab === "orders" || tab === "purchases") && <OrderList rows={tab === "orders" ? orders?.selling ?? null : orders?.buying ?? null} seller={tab === "orders"} />}
         {tab === "quotes" && <Quotes data={quotes} reload={load} />}
         {tab === "calendar" && <Calendar days={days} reload={load} />}
+        {tab === "stats" && <StatsView s={stats} />}
         {tab === "listings" && (
           listings === null ? <div className="h-32 rounded-2xl bg-white dark:bg-zinc-900 animate-pulse" /> : listings.length === 0 ? (
             <div className={`${card} p-8 text-center`}>
@@ -258,6 +264,50 @@ function Calendar({ days, reload }: { days: { day: string; status: string; order
         })}
       </div>
       <div className="flex gap-4 mt-3 text-xs text-gray-500"><span className="inline-flex items-center gap-1"><span className="w-3 h-3 rounded bg-emerald-600" /> Booked</span><span className="inline-flex items-center gap-1"><span className="w-3 h-3 rounded bg-gray-300 dark:bg-zinc-700" /> Blocked</span></div>
+    </div>
+  );
+}
+
+function StatsView({ s }: { s: Stats | null }) {
+  if (!s || !("views" in s)) return <div className="h-40 rounded-2xl bg-white dark:bg-zinc-900 animate-pulse" />;
+  const tiles: [string, string, string][] = [
+    ["Listing views", s.views.toLocaleString("en-GB"), "All your services"],
+    ["Orders", String(s.orders), `${s.conversion}% of views became orders`],
+    ["Earned this month", gbp(s.earnedThisMonth), `${gbp(s.earnedTotal)} all time`],
+    ["Held for you", gbp(s.inEscrow), "Released when buyers approve"],
+    ["Rating", s.rating ? `${s.rating.toFixed(1)} ★` : "—", `${s.reviews} review${s.reviews === 1 ? "" : "s"}`],
+    ["Reply time", s.responseHours != null ? `${Math.max(1, Math.round(s.responseHours))} h` : "—", s.responseHours != null && s.responseHours < 24 ? "Fast Responder badge" : "Reply to quotes within 24 h to earn a badge"],
+  ];
+  return (
+    <div className="space-y-5">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {tiles.map(([k, v, sub]) => (
+          <div key={k} className={`${card} p-4`}>
+            <p className="text-xs text-gray-500">{k}</p>
+            <p className="text-2xl font-bold text-gray-900 dark:text-white">{v}</p>
+            <p className="text-xs text-gray-500">{sub}</p>
+          </div>
+        ))}
+      </div>
+      <p className="text-sm text-gray-600 dark:text-gray-400">{s.repeatBuyers} repeat buyer{s.repeatBuyers === 1 ? "" : "s"}. Tips: answer quotes quickly, add portfolio links, and <Link href="/boost" className="font-semibold text-emerald-700 dark:text-emerald-400 hover:underline">Boost</Link> your best listing to appear first.</p>
+      {s.listings.length > 0 && (
+        <div className={`${card} overflow-x-auto`}>
+          <table className="w-full text-sm">
+            <thead><tr className="text-left text-gray-500"><th className="p-3">Service</th><th className="p-3">Views</th><th className="p-3">Orders</th><th className="p-3">Conversion</th><th className="p-3">Rating</th></tr></thead>
+            <tbody>
+              {s.listings.map((l) => (
+                <tr key={l.id} className="border-t border-gray-100 dark:border-zinc-800">
+                  <td className="p-3"><Link href={`/services/${l.id}`} className="font-semibold text-gray-900 dark:text-white hover:underline">{l.title}</Link></td>
+                  <td className="p-3">{l.views}</td>
+                  <td className="p-3">{l.orders}</td>
+                  <td className="p-3">{l.conversion}%</td>
+                  <td className="p-3">{l.reviews ? `${l.rating.toFixed(1)} (${l.reviews})` : "—"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
     </div>
   );
 }

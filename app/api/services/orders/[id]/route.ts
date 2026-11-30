@@ -45,7 +45,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
   const [{ data: o }, { data: events }, { data: review }] = await Promise.all([
     admin.from("service_orders").select("*").eq("id", id).maybeSingle<Order>(),
     admin.from("service_order_events").select("id, actor_id, kind, body, files, created_at").eq("order_id", id).order("created_at", { ascending: true }).limit(300),
-    admin.from("service_reviews").select("rating, body, reply").eq("order_id", id).maybeSingle(),
+    admin.from("service_reviews").select("id, rating, body, reply").eq("order_id", id).maybeSingle(),
   ]);
   if (!o) return NextResponse.json({ error: "Not found" }, { status: 404 });
   const paths = (events ?? []).flatMap((e) => ((e.files as FileRef[]) ?? []).map((f) => f.path));

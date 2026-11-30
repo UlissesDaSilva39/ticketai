@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { AlertTriangle, CalendarDays, Check, CircleCheck, Download, FileUp, Lock, MapPin, Paperclip, Send, ShieldCheck } from "lucide-react";
+import { AlertTriangle, CalendarDays, Check, CircleCheck, Download, FileUp, Lock, MapPin, Paperclip, Send, ShieldCheck, Star } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { AUTO_RELEASE_DAYS, CANCELLATION, ORDER_STATUS, SELLER_CONFIRM_HOURS, gbp, isCancellation } from "@/lib/services/catalog";
 
@@ -15,7 +15,7 @@ type Order = {
   revisions_allowed: number; revisions_used: number; event_date: string | null; event_time: string | null; venue: string | null; hours: number | null;
   cancellation: string | null; due_at: string | null; auto_release_at: string | null; created_at: string; dispute_reason: string | null; resolution: string | null; listing_id: string | null;
 };
-type Data = { role: "buyer" | "seller"; order: Order; seller: { name: string } | null; buyer: { name: string } | null; review: { rating: number; body: string | null; reply: string | null } | null; events: Ev[] };
+type Data = { role: "buyer" | "seller"; order: Order; seller: { name: string } | null; buyer: { name: string } | null; review: { id?: string; rating: number; body: string | null; reply: string | null } | null; events: Ev[] };
 type Upload = { path: string; name: string; size: number };
 
 const card = "bg-white dark:bg-zinc-900 rounded-2xl border border-gray-200 dark:border-zinc-800";
@@ -227,6 +227,7 @@ export default function OrderView({ id }: { id: string }) {
           </section>
 
           <aside className="space-y-4">
+            {o.status === "completed" && (role === "buyer" || data.review) && <ReviewBox orderId={o.id} role={role} review={data.review} sellerName={data.seller?.name ?? "the seller"} onDone={load} />}
             <div className={`${card} p-5 text-sm space-y-2`}>
               <p className="font-bold text-gray-900 dark:text-white">Price breakdown</p>
               <div className="flex justify-between text-gray-600 dark:text-gray-400"><span>Service</span><span>{gbp(o.price_pence)}</span></div>
@@ -244,6 +245,57 @@ export default function OrderView({ id }: { id: string }) {
           </aside>
         </div>
       </div>
+    </div>
+  );
+}
+
+function ReviewBox({ orderId, role, review, sellerName, onDone }: { orderId: string; role: "buyer" | "seller"; review: Data["review"]; sellerName: string; onDone: () => void }) {
+  const [rating, setRating] = useState(0);
+  const [body, setBody] = useState("");
+  const [reply, setReply] = useState("");
+  const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
+  async function post(url: string, payload: Record<string, unknown>) {
+    setBusy(true);
+    setErr("");
+    const r = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(payload) });
+    const d = await r.json().catch(() => ({}));
+    setBusy(false);
+    if (!r.ok) return setErr(d.error || "Couldn't save.");
+    onDone();
+  }
+  const stars = (n: number) => <span className="inline-flex" aria-label={`${n} out of 5 stars`}>{[1, 2, 3, 4, 5].map((i) => <Star key={i} className={`w-4 h-4 ${i <= n ? "fill-amber-400 text-amber-400" : "text-gray-300 dark:text-zinc-600"}`} aria-hidden="true" />)}</span>;
+  return (
+    <div id="review" className="bg-white dark:bg-zinc-900 rounded-2xl border border-gray-200 dark:border-zinc-800 p-5 text-sm space-y-3">
+      <p className="font-bold text-gray-900 dark:text-white">{review ? "Review" : `How was ${sellerName}?`}</p>
+      {review ? (
+        <>
+          {stars(review.rating)}
+          {review.body && <p className="text-gray-700 dark:text-gray-300 whitespace-pre-line">{review.body}</p>}
+          {review.reply ? <p className="pl-3 border-l-2 border-emerald-500 text-gray-600 dark:text-gray-400"><strong>Reply:</strong> {review.reply}</p> : role === "seller" && review.id && (
+            <div className="space-y-2">
+              <label htmlFor="rv-reply" className="sr-only">Reply to this review</label>
+              <textarea id="rv-reply" value={reply} onChange={(e) => setReply(e.target.value)} rows={2} maxLength={1000} placeholder="Thank the buyer or respond (shown publicly)" className="w-full px-3 py-2 rounded-xl border border-gray-300 dark:border-zinc-700 bg-white dark:bg-zinc-950" />
+              <button type="button" disabled={busy || reply.trim().length < 2} onClick={() => post(`/api/services/reviews/${review.id}`, { reply })} className="px-4 py-2 rounded-full font-bold text-white bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50">Post reply</button>
+            </div>
+          )}
+        </>
+      ) : (
+        <>
+          <div role="radiogroup" aria-label="Rating" className="flex gap-1">
+            {[1, 2, 3, 4, 5].map((i) => (
+              <button key={i} type="button" role="radio" aria-checked={rating === i} aria-label={`${i} star${i > 1 ? "s" : ""}`} onClick={() => setRating(i)} className="p-0.5">
+                <Star className={`w-7 h-7 ${i <= rating ? "fill-amber-400 text-amber-400" : "text-gray-300 dark:text-zinc-600"}`} aria-hidden="true" />
+              </button>
+            ))}
+          </div>
+          <label htmlFor="rv-body" className="sr-only">Your review</label>
+          <textarea id="rv-body" value={body} onChange={(e) => setBody(e.target.value)} rows={3} maxLength={2000} placeholder="What was it like working with them?" className="w-full px-3 py-2 rounded-xl border border-gray-300 dark:border-zinc-700 bg-white dark:bg-zinc-950" />
+          <button type="button" disabled={busy || !rating} onClick={() => post(`/api/services/orders/${orderId}/review`, { rating, body })} className="w-full py-2.5 rounded-full font-bold text-white bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50">Post review</button>
+          <p className="text-xs text-gray-500">Reviews are public and verified: only buyers who completed an order can leave one.</p>
+        </>
+      )}
+      {err && <p role="alert" className="text-red-700 dark:text-red-400">{err}</p>}
     </div>
   );
 }
