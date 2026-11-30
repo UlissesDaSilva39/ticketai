@@ -4,7 +4,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { rateLimit } from "@/lib/rate-limit";
 import { isCategory, type Package } from "@/lib/services/catalog";
 import { validateListing } from "@/lib/services/validate";
-import { LISTING_CARD_COLS, badgesFor, fromPrice, sellersById } from "@/lib/services/server";
+import { LISTING_CARD_COLS, badgesFor, fromPrice, responseHours, sellersById } from "@/lib/services/server";
 import { promotedIds } from "@/lib/promote/server";
 
 export const dynamic = "force-dynamic";
@@ -42,7 +42,7 @@ export async function GET(req: NextRequest) {
   // Boosted listings first, with a Promoted label.
   const boosted = new Set(await promotedIds("service"));
   rows = [...rows.filter((r) => boosted.has(r.id)), ...rows.filter((r) => !boosted.has(r.id))];
-  const sellers = await sellersById(rows.map((r) => r.seller_id));
+  const [sellers, speed] = await Promise.all([sellersById(rows.map((r) => r.seller_id)), responseHours(rows.map((r) => r.seller_id))]);
   return NextResponse.json({
     listings: rows.map((r) => ({
       id: r.id,
@@ -57,7 +57,7 @@ export async function GET(req: NextRequest) {
       rating: Number(r.rating_avg),
       ratingCount: r.rating_count,
       ordersCompleted: r.orders_completed,
-      badges: badgesFor(r),
+      badges: badgesFor(r, speed.get(r.seller_id)),
       promoted: boosted.has(r.id),
       seller: sellers.get(r.seller_id) ?? null,
     })),

@@ -41,6 +41,7 @@ type Data = {
   signedIn: boolean;
   unavailable: string[];
   reviews: { id: string; rating: number; body: string | null; reply: string | null; createdAt: string; buyer: string }[];
+  responseHours: number | null;
 };
 
 const ICON = { musician: Music2, engineer: Sliders, dj: Headphones };
@@ -106,6 +107,7 @@ export default function ServiceDetail({ id }: { id: string }) {
               )}
               {l.rating_count > 0 ? <span className="inline-flex items-center gap-1.5"><Stars n={l.rating_avg} /> <strong>{l.rating_avg.toFixed(1)}</strong> <span className="text-gray-500">({l.rating_count} reviews)</span></span> : <span className="font-semibold text-emerald-700 dark:text-emerald-400">New on GRID</span>}
               {l.orders_completed > 0 && <span className="text-gray-500">{l.orders_completed} job{l.orders_completed === 1 ? "" : "s"} completed</span>}
+              {data.responseHours != null && <span className="text-gray-500">Replies in about {data.responseHours < 1 ? "an hour" : `${Math.round(data.responseHours)} h`}</span>}
               {l.badges.map((b) => <span key={b} className="px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-900/30 text-amber-800 dark:text-amber-300 font-bold text-xs">{b}</span>)}
             </div>
           </div>

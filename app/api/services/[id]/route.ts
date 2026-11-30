@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { validateListing } from "@/lib/services/validate";
-import { badgesFor, sellersById } from "@/lib/services/server";
+import { badgesFor, responseHours, sellersById } from "@/lib/services/server";
 
 export const dynamic = "force-dynamic";
 const UUID = /^[0-9a-f-]{36}$/i;
@@ -29,9 +29,10 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
     admin.from("service_reviews").select("id, rating, body, reply, created_at, buyer_id").eq("seller_id", l.seller_id).order("created_at", { ascending: false }).limit(20),
     admin.from("service_availability").select("day").eq("seller_id", l.seller_id).gte("day", today).limit(400),
   ]);
-  const buyers = await sellersById((reviews.data ?? []).map((r) => r.buyer_id));
+  const [buyers, speed] = await Promise.all([sellersById((reviews.data ?? []).map((r) => r.buyer_id)), responseHours([l.seller_id])]);
   return NextResponse.json({
-    listing: { ...l, rating_avg: Number(l.rating_avg), badges: badgesFor(l) },
+    listing: { ...l, rating_avg: Number(l.rating_avg), badges: badgesFor(l, speed.get(l.seller_id)) },
+    responseHours: speed.get(l.seller_id) ?? null,
     seller: sellers.get(l.seller_id) ?? null,
     isOwner: user?.id === l.seller_id,
     signedIn: !!user,
