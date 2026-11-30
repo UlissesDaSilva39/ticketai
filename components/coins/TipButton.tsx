@@ -1,4 +1,5 @@
 "use client";
+import HelpLink from "@/components/help/HelpLink";
 
 import { useState } from "react";
 import { Check, HandCoins, X } from "lucide-react";
@@ -80,7 +81,7 @@ export default function TipButton({ targetType, targetId, creatorName, className
               </>
             ) : (
               <>
-                <p className="text-sm font-semibold text-gray-900 dark:text-white mt-4">Get coins to send this tip</p>
+                <p className="text-sm font-semibold text-gray-900 dark:text-white mt-4">Get coins to send this tip <HelpLink id="coins" label="About coins" className="ml-1 font-normal" /></p>
                 <ul className="mt-2 space-y-2">
                   {COIN_PACKS.slice(0, 4).map((p) => (
                     <li key={p.id}>

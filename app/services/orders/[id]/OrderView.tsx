@@ -1,4 +1,5 @@
 "use client";
+import HelpLink from "@/components/help/HelpLink";
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
@@ -140,7 +141,7 @@ export default function OrderView({ id }: { id: string }) {
               </div>
             )}
             <div className="rounded-xl bg-emerald-50 dark:bg-emerald-900/20 p-3">
-              <p className="text-xs text-emerald-800 dark:text-emerald-300 inline-flex items-center gap-1"><ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" /> Payment protection</p>
+              <p className="text-xs text-emerald-800 dark:text-emerald-300 inline-flex items-center gap-1"><ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" /> Payment protection <HelpLink id="held-payment" label="How it works" className="ml-1" /></p>
               <p className="text-sm text-emerald-900 dark:text-emerald-200">{closed ? "This order is closed." : `GRID holds the money. It's released when the buyer approves, or ${AUTO_RELEASE_DAYS} days after ${o.kind === "onsite" ? "the gig" : "delivery"} if no problem is reported.`}</p>
             </div>
           </div>
@@ -163,6 +164,7 @@ export default function OrderView({ id }: { id: string }) {
             )}
             {canDecline && <button type="button" disabled={!!busy} onClick={() => act("decline", {}, "Decline this order? The buyer gets a full refund.")} className="px-5 py-2.5 rounded-full font-bold border border-gray-300 dark:border-zinc-700 hover:border-red-500 hover:text-red-600">Decline &amp; refund</button>}
             {canDispute && <button type="button" onClick={() => setMode("dispute")} className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full font-bold text-red-700 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30"><AlertTriangle className="w-4 h-4" aria-hidden="true" /> Report a problem</button>}
+            {canDispute && <HelpLink id="report" label="What happens when I report?" className="self-center" />}
           </div>
         </header>
 

@@ -1,4 +1,5 @@
 "use client";
+import HelpLink from "@/components/help/HelpLink";
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
@@ -103,6 +104,7 @@ export default function Earnings() {
               <Banknote className="w-5 h-5" aria-hidden="true" /> {busy === "withdraw" ? "Requesting…" : inProgress ? "Withdrawal in progress" : "Get paid"}
             </button>
             {!canWithdraw && !inProgress && <p className="text-xs text-emerald-50/80 mt-2">Minimum withdrawal {gbp(data.minPayoutPence)}.</p>}
+            <div className="mt-2"><HelpLink id="withdraw" label="How withdrawals work" dark /></div>
           </div>
           <div className={`${card} p-6`}>
             <p className="font-bold text-gray-900 dark:text-white inline-flex items-center gap-2"><Landmark className="w-5 h-5 text-emerald-600" aria-hidden="true" /> Your bank</p>

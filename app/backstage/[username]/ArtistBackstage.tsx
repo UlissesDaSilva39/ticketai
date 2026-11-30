@@ -1,4 +1,5 @@
 "use client";
+import HelpLink from "@/components/help/HelpLink";
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
@@ -115,6 +116,7 @@ export default function ArtistBackstage({ username }: { username: string }) {
                 <button type="button" disabled={!!busy || data.isOwner} onClick={() => join(t.id)} className="mt-5 py-3 rounded-full font-bold text-white bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 transition-colors">
                   {busy === t.id ? "Opening secure checkout…" : `Join for ${gbp(t.price_pence)}/month`}
                 </button>
+                <div className="mt-2 text-center"><HelpLink id="backstage" label="How memberships work" /></div>
               </div>
             ))}
           </section>

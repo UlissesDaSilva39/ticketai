@@ -1,4 +1,5 @@
 "use client";
+import HelpLink from "@/components/help/HelpLink";
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -50,6 +51,7 @@ export default function ServicesHub() {
           <p className="text-xs font-bold uppercase tracking-widest text-emerald-200">GRID Services</p>
           <h1 className="text-3xl sm:text-5xl font-bold mt-2 max-w-3xl">Hire session musicians, sound engineers and DJs</h1>
           <p className="text-emerald-50/90 mt-3 max-w-2xl">Clear packages, real reviews, and your payment is held safely until you&apos;re happy with the work.</p>
+          <div className="mt-2"><HelpLink id="services-how" label="How hiring on GRID works" dark /></div>
           <form onSubmit={(e) => e.preventDefault()} className="mt-6 max-w-2xl flex items-center gap-2 bg-white rounded-full p-1.5 pl-4">
             <Search className="w-5 h-5 text-gray-400 flex-none" aria-hidden="true" />
             <label htmlFor="svc-q" className="sr-only">Search services</label>

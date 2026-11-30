@@ -1,4 +1,5 @@
 "use client";
+import HelpLink from "@/components/help/HelpLink";
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -143,6 +144,7 @@ export default function OrderPanel({ listing, sellerName, isOwner, signedIn, una
             </button>
             <div className="[&_button]:w-full [&_button]:justify-center"><MessageButton otherUserId={listing.seller_id} /></div>
             <p className="text-[11px] text-gray-500 text-center">Paid by card through Stripe. GRID holds your money until you approve the work.</p>
+            <div className="flex flex-wrap justify-center gap-x-4 gap-y-1"><HelpLink id="held-payment" label="How payment works" />{onsite && <HelpLink id="deposit" label="Deposit & balance" />}{onsite && <HelpLink id="cancel" label="Cancellations" />}</div>
           </div>
         )}
       </div>
