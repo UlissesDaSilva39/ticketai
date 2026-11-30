@@ -10,6 +10,7 @@ import { DjProof }            from '@/components/djs/DjProof';
 import { DjFaq }              from '@/components/djs/DjFaq';
 import { DjDualCTA }          from '@/components/djs/DjDualCTA';
 import { getDJs }             from '@/lib/djs';
+import ServicesStrip from '@/components/services/ServicesStrip';
 
 export const metadata = {
   title: 'DJs — GRID',
@@ -23,6 +24,7 @@ export default async function DJsPage() {
   return (
     <main className="mx-auto max-w-[1400px] px-6 pb-24">
       <DjHero />
+      <ServicesStrip category="dj" title="Book a DJ on GRID" />
       <DjOS />
       <LiveSetBoard />
       <Economics />

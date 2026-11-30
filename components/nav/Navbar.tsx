@@ -63,6 +63,7 @@ export default function Navbar() {
 
   const moreItems = [
     { name: "Live", path: "/live", icon: LiveIcon },
+    { name: "Services", path: "/services", icon: ServicesIcon },
     { name: "Boost", path: "/boost", icon: PromoteIcon },
     { name: "Send demos", path: "/submit", icon: SubmitIcon },
     { name: "Backstage", path: "/backstage", icon: BackstageIcon },
@@ -305,6 +306,12 @@ const DistributionIcon = ({ isActive }: { isActive: boolean }) => (
 const LicensingIcon = ({ isActive }: { isActive: boolean }) => (
   <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth={isActive ? 2.4 : 1.8} viewBox="0 0 24 24" aria-hidden="true">
     <path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4M7 3h7l5 5v11a2 2 0 01-2 2H7a2 2 0 01-2-2V5a2 2 0 012-2z" />
+  </svg>
+);
+
+const ServicesIcon = ({ isActive }: { isActive: boolean }) => (
+  <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth={isActive ? 2.4 : 1.8} viewBox="0 0 24 24" aria-hidden="true">
+    <path strokeLinecap="round" strokeLinejoin="round" d="M3 14v-2a9 9 0 0118 0v2M3 14a2 2 0 002 2h1a1 1 0 001-1v-3a1 1 0 00-1-1H3v3zm18 0a2 2 0 01-2 2h-1a1 1 0 01-1-1v-3a1 1 0 011-1h3v3z" />
   </svg>
 );
 

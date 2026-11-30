@@ -9,6 +9,7 @@ const COLUMNS: { title: string; links: [string, string][] }[] = [
       ["/jobs", "Jobs"],
       ["/marketplace", "Marketplace"],
       ["/licensing", "Licensing"],
+      ["/services", "Services"],
       ["/live", "GRID LIVE"],
       ["/events", "Events"],
       ["/pro", "Pricing"],

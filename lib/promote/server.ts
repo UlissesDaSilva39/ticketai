@@ -12,6 +12,10 @@ export async function promotableTitle(kind: PromoKind, refId: string, userId: st
     const { data } = await admin.from("posts").select("author_id, body").eq("id", refId).maybeSingle();
     return data && data.author_id === userId ? `Post: ${String(data.body ?? "").slice(0, 60) || "your post"}` : null;
   }
+  if (kind === "service") {
+    const { data } = await admin.from("service_listings").select("seller_id, title, status").eq("id", refId).maybeSingle();
+    return data && data.seller_id === userId && data.status === "active" ? `Service: ${data.title}` : null;
+  }
   if (kind === "listing") {
     const { data } = await admin.from("marketplace_listings").select("seller_id, title, status").eq("id", refId).maybeSingle();
     return data && data.seller_id === userId && data.status === "active" ? `Listing: ${data.title}` : null;

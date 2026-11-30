@@ -1,4 +1,5 @@
 import { ProducerHero }             from '@/components/producers/ProducerHero';
+import ServicesStrip from '@/components/services/ServicesStrip';
 import { ProducerOS }               from '@/components/producers/ProducerOS';
 import { LiveBeatDrops }            from '@/components/producers/LiveBeatDrops';
 import { Economics }                from '@/components/promoters/Economics';
@@ -23,6 +24,7 @@ export default async function ProducersPage() {
   return (
     <main className="mx-auto max-w-[1400px] px-6 pb-24">
       <ProducerHero />
+      <ServicesStrip category="engineer" title="Hire mixing and mastering engineers" />
       <ProducerOS />
       <LiveBeatDrops />
       <Economics />
