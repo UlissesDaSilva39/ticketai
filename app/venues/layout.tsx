@@ -31,34 +31,23 @@ export default function VenuesLayout({ children }: { children: React.ReactNode }
   ];
 
   return (
-    <div style={{ display: 'flex', minHeight: '100vh', background: '#f9fafb' }}>
-      {/* SIDEBAR */}
-      <aside style={{ 
-        width: 260, 
-        background: '#ffffff', 
-        borderRight: '1px solid #e5e7eb', 
-        padding: '24px 16px', 
-        display: 'flex', 
-        flexDirection: 'column', 
-        position: 'fixed', 
-        top: 64, 
-        bottom: 0, 
-        left: 0, 
-        zIndex: 50,
-        overflowY: 'auto'
-      }}>
-        
-        <div style={{ padding: '0 12px', marginBottom: 24, flexShrink: 0, display: 'flex', alignItems: 'center', gap: 8 }}>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#6b7280" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
-          <h2 style={{ fontSize: 13, fontWeight: 800, margin: 0, color: '#6b7280', letterSpacing: '0.05em' }}>YOUR LIBRARY</h2>
-        </div>
-
-        <nav style={{ display: 'flex', flexDirection: 'column', gap: 4, flex: 1 }}>
+    <div className="flex min-h-screen bg-gray-50 dark:bg-zinc-950">
+      {/* SIDEBAR (desktop) */}
+      <aside className="hidden lg:flex flex-col w-64 flex-none sticky top-16 h-[calc(100vh-4rem)] overflow-y-auto border-r border-gray-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-4 py-6">
+        <p className="px-3 mb-4 flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-emerald-700 dark:text-emerald-400">
+          <IconGrid /> Your library
+        </p>
+        <nav aria-label="Your library" className="flex flex-col gap-1">
           {navItems.map(item => {
             const isActive = pathname === item.href || (item.href !== '/' && pathname.startsWith(item.href));
             return (
-              <Link key={item.name} href={item.href} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 16px', borderRadius: 8, textDecoration: 'none', background: isActive ? '#f3f4f6' : 'transparent', color: isActive ? '#111827' : '#6b7280', fontWeight: isActive ? 700 : 500, fontSize: 14 }}>
-                <span style={{ color: isActive ? '#111827' : '#9ca3af' }}>{item.icon}</span>
+              <Link
+                key={item.name}
+                href={item.href}
+                aria-current={isActive ? 'page' : undefined}
+                className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition-colors ${isActive ? 'bg-emerald-50 dark:bg-emerald-900/20 text-emerald-800 dark:text-emerald-300 font-bold' : 'text-gray-700 dark:text-gray-300 font-semibold hover:bg-emerald-50/70 dark:hover:bg-zinc-800 hover:text-emerald-700 dark:hover:text-emerald-400'}`}
+              >
+                <span className="text-emerald-600 [&_svg]:w-5 [&_svg]:h-5" aria-hidden="true">{item.icon}</span>
                 {item.name}
               </Link>
             );
@@ -67,7 +56,7 @@ export default function VenuesLayout({ children }: { children: React.ReactNode }
       </aside>
 
       {/* MAIN CONTENT */}
-      <main style={{ marginLeft: 260, flex: 1, minHeight: 'calc(100vh - 64px)', paddingTop: 64, width: 'calc(100% - 260px)' }}>
+      <main className="flex-1 min-w-0">
         {children}
       </main>
     </div>
