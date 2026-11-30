@@ -1,17 +1,21 @@
 "use client";
 
 import Link from "next/link";
-import { Bookmark, CalendarDays, Crown, Headphones, Newspaper, ShoppingBag, Sparkles, Users } from "lucide-react";
+import { Bookmark, CalendarDays, Crown, Headphones, Rocket, ShoppingBag, Sparkles, Users, Wallet } from "lucide-react";
+import { LiveSidebarLink } from "@/components/home/LiveNow";
 import { useMe, displayName, initials, roleLabel, compactNumber } from "@/lib/hooks/useMe";
 
+// Same shortcuts, in the same order, as the Home page sidebar.
 const LINKS = [
-  { href: "/saved", label: "Saved items", Icon: Bookmark },
-  { href: "/groups", label: "Groups", Icon: Users },
-  { href: "/newsletters", label: "Newsletters", Icon: Newspaper },
-  { href: "/events", label: "Events", Icon: CalendarDays },
   { href: "/services", label: "Services", Icon: Headphones },
+  { href: "/earnings", label: "Earnings", Icon: Wallet },
+  { href: "/boost", label: "Boost", Icon: Rocket },
   { href: "/marketplace", label: "Marketplace", Icon: ShoppingBag },
+  { href: "/saved", label: "Saved Items", Icon: Bookmark },
+  { href: "/groups", label: "Groups", Icon: Users },
+  { href: "/events", label: "Events", Icon: CalendarDays },
 ];
+const NAV_LINK = "flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-emerald-50/70 dark:hover:bg-zinc-800 transition-colors group";
 
 const card = "bg-white dark:bg-zinc-900 rounded-2xl border border-gray-200 dark:border-zinc-800 shadow-sm";
 
@@ -75,9 +79,10 @@ export function Sidebar() {
 
       <nav aria-label="Shortcuts" className={`${card} p-2`}>
         <ul className="text-sm font-semibold text-gray-700 dark:text-gray-300">
+          <li><LiveSidebarLink className={NAV_LINK} /></li>
           {LINKS.map(({ href, label, Icon }) => (
             <li key={href}>
-              <Link href={href} className="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-emerald-50/70 dark:hover:bg-zinc-800 group">
+              <Link href={href} className={NAV_LINK}>
                 <Icon className="w-5 h-5 text-emerald-600" aria-hidden="true" />
                 <span className="group-hover:text-emerald-700 dark:group-hover:text-emerald-400">{label}</span>
               </Link>
