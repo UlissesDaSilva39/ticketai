@@ -7,6 +7,7 @@ const DOCS = [
   { href: "/terms", label: "Terms of Service" },
   { href: "/privacy", label: "Privacy Policy" },
   { href: "/cookies", label: "Cookie Policy" },
+  { href: "/refund-policy", label: "Refund Policy" },
 ];
 
 /** Shared layout for GRID's legal pages: contents, readable type, links between policies. */
