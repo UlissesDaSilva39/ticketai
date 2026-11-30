@@ -16,6 +16,8 @@ const PUBLIC_EXACT = new Set([
   "/terms", "/privacy", "/cookies", "/gdpr", "/legal", "/refund-policy", "/refunds",
   // licensing explainer (buying, selling and "My licences" still require login)
   "/licensing",
+  // GRID Services browsing (buying and selling still require login)
+  "/services",
 ]);
 
 const SEG = "[^/]+";
@@ -50,6 +52,7 @@ const PUBLIC_PATTERNS: RegExp[] = [
   new RegExp(`^/licensing/deal/${SEG}$`),
   // GRID LIVE rooms (shared links; chatting and gifting still need login)
   new RegExp(`^/live/[0-9a-f-]{36}$`),
+  new RegExp(`^/services/[0-9a-f-]{36}$`),
   // Backstage join pages (joining and reading posts still need login)
   new RegExp(`^/backstage/${SEG}$`),
   // other shareable links
