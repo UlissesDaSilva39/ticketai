@@ -111,7 +111,7 @@ export default function CatchUp({ onFindPeople }: { onFindPeople: () => void }) 
   const countFor = (id: "all" | CatchupType) => (id === "all" ? visible.length : visible.filter((i) => i.type === id).length);
 
   return (
-    <section className="bg-white dark:bg-zinc-900 rounded-xl border border-gray-200 dark:border-zinc-800 shadow-sm">
+    <section className="bg-white dark:bg-zinc-900 rounded-2xl border border-gray-200 dark:border-zinc-800 shadow-sm">
       {/* Filter pills */}
       <div className="flex gap-2 overflow-x-auto px-4 py-3 border-b border-gray-100 dark:border-zinc-800" role="tablist" aria-label="Filter updates">
         {FILTERS.map((f) => {

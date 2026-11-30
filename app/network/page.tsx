@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
@@ -65,7 +65,7 @@ type SidebarItem = { label: string; icon: string; count?: (c: NetworkData["count
 const SIDEBAR: SidebarItem[] = [
   { label: "Connections", icon: ICONS.connections, count: (c) => c.connections, view: "connections" },
   { label: "Following & followers", icon: ICONS.follow, count: (c) => c.following + c.followers, view: "following" },
-  { label: "Groups", icon: ICONS.groups, soon: true },
+  { label: "Groups", icon: ICONS.groups, href: "/groups" },
   { label: "Events", icon: ICONS.events, count: (c) => c.events, href: "/events" },
   { label: "Artists & venues", icon: ICONS.pages, count: (c) => c.pages, href: "/discover" },
   { label: "Find people", icon: ICONS.search, view: "discover" },
@@ -123,11 +123,11 @@ export default function NetworkPage() {
   }
 
   return (
-    <div className="bg-[#f4f2ee] dark:bg-black min-h-[calc(100vh-56px)]">
+    <div className="bg-gray-50 dark:bg-zinc-950 min-h-screen">
       <div className="mx-auto max-w-[1128px] px-4 py-6 grid grid-cols-12 gap-6">
         {/* LEFT: Manage my network */}
         <aside className="col-span-12 md:col-span-4 lg:col-span-3 space-y-3">
-          <nav aria-label="Manage my network" className="bg-white dark:bg-zinc-900 rounded-xl border border-gray-200 dark:border-zinc-800 shadow-sm overflow-hidden">
+          <nav aria-label="Manage my network" className="bg-white dark:bg-zinc-900 rounded-2xl border border-gray-200 dark:border-zinc-800 shadow-sm overflow-hidden">
             <p className="px-4 py-3 text-base font-bold text-gray-900 dark:text-white border-b border-gray-100 dark:border-zinc-800">Manage my network</p>
             <ul className="py-1">
               {SIDEBAR.map((s) => {
@@ -163,10 +163,10 @@ export default function NetworkPage() {
             </ul>
           </nav>
           {data && !data.hasProfileBasics && (
-            <div className="rounded-xl border border-amber-200 bg-amber-50 dark:bg-amber-900/20 dark:border-amber-800 p-4 text-sm">
-              <p className="font-bold text-amber-900 dark:text-amber-300">Get better suggestions</p>
-              <p className="mt-1 text-amber-800 dark:text-amber-400">Add your genre and city so we can introduce you to the right people.</p>
-              <Link href="/profile/edit" className="mt-2 inline-block font-semibold text-amber-900 dark:text-amber-300 underline">
+            <div className="rounded-2xl border border-emerald-200 dark:border-emerald-900 bg-emerald-50 dark:bg-emerald-900/20 p-4 text-sm">
+              <p className="font-bold text-emerald-900 dark:text-emerald-300">Get better suggestions</p>
+              <p className="mt-1 text-emerald-800 dark:text-emerald-400">Add your genre and city so we can introduce you to the right people.</p>
+              <Link href="/profile/edit" className="mt-2 inline-block font-bold text-emerald-800 dark:text-emerald-300 hover:underline">
                 Update profile →
               </Link>
             </div>
@@ -174,9 +174,24 @@ export default function NetworkPage() {
         </aside>
 
         {/* MAIN */}
-        <main className="col-span-12 md:col-span-8 lg:col-span-9 space-y-4">
+        <main className="col-span-12 md:col-span-8 lg:col-span-9 space-y-4 min-w-0">
           {(view === "grow" || view === "catchup") && (
-            <div className="bg-white dark:bg-zinc-900 rounded-xl border border-gray-200 dark:border-zinc-800 shadow-sm px-4" role="tablist">
+            <section className="rounded-2xl bg-gradient-to-br from-emerald-700 via-emerald-800 to-zinc-950 text-white p-6 sm:p-8">
+              <p className="text-xs font-bold uppercase tracking-widest text-emerald-200">My network</p>
+              <h1 className="text-2xl sm:text-3xl font-bold mt-1">Grow your music network</h1>
+              <p className="text-emerald-50/90 mt-2 max-w-xl">Connect with artists, A&amp;R, promoters and venues. The right connection can be your next gig or release.</p>
+              <div className="mt-5 flex flex-wrap items-center gap-3">
+                <button type="button" onClick={() => setView("discover")} className="px-5 py-2.5 rounded-full font-bold bg-white text-emerald-800 hover:bg-emerald-50">Find people</button>
+                {data && (
+                  <p className="text-sm text-emerald-50/90">
+                    <strong className="text-white">{data.counts.connections.toLocaleString("en-GB")}</strong> connections · <strong className="text-white">{data.counts.followers.toLocaleString("en-GB")}</strong> followers
+                  </p>
+                )}
+              </div>
+            </section>
+          )}
+          {(view === "grow" || view === "catchup") && (
+            <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-gray-200 dark:border-zinc-800 shadow-sm px-4" role="tablist">
               {(["grow", "catchup"] as const).map((t) => (
                 <button
                   key={t}
@@ -197,11 +212,11 @@ export default function NetworkPage() {
           {view === "grow" && (
             <>
               {/* Invitations */}
-              <section className="bg-white dark:bg-zinc-900 rounded-xl border border-gray-200 dark:border-zinc-800 shadow-sm">
+              <section className="bg-white dark:bg-zinc-900 rounded-2xl border border-gray-200 dark:border-zinc-800 shadow-sm">
                 <div className="flex items-center justify-between px-4 py-3 border-b border-gray-100 dark:border-zinc-800">
                   <h2 className="text-base font-bold text-gray-900 dark:text-white">Invitations {data ? `(${data.invitations.length})` : ""}</h2>
                   {data && data.invitations.length > 3 && (
-                    <button type="button" onClick={() => setShowAllInvites((s) => !s)} className="text-sm font-semibold text-gray-600 dark:text-gray-400 hover:text-emerald-700">
+                    <button type="button" onClick={() => setShowAllInvites((s) => !s)} className="text-sm font-bold text-emerald-700 dark:text-emerald-400 hover:underline">
                       {showAllInvites ? "Show less" : "Show all"}
                     </button>
                   )}
@@ -245,20 +260,20 @@ export default function NetworkPage() {
 
               {/* Suggestion groups */}
               {!data
-                ? [0, 1].map((i) => <div key={i} className="h-56 rounded-xl border border-gray-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 animate-pulse" />)
+                ? [0, 1].map((i) => <div key={i} className="h-56 rounded-2xl border border-gray-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 animate-pulse" />)
                 : data.groups.map((g) => (
-                    <section key={g.id} className="bg-white dark:bg-zinc-900 rounded-xl border border-gray-200 dark:border-zinc-800 shadow-sm p-4">
+                    <section key={g.id} className="bg-white dark:bg-zinc-900 rounded-2xl border border-gray-200 dark:border-zinc-800 shadow-sm p-4">
                       <div className="flex items-center justify-between">
                         <h2 className="text-base font-bold text-gray-900 dark:text-white">{g.title}</h2>
-                        <button type="button" onClick={() => setView("discover")} className="text-sm font-semibold text-gray-600 dark:text-gray-400 hover:text-emerald-700">
+                        <button type="button" onClick={() => setView("discover")} className="text-sm font-bold text-emerald-700 dark:text-emerald-400 hover:underline">
                           See all
                         </button>
                       </div>
                       <ul className="mt-3 grid grid-cols-2 sm:grid-cols-3 gap-3">
                         {g.people.map((p) => (
-                          <li key={p.id} className="relative flex flex-col items-center overflow-hidden rounded-xl border border-gray-200 dark:border-zinc-800 text-center transition-shadow hover:shadow-md">
+                          <li key={p.id} className="relative flex flex-col items-center overflow-hidden rounded-2xl border border-gray-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-center transition hover:shadow-md hover:border-emerald-400">
                             {/* banner strip, green when the person is "Open to…" */}
-                            <div className={`h-14 w-full ${p.openTo.length ? "bg-gradient-to-r from-emerald-600 to-emerald-400" : "bg-gradient-to-r from-zinc-200 to-zinc-100 dark:from-zinc-800 dark:to-zinc-700"}`} />
+                            <div className={`h-14 w-full ${p.openTo.length ? "bg-gradient-to-r from-emerald-600 to-emerald-400" : "bg-gradient-to-r from-emerald-100 to-emerald-50 dark:from-emerald-900/50 dark:to-zinc-800"}`} />
                             <Link href={`/u/${p.username}`} className="-mt-9 flex flex-col items-center px-3">
                               <span className="rounded-full bg-white dark:bg-zinc-900 p-1">
                                 <Avatar p={p} size={72} />
@@ -311,11 +326,11 @@ function ProfileViewers({ v }: { v: NonNullable<NetworkData["viewers"]> }) {
   const scroll = (dir: number) => scroller.current?.scrollBy({ left: dir * 240, behavior: "smooth" });
 
   return (
-    <section className="bg-white dark:bg-zinc-900 rounded-xl border border-gray-200 dark:border-zinc-800 shadow-sm p-4">
+    <section className="bg-white dark:bg-zinc-900 rounded-2xl border border-gray-200 dark:border-zinc-800 shadow-sm p-4">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <p className="flex items-center gap-1.5 text-xs font-semibold text-violet-700 dark:text-violet-400">
-            <span aria-hidden="true" className="inline-block h-3 w-3 rounded-sm bg-gradient-to-br from-violet-500 to-amber-400" /> Premium
+          <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-emerald-700 dark:text-emerald-400">
+            <span aria-hidden="true" className="inline-block h-3 w-3 rounded-sm bg-gradient-to-br from-emerald-500 to-emerald-800" /> Premium
           </p>
           <h2 className="text-base font-bold text-gray-900 dark:text-white">
             {v.count > 0 ? (
@@ -339,7 +354,7 @@ function ProfileViewers({ v }: { v: NonNullable<NetworkData["viewers"]> }) {
 
       {v.count === 0 && (
         <div className="mt-3 flex flex-wrap items-center gap-3 rounded-xl border border-dashed border-gray-300 dark:border-zinc-700 p-4">
-          <span aria-hidden="true" className="grid h-11 w-11 place-items-center rounded-full bg-gray-100 dark:bg-zinc-800 text-gray-600 dark:text-gray-300">
+          <span aria-hidden="true" className="grid h-11 w-11 place-items-center rounded-full bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-400">
             <svg className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={1.7} viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z" />
               <path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
@@ -359,7 +374,7 @@ function ProfileViewers({ v }: { v: NonNullable<NetworkData["viewers"]> }) {
 
       <ul ref={scroller} className={`mt-3 flex gap-3 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${v.count === 0 ? "hidden" : ""}`}>
         {v.items.map((p, i) => (
-          <li key={p.id ?? i} className="flex w-60 flex-shrink-0 items-center gap-3 rounded-xl border border-gray-200 dark:border-zinc-800 p-3">
+          <li key={p.id ?? i} className="flex w-60 flex-shrink-0 items-center gap-3 rounded-2xl border border-gray-200 dark:border-zinc-800 p-3">
             {v.premium && p.username ? (
               <>
                 <Link href={`/u/${p.username}`}>
@@ -386,11 +401,11 @@ function ProfileViewers({ v }: { v: NonNullable<NetworkData["viewers"]> }) {
       </ul>
 
       {!v.premium && (
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-violet-50 dark:bg-violet-900/20 px-3 py-2">
-          <p className="text-sm text-violet-900 dark:text-violet-200">
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-emerald-50 dark:bg-emerald-900/20 px-3 py-2">
+          <p className="text-sm text-emerald-900 dark:text-emerald-200">
             {v.count > 0 ? "See exactly who viewed you — and reach out first." : "With Premium you'll see exactly who views your profile."}
           </p>
-          <Link href="/pro" className="rounded-full bg-violet-600 px-4 py-1.5 text-xs font-bold text-white hover:bg-violet-700">
+          <Link href="/pro" className="rounded-full bg-emerald-600 px-4 py-1.5 text-xs font-bold text-white hover:bg-emerald-700">
             Upgrade to see who
           </Link>
         </div>
@@ -496,11 +511,11 @@ function PeopleDirectory({ tab, onBack }: { tab: "discover" | "connections" | "f
     }
   }
 
-  const input = "w-full rounded-lg border border-gray-300 dark:border-zinc-700 bg-gray-50 dark:bg-zinc-800 px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none";
+  const input = "w-full rounded-xl border border-gray-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 px-3 py-2.5 text-sm text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500";
 
   return (
     <>
-      <div className="bg-white dark:bg-zinc-900 rounded-xl border border-gray-200 dark:border-zinc-800 p-5 shadow-sm">
+      <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-gray-200 dark:border-zinc-800 p-5 shadow-sm">
         <div className="flex items-center gap-3">
           <button type="button" onClick={onBack} aria-label="Back to My Network" className="grid h-8 w-8 place-items-center rounded-full text-gray-600 hover:bg-gray-100 dark:hover:bg-zinc-800">
             &larr;
@@ -525,11 +540,11 @@ function PeopleDirectory({ tab, onBack }: { tab: "discover" | "connections" | "f
       {people === null ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {[0, 1, 2, 3, 4, 5].map((i) => (
-            <div key={i} className="h-44 rounded-xl border border-gray-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 animate-pulse" />
+            <div key={i} className="h-44 rounded-2xl border border-gray-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 animate-pulse" />
           ))}
         </div>
       ) : people.length === 0 ? (
-        <div className="bg-white dark:bg-zinc-900 rounded-xl border border-gray-200 dark:border-zinc-800 p-10 text-center">
+        <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-gray-200 dark:border-zinc-800 p-10 text-center">
           <p className="font-bold text-gray-900 dark:text-white">
             {tab === "connections" ? "No connections yet" : tab === "following" ? "You're not following anyone yet" : tab === "followers" ? "No followers yet" : "No one matches those filters"}
           </p>
@@ -539,7 +554,7 @@ function PeopleDirectory({ tab, onBack }: { tab: "discover" | "connections" | "f
         <>
           <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {people.map((p) => (
-              <li key={p.id} className="flex flex-col rounded-xl border border-gray-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-4 shadow-sm">
+              <li key={p.id} className="flex flex-col rounded-2xl border border-gray-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-4 shadow-sm transition hover:shadow-md hover:border-emerald-400">
                 <Link href={`/u/${p.username}`} className="flex items-center gap-3 group">
                   <Avatar p={p} size={60} />
                   <span className="min-w-0">
@@ -582,7 +597,7 @@ function PeopleDirectory({ tab, onBack }: { tab: "discover" | "connections" | "f
               type="button"
               onClick={more}
               disabled={loadingMore}
-              className="w-full py-3 text-sm font-semibold text-emerald-700 dark:text-emerald-400 bg-white dark:bg-zinc-900 rounded-xl border border-gray-200 dark:border-zinc-800 hover:bg-emerald-50 dark:hover:bg-zinc-800 disabled:opacity-50"
+              className="w-full py-3 text-sm font-semibold text-emerald-700 dark:text-emerald-400 bg-white dark:bg-zinc-900 rounded-2xl border border-gray-200 dark:border-zinc-800 hover:bg-emerald-50 dark:hover:bg-zinc-800 disabled:opacity-50"
             >
               {loadingMore ? "Loading…" : "Show more people"}
             </button>
