@@ -24,11 +24,11 @@ export function LiveGigBoard() {
           <div className="mt-6 flex flex-wrap gap-3">
             <a href="/gigs"
               className="rounded-full bg-black px-6 py-3 text-sm font-semibold text-white hover:bg-neutral-800">
-              Browse gigs â†’
+              Browse gigs →
             </a>
             <a href="/bands/apply"
               className="rounded-full border border-neutral-300 bg-white dark:bg-gray-900 px-6 py-3 text-sm font-semibold text-neutral-900 hover:border-neutral-900">
-              List your band â†’
+              List your band →
             </a>
           </div>
         </div>
@@ -56,7 +56,7 @@ export function LiveGigBoard() {
                     <button type="button"
                       className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-black text-white hover:bg-neutral-800"
                       aria-label={`Buy tickets for ${b.band}`}>
-                      â–¶
+                      ▶
                     </button>
                   </td>
                 </tr>

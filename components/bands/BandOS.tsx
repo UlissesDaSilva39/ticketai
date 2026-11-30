@@ -1,16 +1,16 @@
 const PILLARS = [
   { tag: '01 · BOOKINGS', title: 'Find venues, festivals, and private events',
     body: 'Real-time availability across 400+ venues in the UK and EU. Filter by capacity, curfew, tech spec, and fee. Book a venue in three clicks.',
-    cta: 'Book a venue â†’', href: '/venues' },
+    cta: 'Book a venue →', href: '/venues' },
   { tag: '02 · LINEUP', title: 'Find support slots and touring partners',
     body: 'Search by genre, city, draw size, and availability. Send offers directly and manage the whole lineup in one dashboard.',
-    cta: 'Find bands â†’', href: '/bands' },
+    cta: 'Find bands →', href: '/bands' },
   { tag: '03 · SALES', title: 'Sell tickets, merch, and vinyl direct',
     body: 'Built-in checkout, presales, promo codes, affiliate links, and automatic contracts. No DICE, no Shopify, no middlemen.',
-    cta: 'See pricing â†’', href: '/pricing' },
+    cta: 'See pricing →', href: '/pricing' },
   { tag: '04 · MONEY', title: 'Get paid the same day',
     body: '3% per sale, no monthly fee. Payouts land the morning after the show. Split revenue with band members, manager, and agents automatically.',
-    cta: 'See how splits work â†’', href: '/how-it-works#splits' },
+    cta: 'See how splits work →', href: '/how-it-works#splits' },
 ];
 
 export function BandOS() {
@@ -21,7 +21,7 @@ export function BandOS() {
           The GRID band OS
         </p>
         <h2 className="mt-3 text-4xl font-black tracking-tight md:text-5xl">
-          Everything you need to book a gig, sell tickets and merch, and get paid â€” in one place.
+          Everything you need to book a gig, sell tickets and merch, and get paid — in one place.
         </h2>
         <p className="mt-4 text-lg text-neutral-600">
           Stop duct-taping DICE, Bandsintown, Shopify, Bandcamp, Linktree, and

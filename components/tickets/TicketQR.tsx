@@ -35,7 +35,7 @@ export default function TicketQR({ value, size = 220 }: { value: string; size?: 
   if (!dataUrl) {
     return (
       <div className="w-[220px] h-[220px] flex items-center justify-center border border-gray-200 dark:border-gray-800 bg-gray-50 dark:bg-gray-950 text-xs text-gray-500 dark:text-gray-400 rounded-lg">
-        Generating QRâ€¦
+        Generating QR…
       </div>
     );
   }

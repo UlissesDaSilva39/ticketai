@@ -24,11 +24,11 @@ export function LiveAvailability() {
           <div className="mt-6 flex flex-wrap gap-3">
             <a href="/venues/book"
               className="rounded-full bg-black px-6 py-3 text-sm font-semibold text-white hover:bg-neutral-800">
-              Book a venue â†’
+              Book a venue →
             </a>
             <a href="/venues/apply"
               className="rounded-full border border-neutral-300 bg-white dark:bg-gray-900 px-6 py-3 text-sm font-semibold text-neutral-900 hover:border-neutral-900">
-              List your venue â†’
+              List your venue →
             </a>
           </div>
         </div>

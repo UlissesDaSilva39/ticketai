@@ -1,8 +1,8 @@
 ﻿const CHANNELS = [
-  { icon: 'ðŸŽ§', title: 'Playlists', body: 'Your mixes appear in GRID editorial and streaming partner playlists.',          metric: '46% of GRID gigs' },
-  { icon: 'ðŸ“»', title: 'Radio',     body: 'Auto-pitched to BBC Radio 1, Rinse FM, NTS, and community stations.',          metric: 'Avg. 3 spins/mo' },
-  { icon: 'ðŸ“º', title: 'Sync',      body: 'Sync pitch to supervisors when a brief matches your style.',                   metric: 'Avg. 1 brief/mo' },
-  { icon: 'ðŸ’Œ', title: 'Fan CRM',   body: 'Export followers, retarget them, turn one gig into a club residency.',         metric: '41% repeat rate' },
+  { icon: '🎧', title: 'Playlists', body: 'Your mixes appear in GRID editorial and streaming partner playlists.',          metric: '46% of GRID gigs' },
+  { icon: '📻', title: 'Radio',     body: 'Auto-pitched to BBC Radio 1, Rinse FM, NTS, and community stations.',          metric: 'Avg. 3 spins/mo' },
+  { icon: '📺', title: 'Sync',      body: 'Sync pitch to supervisors when a brief matches your style.',                   metric: 'Avg. 1 brief/mo' },
+  { icon: '💌', title: 'Fan CRM',   body: 'Export followers, retarget them, turn one gig into a club residency.',         metric: '41% repeat rate' },
 ];
 
 export function DjDistribution() {
@@ -14,7 +14,7 @@ export function DjDistribution() {
           We don&apos;t just host mixes. We get them heard.
         </h2>
         <p className="mt-4 text-lg text-neutral-600">
-          Every DJ on GRID gets pushed through four channels â€” playlists,
+          Every DJ on GRID gets pushed through four channels — playlists,
           radio, sync, and your own fan list.
         </p>
       </div>

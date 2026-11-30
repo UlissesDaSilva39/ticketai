@@ -5,7 +5,7 @@ import { SavedEventCard } from "@/components/wallet/SavedEventCard";
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "Wallet â€” GRID",
+  title: "Wallet — GRID",
   description: "Your saved events and ticket links, all in one place.",
 };
 

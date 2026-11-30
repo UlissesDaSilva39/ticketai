@@ -13,7 +13,7 @@ export type CityMeta = {
 
 export function cityMetadata(city: CityMeta): Metadata {
   return {
-    title: `Events in ${city.name} â€” find your next night out`,
+    title: `Events in ${city.name} — find your next night out`,
     description: `${city.blurb} Browse upcoming events in ${city.name}, ${city.region}.`,
     openGraph: {
       title: `Events in ${city.name}`,

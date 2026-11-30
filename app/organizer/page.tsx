@@ -64,7 +64,7 @@ export default async function OrganizerDashboard() {
             href="/organizer/promote"
             className="px-6 py-3 border border-black font-medium rounded-full hover:bg-gray-50 dark:hover:bg-gray-800"
           >
-            ðŸ“£ Promote
+            📣 Promote
           </Link>
           <Link
             href="/organizer/events/new"

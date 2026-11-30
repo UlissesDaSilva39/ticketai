@@ -205,7 +205,7 @@ export default function PersonCard({ person }: { person: PersonCardData }) {
                 className="text-gray-400 hover:text-black dark:hover:text-white text-xl leading-none"
                 aria-label="Close"
               >
-                Ã—
+                ×
               </button>
             </div>
 

@@ -28,7 +28,7 @@ export default async function BookingRequestPage({ params }: Params) {
   return (
     <div className="mx-auto max-w-2xl px-6 py-10">
       <Link href={bookHref} className="inline-flex items-center gap-1 text-sm text-neutral-500 hover:text-black dark:hover:text-white">
-        â† Back to profile
+        ← Back to profile
       </Link>
 
       <h1 className="mt-6 text-3xl font-black tracking-tight md:text-4xl">

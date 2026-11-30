@@ -75,7 +75,7 @@ export default function DiscoverPromotersPage() {
                 <p className="text-sm text-gray-600 dark:text-gray-400 mb-3">{p.city}</p>
                 <div className="flex items-center justify-between mt-4">
                   <span className="text-xs font-semibold text-gray-500 dark:text-gray-400 bg-gray-100 dark:bg-gray-800 px-2 py-1 rounded">{p.eventsHosted} events</span>
-                  <span className="text-sm font-semibold text-black dark:text-white">View â†’</span>
+                  <span className="text-sm font-semibold text-black dark:text-white">View →</span>
                 </div>
               </div>
             </Link>

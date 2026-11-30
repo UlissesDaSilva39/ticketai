@@ -9,19 +9,19 @@
           </h2>
           <p className="mt-4 text-lg text-neutral-600">
             Live sales, tier breakdown, top buyers, sync pitches, and payout
-            schedule â€” updated in real time.
+            schedule — updated in real time.
           </p>
           <ul className="mt-6 space-y-3 text-base text-neutral-700">
-            <li>âœ“ Live sales &amp; license tracking</li>
-            <li>âœ“ Beat analytics (plays, plays-to-sale)</li>
-            <li>âœ“ Buyer CRM with repeat-buyer flags</li>
-            <li>âœ“ Sync pitch tracker</li>
-            <li>âœ“ Post-month revenue report</li>
-            <li>âœ“ CSV / PDF export</li>
+            <li>✓ Live sales &amp; license tracking</li>
+            <li>✓ Beat analytics (plays, plays-to-sale)</li>
+            <li>✓ Buyer CRM with repeat-buyer flags</li>
+            <li>✓ Sync pitch tracker</li>
+            <li>✓ Post-month revenue report</li>
+            <li>✓ CSV / PDF export</li>
           </ul>
           <a href="/producers/apply"
             className="mt-8 inline-flex rounded-full bg-black px-6 py-3 text-sm font-semibold text-white hover:bg-neutral-800">
-            Open your dashboard â†’
+            Open your dashboard →
           </a>
         </div>
         <div className="rounded-2xl border border-neutral-200 bg-white dark:bg-gray-900 p-3 shadow-xl">

@@ -23,7 +23,7 @@ export function PromoterVenuesWorked({ venues }: { venues?: VenueWorked[] }) {
             <p className="text-xs text-neutral-500">Capacity {v.capacity}</p>
             <p className="text-xs text-neutral-500">{v.deal}</p>
             <p className="mt-3 text-xs font-semibold text-neutral-700 group-hover:text-black">
-              View venue â†’
+              View venue →
             </p>
           </Link>
         ))}

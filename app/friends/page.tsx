@@ -44,7 +44,7 @@ export default async function FriendsPage() {
             href="/people"
             className="text-sm text-gray-600 dark:text-gray-400 hover:text-black dark:hover:text-white"
           >
-            Find more people â†’
+            Find more people →
           </Link>
         )}
       </div>

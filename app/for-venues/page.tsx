@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "List your venue free ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã¢â‚¬Å¡ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã¢â‚¬Å¡ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â get discovered | GRID",
+  title: "List your venue free — get discovered | GRID",
   description:
     "Free to list. Get booked by promoters. Earn a share of every ticket sold at your venue. No monthly fee. No 12-month contract.",
 };
@@ -32,7 +32,7 @@ export default function ForVenuesPage() {
               href="/venues/join"
               className="rounded-full bg-black text-white px-8 py-4 font-medium hover:bg-gray-800"
             >
-              List your venue ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã¢â‚¬Å¡ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã¢â‚¬Å¡ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â free
+              List your venue — free
             </Link>
             <a
               href="#compare"
@@ -82,7 +82,7 @@ export default function ForVenuesPage() {
             </p>
             <p className="mt-3 text-gray-700 dark:text-gray-300">
               Occupancy, average ticket price, repeat bookings. Analytics
-              venues have never had ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã¢â‚¬Å¡ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã¢â‚¬Å¡ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â in real time.
+              venues have never had — in real time.
             </p>
           </div>
         </div>
@@ -108,7 +108,7 @@ export default function ForVenuesPage() {
             </thead>
             <tbody>
               {[
-                ["Listing fee", "Ã‚£100+ / month", "Ã‚£0"],
+                ["Listing fee", "£100+ / month", "£0"],
                 ["Contract", "12 months", "None"],
                 ["Revenue share", "Platform keeps it", "You earn it"],
                 ["Direct promoter contact", "No", "Yes"],
@@ -191,7 +191,7 @@ export default function ForVenuesPage() {
               href="/venues/join"
               className="rounded-full bg-white dark:bg-gray-900 text-black dark:text-white px-8 py-4 font-medium hover:bg-gray-100 dark:hover:bg-gray-800"
             >
-              List your venue ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã¢â‚¬Å¡ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã¢â‚¬Å¡ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â free
+              List your venue — free
             </Link>
           </div>
           <p className="mt-8 text-sm text-white/60">

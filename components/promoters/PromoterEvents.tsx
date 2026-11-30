@@ -7,7 +7,7 @@ export function PromoterNextEvent({ event }: { event?: PromoterEvent }) {
   return (
     <section>
       <p className="text-xs font-semibold uppercase tracking-widest text-neutral-500">
-        ðŸŽŸï¸ Next event
+        🎟️ Next event
       </p>
       <div className="mt-3 rounded-2xl border border-neutral-200 bg-white dark:bg-gray-900 p-5">
         <div className="flex flex-wrap items-start justify-between gap-4">
@@ -22,7 +22,7 @@ export function PromoterNextEvent({ event }: { event?: PromoterEvent }) {
             href={`/events/${event.slug}`}
             className="rounded-full bg-black px-5 py-2.5 text-sm font-semibold text-white hover:bg-neutral-800"
           >
-            Get tickets â†’
+            Get tickets →
           </Link>
         </div>
       </div>
@@ -52,7 +52,7 @@ export function PromoterUpcomingEvents({ events }: { events?: PromoterEvent[] })
             </p>
             <p className="mt-2 text-sm font-semibold">{e.priceFrom}</p>
             <p className="mt-2 text-xs font-semibold text-neutral-700 group-hover:text-black">
-              Get tickets â†’
+              Get tickets →
             </p>
           </Link>
         ))}

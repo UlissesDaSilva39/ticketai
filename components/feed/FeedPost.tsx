@@ -70,7 +70,7 @@ export default function FeedPost({
             {name}
           </Link>
           <p className="text-xs text-gray-500 dark:text-gray-400">
-            {post.author_type !== "user" ? "@" + (author?.username || "user") + " ÃƒÆ’Ã¢â‚¬Å¡· " : ""}
+            {post.author_type !== "user" ? "@" + (author?.username || "user") + " · " : ""}
             {timeAgo(post.created_at)}
           </p>
         </div>
@@ -101,7 +101,7 @@ export default function FeedPost({
             <p className="font-semibold text-sm">{event.title}</p>
             <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
               {event.start_date ? formatEventDate(event.start_date) : "Date TBC"}
-              {fromPrice !== null ? " ÃƒÆ’Ã¢â‚¬Å¡· From £" + fromPrice.toFixed(2) : ""}
+              {fromPrice !== null ? " · From £" + fromPrice.toFixed(2) : ""}
             </p>
           </div>
         </Link>
@@ -121,7 +121,7 @@ export default function FeedPost({
           <span>{post.comment_count}</span>
         </button>
         <button className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800">
-          <span>ÃƒÆ’Ã†â€™Ãƒâ€ â€™ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÂ ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â</span>
+          <span aria-hidden="true">↗</span>
           <span>{post.share_count}</span>
         </button>
       </footer>

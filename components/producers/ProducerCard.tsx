@@ -35,7 +35,7 @@ export function ProducerCard({ producer }: { producer: Producer }) {
             <button type="button"
               className="inline-flex items-center gap-2 rounded-full border border-neutral-300 bg-white dark:bg-gray-900 px-3 py-1.5 text-xs font-semibold text-neutral-900 hover:border-neutral-900"
               aria-label={`Preview ${beat.title}`}>
-              â–¶ Preview
+              ▶ Preview
             </button>
             <span className="text-sm font-semibold text-neutral-900">{beat.priceFrom}</span>
             <Link href={`/beats/${beat.slug}`}
@@ -46,7 +46,7 @@ export function ProducerCard({ producer }: { producer: Producer }) {
         </div>
       ) : (
         <div className="mt-4 rounded-xl border border-dashed border-neutral-300 bg-neutral-50 p-4 text-sm text-neutral-500">
-          No beats listed yet â€”{' '}
+          No beats listed yet —{' '}
           <Link href={`/producers/${producer.slug}`} className="underline">
             follow to be notified
           </Link>
@@ -81,7 +81,7 @@ export function ProducerCard({ producer }: { producer: Producer }) {
         />
         <Link href={`/producers/${producer.slug}`}
           className="ml-auto text-xs font-semibold text-neutral-700 underline-offset-4 hover:text-black dark:hover:text-white hover:underline">
-          View profile â†’
+          View profile →
         </Link>
       </div>
 

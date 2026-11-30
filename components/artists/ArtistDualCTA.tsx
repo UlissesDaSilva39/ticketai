@@ -16,7 +16,7 @@ export function ArtistDualCTA() {
         </div>
         <Link href="#artists"
           className="mt-8 inline-flex w-fit rounded-full bg-black px-7 py-3 text-sm font-semibold text-white hover:bg-neutral-800">
-          Browse artists â†’
+          Browse artists →
         </Link>
       </div>
       <div className="flex flex-col justify-between rounded-3xl bg-neutral-900 p-10 text-white">
@@ -30,14 +30,14 @@ export function ArtistDualCTA() {
             3% per booking. No monthly fee.
           </p>
           <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm text-neutral-300">
-            <li>âœ“ 6,400+ demos live</li>
-            <li>âœ“ Sync pipeline</li>
-            <li>âœ“ Auto contracts</li>
+            <li>✓ 6,400+ demos live</li>
+            <li>✓ Sync pipeline</li>
+            <li>✓ Auto contracts</li>
           </ul>
         </div>
         <Link href="/artists/apply"
           className="mt-8 inline-flex w-fit rounded-full bg-white dark:bg-gray-900 px-7 py-3 text-sm font-semibold text-black dark:text-white hover:bg-neutral-100">
-          Start booking â†’
+          Start booking →
         </Link>
       </div>
     </section>

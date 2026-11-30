@@ -49,7 +49,7 @@ export function ArtistServicesPanel({
         href={`/artists/${slug}/book`}
         className="mt-4 inline-flex rounded-full bg-black px-5 py-2.5 text-sm font-semibold text-white hover:bg-neutral-800"
       >
-        Book a session â†’
+        Book a session →
       </Link>
     </section>
   );

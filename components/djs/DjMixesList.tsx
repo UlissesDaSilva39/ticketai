@@ -61,7 +61,7 @@ export function DjMixesList({ mixes }: { mixes?: DjMix[] }) {
                   onClick={() => toggle(m)}
                   className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-neutral-900 text-white hover:bg-neutral-800"
                 >
-                  {isPlaying ? 'âšâš' : 'â–¶'}
+                  {isPlaying ? '❚❚' : '▶'}
                 </button>
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-semibold">{m.title}</p>

@@ -1,8 +1,8 @@
 ﻿const CHANNELS = [
-  { icon: 'ðŸŽ¤', title: 'A&R',       body: 'Your demo appears in label A&R and producer searches by genre + role.',       metric: '34% of GRID shows' },
-  { icon: 'ðŸ“º', title: 'Sync',      body: 'Auto-pitched to sync supervisors when a brief matches your vocal style.',   metric: 'Avg. 3 briefs/mo' },
-  { icon: 'ðŸŽ§', title: 'Playlists', body: 'Curated placements in GRID editorial and streaming partner playlists.',        metric: '2.2Ã— stream lift' },
-  { icon: 'ðŸ’Œ', title: 'Fan CRM',   body: 'Export followers, retarget them, turn one session into a repeat client.',     metric: '29% repeat booking' },
+  { icon: '🎤', title: 'A&R',       body: 'Your demo appears in label A&R and producer searches by genre + role.',       metric: '34% of GRID shows' },
+  { icon: '📺', title: 'Sync',      body: 'Auto-pitched to sync supervisors when a brief matches your vocal style.',   metric: 'Avg. 3 briefs/mo' },
+  { icon: '🎧', title: 'Playlists', body: 'Curated placements in GRID editorial and streaming partner playlists.',        metric: '2.2× stream lift' },
+  { icon: '💌', title: 'Fan CRM',   body: 'Export followers, retarget them, turn one session into a repeat client.',     metric: '29% repeat booking' },
 ];
 
 export function ArtistDistribution() {
@@ -14,7 +14,7 @@ export function ArtistDistribution() {
           We don&apos;t just host demos. We get them heard.
         </h2>
         <p className="mt-4 text-lg text-neutral-600">
-          Every artist on GRID gets pushed through four channels â€” A&R, sync,
+          Every artist on GRID gets pushed through four channels — A&R, sync,
           playlists, and your own fan list.
         </p>
       </div>

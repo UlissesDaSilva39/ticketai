@@ -93,7 +93,7 @@ export default function MessageRow({ message }: { message: InboxMessage }) {
               className="text-gray-500 dark:text-gray-400 hover:text-black dark:hover:text-white"
               onClick={(e) => e.stopPropagation()}
             >
-              Reply by email â†’
+              Reply by email →
             </a>
             {!read && (
               <button

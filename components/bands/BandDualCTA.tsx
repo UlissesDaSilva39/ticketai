@@ -16,7 +16,7 @@ export function BandDualCTA() {
         </div>
         <Link href="#bands"
           className="mt-8 inline-flex w-fit rounded-full bg-black px-7 py-3 text-sm font-semibold text-white hover:bg-neutral-800">
-          Browse bands â†’
+          Browse bands →
         </Link>
       </div>
       <div className="flex flex-col justify-between rounded-3xl bg-neutral-900 p-10 text-white">
@@ -30,14 +30,14 @@ export function BandDualCTA() {
             same day. 3% per sale. No monthly fee.
           </p>
           <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm text-neutral-300">
-            <li>âœ“ 400+ venues</li>
-            <li>âœ“ Same-day payouts</li>
-            <li>âœ“ Auto splits</li>
+            <li>✓ 400+ venues</li>
+            <li>✓ Same-day payouts</li>
+            <li>✓ Auto splits</li>
           </ul>
         </div>
         <Link href="/bands/apply"
           className="mt-8 inline-flex w-fit rounded-full bg-white dark:bg-gray-900 px-7 py-3 text-sm font-semibold text-black dark:text-white hover:bg-neutral-100">
-          Start booking â†’
+          Start booking →
         </Link>
       </div>
     </section>

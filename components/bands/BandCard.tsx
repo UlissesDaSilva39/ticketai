@@ -47,7 +47,7 @@ export function BandCard({ band }: { band: Band }) {
         </div>
       ) : (
         <div className="mt-4 rounded-xl border border-dashed border-neutral-300 bg-neutral-50 p-4 text-sm text-neutral-500">
-          No upcoming gigs yet â€”{' '}
+          No upcoming gigs yet —{' '}
           <Link href={`/bands/${band.slug}`} className="underline">
             follow to be notified
           </Link>
@@ -82,7 +82,7 @@ export function BandCard({ band }: { band: Band }) {
         />
         <Link href={`/bands/${band.slug}`}
           className="ml-auto text-xs font-semibold text-neutral-700 underline-offset-4 hover:text-black dark:hover:text-white hover:underline">
-          View profile â†’
+          View profile →
         </Link>
       </div>
 

@@ -1,9 +1,9 @@
 ﻿const CARDS = [
-  { icon: 'ðŸ”’', title: 'Secure payment',
+  { icon: '🔒', title: 'Secure payment',
     body: 'Funds held until 24h before delivery, then released. No more PayPal chasing.' },
-  { icon: 'ðŸ“', title: 'Auto contracts',
+  { icon: '📝', title: 'Auto contracts',
     body: 'Every booking generates a contract with split terms. No more "who owns what" disputes.' },
-  { icon: 'ðŸ’¸', title: 'Same-day payouts',
+  { icon: '💸', title: 'Same-day payouts',
     body: 'Money lands the morning after completion. No more chasing invoices.' },
 ];
 

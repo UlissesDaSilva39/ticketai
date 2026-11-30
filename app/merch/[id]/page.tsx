@@ -10,7 +10,7 @@ export default async function MerchProductPage({ params }: Params) {
   return (
     <div className="mx-auto max-w-3xl px-6 py-10">
       <Link href="/merch" className="inline-flex items-center gap-1 text-sm text-neutral-500 hover:text-black dark:hover:text-white">
-        â† Back to merch
+        ← Back to merch
       </Link>
 
       <div className="mt-6 grid gap-8 md:grid-cols-2">

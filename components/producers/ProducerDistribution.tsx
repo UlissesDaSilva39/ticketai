@@ -1,8 +1,8 @@
 ﻿const CHANNELS = [
-  { icon: 'ðŸ”', title: 'Search',       body: 'Your beat appears when artists search by genre + BPM + key.', metric: '38% of GRID sales' },
-  { icon: 'ðŸ“º', title: 'Sync pitches', body: 'Auto-pitched to sync supervisors and label A&Rs when a brief matches.', metric: 'Avg. 4 briefs/mo' },
-  { icon: 'ðŸŽ§', title: 'Playlists',    body: 'Curated placements in GRID editorial and streaming partner playlists.', metric: '2.1Ã— stream lift' },
-  { icon: 'ðŸ’Œ', title: 'Fan CRM',      body: 'Export buyers, retarget them, turn one sale into a repeat customer.', metric: '27% repeat rate' },
+  { icon: '🔍', title: 'Search',       body: 'Your beat appears when artists search by genre + BPM + key.', metric: '38% of GRID sales' },
+  { icon: '📺', title: 'Sync pitches', body: 'Auto-pitched to sync supervisors and label A&Rs when a brief matches.', metric: 'Avg. 4 briefs/mo' },
+  { icon: '🎧', title: 'Playlists',    body: 'Curated placements in GRID editorial and streaming partner playlists.', metric: '2.1× stream lift' },
+  { icon: '💌', title: 'Fan CRM',      body: 'Export buyers, retarget them, turn one sale into a repeat customer.', metric: '27% repeat rate' },
 ];
 
 export function ProducerDistribution() {
@@ -14,7 +14,7 @@ export function ProducerDistribution() {
           We don&apos;t just host beats. We get them heard.
         </h2>
         <p className="mt-4 text-lg text-neutral-600">
-          Every beat on GRID gets pushed through four channels â€” search, sync,
+          Every beat on GRID gets pushed through four channels — search, sync,
           playlists, and your own fan list.
         </p>
       </div>

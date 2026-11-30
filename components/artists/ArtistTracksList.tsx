@@ -81,7 +81,7 @@ export function ArtistTracksList({ tracks }: { tracks?: Track[] }) {
           Tracks
         </h2>
         <p className="text-xs text-neutral-500">
-          {tracks.length} tracks Ã‚· Total {totalMinutes}:{String(totalRemaining).padStart(2, '0')}
+          {tracks.length} tracks · Total {totalMinutes}:{String(totalRemaining).padStart(2, '0')}
         </p>
       </div>
 
@@ -90,7 +90,7 @@ export function ArtistTracksList({ tracks }: { tracks?: Track[] }) {
         onClick={playAll}
         className="mt-3 inline-flex items-center gap-2 rounded-full bg-black px-5 py-2.5 text-sm font-semibold text-white hover:bg-neutral-800"
       >
-        Ã¢â€“Â¶ Play all
+        ▶ Play all
       </button>
 
       <ul className="mt-4 divide-y divide-neutral-200 rounded-2xl border border-neutral-200 bg-white dark:bg-gray-900">
@@ -106,12 +106,12 @@ export function ArtistTracksList({ tracks }: { tracks?: Track[] }) {
                   onClick={() => toggle(t)}
                   className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-neutral-900 text-white transition hover:bg-neutral-800"
                 >
-                  {isPlaying ? 'Ã¢ÂÅ¡Ã¢ÂÅ¡' : 'Ã¢â€“Â¶'}
+                  {isPlaying ? '❚❚' : '▶'}
                 </button>
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-semibold">{t.title}</p>
                   <p className="text-xs text-neutral-500">
-                    {t.genre} Ã‚· {t.duration} Ã‚· {t.plays} plays
+                    {t.genre} · {t.duration} · {t.plays} plays
                   </p>
                 </div>
               </div>

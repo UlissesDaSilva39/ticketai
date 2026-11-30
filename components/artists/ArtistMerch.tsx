@@ -58,7 +58,7 @@ export function ArtistMerch({ items }: { items?: MerchItem[] }) {
 
       <div className="mt-4">
         <Link href="/merch" className="text-sm font-semibold text-neutral-700 hover:text-black dark:hover:text-white">
-          View all merch â†’
+          View all merch →
         </Link>
       </div>
     </section>

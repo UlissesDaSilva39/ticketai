@@ -101,7 +101,7 @@ export default function PromotePage() {
     <div className="max-w-4xl mx-auto px-4 py-12">
       <div className="mb-8">
         <Link href="/organizer" className="text-sm text-gray-500 dark:text-gray-400 hover:text-black dark:hover:text-white">
-          â† Back to Dashboard
+          ← Back to Dashboard
         </Link>
       </div>
       <h1 className="text-5xl font-bold mb-2" style={{ fontFamily: "var(--font-antonio)" }}>PROMOTE</h1>

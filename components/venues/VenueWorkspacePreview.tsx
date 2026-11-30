@@ -9,20 +9,20 @@
           </h2>
           <p className="mt-4 text-lg text-neutral-600">
             Live calendar, offer queue, deal terms, capacity chart, and payout
-            schedule â€” updated in real time.
+            schedule — updated in real time.
           </p>
           <ul className="mt-6 space-y-3 text-base text-neutral-700">
-            <li>âœ“ Live calendar &amp; offer queue</li>
-            <li>âœ“ Deal terms (flat / bar split / door)</li>
-            <li>âœ“ Capacity chart per event</li>
-            <li>âœ“ Tech spec + rider archive</li>
-            <li>âœ“ Two-way reviews (promoters)</li>
-            <li>âœ“ Post-season revenue report</li>
-            <li>âœ“ CSV / PDF export</li>
+            <li>✓ Live calendar &amp; offer queue</li>
+            <li>✓ Deal terms (flat / bar split / door)</li>
+            <li>✓ Capacity chart per event</li>
+            <li>✓ Tech spec + rider archive</li>
+            <li>✓ Two-way reviews (promoters)</li>
+            <li>✓ Post-season revenue report</li>
+            <li>✓ CSV / PDF export</li>
           </ul>
           <a href="/venues/apply"
             className="mt-8 inline-flex rounded-full bg-black px-6 py-3 text-sm font-semibold text-white hover:bg-neutral-800">
-            Open your dashboard â†’
+            Open your dashboard →
           </a>
         </div>
         <div className="rounded-2xl border border-neutral-200 bg-white dark:bg-gray-900 p-3 shadow-xl">

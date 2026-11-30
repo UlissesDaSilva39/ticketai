@@ -114,7 +114,7 @@ export default function AskGRID() {
                     day: "numeric",
                     month: "short",
                   })}
-                  {e.venue ? " ÃƒÆ’Ã¢â‚¬Å¡· " + e.venue : ""}
+                  {e.venue ? " · " + e.venue : ""}
                 </p>
                 <p className="text-sm font-medium">
                   {e.lowest_price === null

@@ -80,7 +80,7 @@ export default async function OrganizerProfilePage({
           href="/"
           className="text-sm text-gray-500 dark:text-gray-400 hover:text-black dark:hover:text-white"
         >
-          â† Back to Home
+          ← Back to Home
         </Link>
       </div>
 
@@ -99,8 +99,8 @@ export default async function OrganizerProfilePage({
             {profile.full_name || "Organizer"}
           </h1>
           <div className="flex flex-wrap items-center gap-6 text-sm text-gray-500 dark:text-gray-400 mb-4">
-            {profile.city && <span>ðŸ“ {profile.city}</span>}
-            <span>ðŸŽŸï¸ {eventList.length} events</span>
+            {profile.city && <span>📍 {profile.city}</span>}
+            <span>🎟️ {eventList.length} events</span>
           </div>
           {profile.bio && (
             <p className="text-gray-700 dark:text-gray-300 leading-relaxed max-w-2xl mb-6">

@@ -115,7 +115,7 @@ export async function GET(req: NextRequest) {
               marginBottom: 24,
             }}
           >
-            {event.title.length > 50 ? event.title.slice(0, 50) + "ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦" : event.title}
+            {event.title.length > 50 ? event.title.slice(0, 50) + "…" : event.title}
           </div>
           <div
             style={{
@@ -129,7 +129,7 @@ export async function GET(req: NextRequest) {
             <span>{dateLabel}</span>
             {priceLabel && (
               <>
-                <span style={{ color: "#00FF87" }}>Ãƒâ€š·</span>
+                <span style={{ color: "#00FF87" }}>·</span>
                 <span style={{ color: "#00FF87", fontWeight: 700 }}>{priceLabel}</span>
               </>
             )}

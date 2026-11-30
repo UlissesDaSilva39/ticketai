@@ -24,11 +24,11 @@ export function LiveFeatureBoard() {
           <div className="mt-6 flex flex-wrap gap-3">
             <a href="/artists/book"
               className="rounded-full bg-black px-6 py-3 text-sm font-semibold text-white hover:bg-neutral-800">
-              Browse artists â†’
+              Browse artists →
             </a>
             <a href="/artists/apply"
               className="rounded-full border border-neutral-300 bg-white dark:bg-gray-900 px-6 py-3 text-sm font-semibold text-neutral-900 hover:border-neutral-900">
-              List yourself â†’
+              List yourself →
             </a>
           </div>
         </div>
@@ -56,7 +56,7 @@ export function LiveFeatureBoard() {
                     <button type="button"
                       className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-black text-white hover:bg-neutral-800"
                       aria-label={`Preview ${a.artist}`}>
-                      â–¶
+                      ▶
                     </button>
                   </td>
                 </tr>

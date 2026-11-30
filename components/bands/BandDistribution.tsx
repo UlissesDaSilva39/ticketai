@@ -1,8 +1,8 @@
 ﻿const CHANNELS = [
-  { icon: 'ðŸŽ§', title: 'Playlists', body: 'Your tracks appear in GRID editorial and streaming partner playlists.', metric: '42% of GRID shows' },
-  { icon: 'ðŸ“»', title: 'Radio',     body: 'Auto-pitched to BBC 6 Music, NTS, Rinse FM, and community stations.',      metric: 'Avg. 2 spins/mo' },
-  { icon: 'ðŸ“º', title: 'Sync',      body: 'Sync pitch to supervisors when a brief matches your style.',               metric: 'Avg. 1 brief/mo' },
-  { icon: 'ðŸ’Œ', title: 'Fan CRM',   body: 'Export buyers, retarget them, turn one gig into a tour.',                  metric: '39% repeat rate' },
+  { icon: '🎧', title: 'Playlists', body: 'Your tracks appear in GRID editorial and streaming partner playlists.', metric: '42% of GRID shows' },
+  { icon: '📻', title: 'Radio',     body: 'Auto-pitched to BBC 6 Music, NTS, Rinse FM, and community stations.',      metric: 'Avg. 2 spins/mo' },
+  { icon: '📺', title: 'Sync',      body: 'Sync pitch to supervisors when a brief matches your style.',               metric: 'Avg. 1 brief/mo' },
+  { icon: '💌', title: 'Fan CRM',   body: 'Export buyers, retarget them, turn one gig into a tour.',                  metric: '39% repeat rate' },
 ];
 
 export function BandDistribution() {
@@ -14,7 +14,7 @@ export function BandDistribution() {
           We don&apos;t just sell tickets. We fill the room.
         </h2>
         <p className="mt-4 text-lg text-neutral-600">
-          Every gig on GRID gets pushed through four channels â€” playlists,
+          Every gig on GRID gets pushed through four channels — playlists,
           radio, sync, and your own fan list.
         </p>
       </div>

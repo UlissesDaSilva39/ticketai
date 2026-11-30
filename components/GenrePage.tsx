@@ -13,7 +13,7 @@ export type GenreMeta = {
 
 export function genreMetadata(genre: GenreMeta): Metadata {
   return {
-    title: `${genre.name} events near you â€” find your next night out`,
+    title: `${genre.name} events near you — find your next night out`,
     description: genre.blurb,
     openGraph: {
       title: `${genre.name} events`,

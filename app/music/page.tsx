@@ -153,7 +153,7 @@ export default function MusicPage() {
                       <a href={artist.ticketUrl} target="_blank" rel="noopener noreferrer"
                         onClick={(e) => handleTicketClick(e, artist)}
                         className="w-full text-xs font-semibold text-center py-2 rounded-lg bg-black text-white hover:bg-gray-800 transition">
-                        Get Tickets â†’
+                        Get Tickets →
                       </a>
                     )}
                   </div>

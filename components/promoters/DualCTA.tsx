@@ -13,12 +13,12 @@ export function DualCTA() {
           </h2>
           <p className="mt-3 text-base text-neutral-600">
             Browse 40+ events from verified promoters this weekend.
-            Buy directly â€” no queue, no booking fee surprises.
+            Buy directly — no queue, no booking fee surprises.
           </p>
         </div>
         <Link href="#promoters"
           className="mt-8 inline-flex w-fit rounded-full bg-black px-7 py-3 text-sm font-semibold text-white hover:bg-neutral-800">
-          Browse events â†’
+          Browse events →
         </Link>
       </div>
 
@@ -36,14 +36,14 @@ export function DualCTA() {
           </p>
 
           <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm text-neutral-300">
-            <li>âœ“ 400+ venues</li>
-            <li>âœ“ Same-day payouts</li>
-            <li>âœ“ Affiliate codes</li>
+            <li>✓ 400+ venues</li>
+            <li>✓ Same-day payouts</li>
+            <li>✓ Affiliate codes</li>
           </ul>
         </div>
         <Link href="/promoters/apply"
           className="mt-8 inline-flex w-fit rounded-full bg-white dark:bg-gray-900 px-7 py-3 text-sm font-semibold text-black dark:text-white hover:bg-neutral-100">
-          Start free â†’
+          Start free →
         </Link>
       </div>
     </section>

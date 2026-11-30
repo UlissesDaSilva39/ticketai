@@ -94,7 +94,7 @@ export default function ShareAnalyticsButton({ artistSlug }: Props) {
                 className="text-gray-400 hover:text-black dark:hover:text-white text-xl leading-none"
                 aria-label="Close"
               >
-                âœ•
+                ✕
               </button>
             </div>
 

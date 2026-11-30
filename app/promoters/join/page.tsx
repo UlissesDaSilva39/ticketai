@@ -103,7 +103,7 @@ export default function PromoterJoinPage() {
           href="/for-promoters"
           className="text-sm text-gray-500 dark:text-gray-400 hover:text-black dark:hover:text-white"
         >
-          â† Back to promoters info
+          ← Back to promoters info
         </Link>
 
         <div className="mt-6 mb-8">

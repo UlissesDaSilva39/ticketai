@@ -1,14 +1,14 @@
 ﻿const CHANNELS = [
-  { icon: 'ðŸ”', title: 'Search',
+  { icon: '🔍', title: 'Search',
     body: 'Your event appears the moment fans search your city + genre + date.',
     metric: '44% of GRID ticket sales' },
-  { icon: 'ðŸ“±', title: 'Social pushes',
+  { icon: '📱', title: 'Social pushes',
     body: 'Auto-generated posts, reels, and story templates tuned to your event.',
-    metric: '2.4Ã— avg. reach lift' },
-  { icon: 'ðŸŽŸï¸', title: 'Affiliate codes',
+    metric: '2.4× avg. reach lift' },
+  { icon: '🎟️', title: 'Affiliate codes',
     body: 'Give every DJ, artist, and friend a unique code. They get paid per ticket sold.',
     metric: 'Up to 30% of sales' },
-  { icon: 'ðŸ’Œ', title: 'Fan CRM',
+  { icon: '💌', title: 'Fan CRM',
     body: 'Export your buyers, retarget them, and turn one night into a residency.',
     metric: '38% repeat rate' },
 ];
@@ -24,7 +24,7 @@ export function Distribution() {
           We don&apos;t just sell tickets. We fill the room.
         </h2>
         <p className="mt-4 text-lg text-neutral-600">
-          Every event on GRID gets pushed through four channels â€” search,
+          Every event on GRID gets pushed through four channels — search,
           social, affiliates, and your own fan list.
         </p>
       </div>

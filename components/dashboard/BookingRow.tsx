@@ -103,7 +103,7 @@ export function BookingRow({ booking }: Props) {
           href={`/messages?to=${booking.booker.username}`}
           className="text-xs font-semibold text-neutral-600 hover:text-black dark:hover:text-white"
         >
-          Message â†’
+          Message →
         </Link>
       </div>
 

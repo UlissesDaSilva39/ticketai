@@ -1,7 +1,7 @@
 const SAMPLE = [
   { venue: 'The Dome',  city: 'London',     cap: 800,  price: '£1,200', status: 'open' },
   { venue: 'Fabric',    city: 'London',     cap: 1600, price: '£4,500', status: 'open' },
-  { venue: 'Kraftwerk', city: 'Berlin',     cap: 1200, price: 'â‚¬2,800', status: 'open' },
+  { venue: 'Kraftwerk', city: 'Berlin',     cap: 1200, price: '€2,800', status: 'open' },
   { venue: 'Hidden',    city: 'Manchester', cap: 600,  price: '£900',   status: 'waitlist' },
   { venue: 'Motion',    city: 'Bristol',    cap: 3000, price: '£3,200', status: 'open' },
 ];
@@ -24,11 +24,11 @@ export function VenueAvailability() {
           <div className="mt-6 flex flex-wrap gap-3">
             <a href="/venues"
               className="rounded-full bg-black px-6 py-3 text-sm font-semibold text-white hover:bg-neutral-800">
-              Search venues â†’
+              Search venues →
             </a>
             <a href="/venues/list"
               className="rounded-full border border-neutral-300 bg-white dark:bg-gray-900 px-6 py-3 text-sm font-semibold text-neutral-900 hover:border-neutral-900">
-              List your venue â†’
+              List your venue →
             </a>
           </div>
         </div>
