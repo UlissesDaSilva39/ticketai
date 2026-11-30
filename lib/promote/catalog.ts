@@ -1,6 +1,6 @@
 // Plain module (safe in the browser): what can be promoted and for how much.
 
-export type PromoKind = "post" | "listing" | "live" | "profile" | "service";
+export type PromoKind = "post" | "listing" | "live" | "profile" | "service" | "group";
 export type PromoPlan = "1d" | "3d" | "7d";
 
 export const PROMO_PLANS: { id: PromoPlan; label: string; days: number; pence: number; tag?: string }[] = [
@@ -15,6 +15,7 @@ export const PROMO_KINDS: Record<PromoKind, { label: string; where: string }> = 
   live: { label: "Live stream", where: "First in Live now on the home page and the GRID LIVE page" },
   profile: { label: "Profile", where: "First in People to follow across GRID" },
   service: { label: "Service", where: "First in GRID Services with a Promoted label" },
+  group: { label: "Group", where: "First in Discover groups with a Promoted label" },
 };
 
 export const isPromoKind = (v: unknown): v is PromoKind => typeof v === "string" && v in PROMO_KINDS;

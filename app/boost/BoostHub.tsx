@@ -3,13 +3,13 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { CircleCheck, Headphones, Megaphone, Radio, Rocket, ShoppingBag, StickyNote, UserRound } from "lucide-react";
+import { CircleCheck, Headphones, Megaphone, Radio, Rocket, ShoppingBag, StickyNote, UserRound, UsersRound } from "lucide-react";
 import PromoteButton from "@/components/promote/PromoteButton";
 import { PROMO_KINDS, PROMO_PLANS, type PromoKind } from "@/lib/promote/catalog";
 
 type Item = { kind: PromoKind; id: string; title: string; sub: string; promotedUntil: string | null };
 
-const ICON: Record<PromoKind, typeof Rocket> = { profile: UserRound, live: Radio, listing: ShoppingBag, post: StickyNote, service: Headphones };
+const ICON: Record<PromoKind, typeof Rocket> = { profile: UserRound, live: Radio, listing: ShoppingBag, post: StickyNote, service: Headphones, group: UsersRound };
 const card = "bg-white dark:bg-zinc-900 rounded-2xl border border-gray-200 dark:border-zinc-800";
 
 export default function BoostHub() {
