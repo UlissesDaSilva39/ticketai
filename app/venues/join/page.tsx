@@ -84,15 +84,15 @@ export default function VenueJoinPage() {
 
   if (loading) {
     return (
-      <main className="min-h-screen bg-gray-50 dark:bg-zinc-950 flex items-center justify-center">
+      <div className="min-h-screen bg-gray-50 dark:bg-zinc-950 flex items-center justify-center">
         <p className="text-gray-500 dark:text-gray-400">Loading…</p>
-      </main>
+      </div>
     );
   }
 
   if (!signedIn) {
     return (
-      <main className="min-h-screen bg-gray-50 dark:bg-zinc-950 p-6 md:p-8">
+      <div className="min-h-screen bg-gray-50 dark:bg-zinc-950 p-6 md:p-8">
         <div className="mx-auto max-w-lg mt-16 text-center rounded-2xl border border-gray-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-8 shadow-sm">
           <span className="mx-auto w-14 h-14 rounded-2xl bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-400 grid place-items-center" aria-hidden="true"><Building2 className="w-7 h-7" /></span>
           <h1 className="mt-4 text-2xl font-bold text-gray-900 dark:text-white">Log in to list your venue</h1>
@@ -102,12 +102,12 @@ export default function VenueJoinPage() {
             <Link href="/login?redirect=/venues/join" className="rounded-full border-2 border-emerald-600 text-emerald-700 dark:text-emerald-400 px-6 py-3 font-bold hover:bg-emerald-50 dark:hover:bg-emerald-900/20">Log in</Link>
           </div>
         </div>
-      </main>
+      </div>
     );
   }
 
   return (
-    <main className="min-h-screen bg-gray-50 dark:bg-zinc-950">
+    <div className="min-h-screen bg-gray-50 dark:bg-zinc-950">
       <section className="bg-gradient-to-br from-emerald-700 via-emerald-800 to-zinc-950 text-white px-4 sm:px-8 pt-8 pb-14">
         <div className="mx-auto max-w-2xl">
           <Link href="/for-venues" className="inline-flex items-center gap-1 text-sm font-semibold text-emerald-100 hover:text-white">
@@ -223,6 +223,6 @@ export default function VenueJoinPage() {
           <p className="text-xs text-gray-500 dark:text-gray-400 text-center">Free to list. No contract. No monthly fee.</p>
         </form>
       </div>
-    </main>
+    </div>
   );
 }
