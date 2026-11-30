@@ -1,4 +1,5 @@
 "use client";
+import HelpLink from "@/components/help/HelpLink";
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
@@ -360,7 +361,7 @@ function SendModal({ reviewer, kind, onClose }: { reviewer: Reviewer; kind: Subm
         <button type="submit" disabled={busy} className="w-full py-3.5 rounded-full font-bold text-white bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 inline-flex items-center justify-center gap-2">
           <Send className="w-4 h-4" aria-hidden="true" /> {busy ? "Opening secure checkout…" : `Pay ${gbp(SUBMISSION_PRICE[kind])} & send`}
         </button>
-        <p className="text-[11px] text-gray-500 text-center">Secure payment by Stripe. If they don&apos;t reply in {REPLY_DAYS} days, you&apos;re refunded automatically.</p>
+        <p className="text-[11px] text-gray-500 text-center">Secure payment by Stripe. If they don&apos;t reply in {REPLY_DAYS} days, you&apos;re refunded automatically. <HelpLink id="demos" label="How it works" /></p>
       </form>
     </div>
   );

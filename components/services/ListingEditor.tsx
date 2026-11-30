@@ -1,4 +1,5 @@
 "use client";
+import HelpLink from "@/components/help/HelpLink";
 
 import { useRef, useState } from "react";
 import Link from "next/link";
@@ -175,7 +176,7 @@ export default function ListingEditor({ initial }: { initial: EditorInitial }) {
 
       <section className={card}>
         <h2 className="text-lg font-bold text-gray-900 dark:text-white">3. Packages</h2>
-        <p className="text-sm text-gray-600 dark:text-gray-400 -mt-2">Offer up to three. Most buyers pick the middle one. GRID&apos;s fee is {Math.round(SELLER_FEE_RATE * 100)}% (5% with Premium); buyers pay a {Math.round(BUYER_FEE_RATE * 100)}% service fee on top.</p>
+        <p className="text-sm text-gray-600 dark:text-gray-400 -mt-2">Offer up to three. Most buyers pick the middle one. GRID&apos;s fee is {Math.round(SELLER_FEE_RATE * 100)}% (5% with Premium); buyers pay a {Math.round(BUYER_FEE_RATE * 100)}% service fee on top. <HelpLink id="seller-paid" label="When do I get paid?" /></p>
         <div className="grid gap-4 lg:grid-cols-3">
           {f.packages.map((p, i) => {
             const upd = (patch: Partial<Pkg>) => set("packages", f.packages.map((x, j) => (j === i ? { ...x, ...patch } : x)));

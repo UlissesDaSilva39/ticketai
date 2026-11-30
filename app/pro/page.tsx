@@ -1,4 +1,5 @@
 "use client";
+import HelpLink from "@/components/help/HelpLink";
 import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -259,6 +260,7 @@ function ProPageInner() {
             </div>
           </div>
         )}
+        <div className="flex justify-center -mt-4 mb-8"><HelpLink id="plans" label="Plans, trial & cancelling" /></div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12">
           {TIERS.map((t) => {

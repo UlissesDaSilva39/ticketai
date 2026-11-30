@@ -1,4 +1,5 @@
 "use client";
+import HelpLink from "@/components/help/HelpLink";
 import ConsentEmbed from "@/components/consent/ConsentEmbed";
 
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -506,7 +507,7 @@ export default function LiveRoom({
                 </li>
               ))}
             </ul>
-            <p className="text-xs text-gray-500 mt-4">Secure payment by Stripe. Coins can only be used for gifts on GRID and aren&apos;t refundable once sent.</p>
+            <p className="text-xs text-gray-500 mt-4">Secure payment by Stripe. Coins can only be used for gifts on GRID and aren&apos;t refundable once sent. <HelpLink id="coins" label="About coins" /></p>
           </div>
         </div>
       )}

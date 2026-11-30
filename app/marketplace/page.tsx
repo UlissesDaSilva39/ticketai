@@ -1,4 +1,5 @@
 "use client";
+import HelpLink from "@/components/help/HelpLink";
 import { Suspense, useCallback, useEffect, useState } from "react";
 import { Rocket } from "lucide-react";
 import PromoteButton from "@/components/promote/PromoteButton";
@@ -382,6 +383,7 @@ function Marketplace() {
                   {paying ? "Opening secure checkout…" : `Confirm Purchase — ${gbp(totalPence)}`}
                 </button>
                 <p className="text-[10px] text-gray-400 text-center mt-2">You&apos;ll pay on Stripe&apos;s secure page.</p>
+                <div className="flex justify-center gap-4 mt-1"><HelpLink id="marketplace-buy" label="How buying works" /><HelpLink id="licence" label="Licences explained" /></div>
               </>
             ) : null}
           </div>

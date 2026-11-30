@@ -1,4 +1,5 @@
 "use client";
+import HelpLink from "@/components/help/HelpLink";
 
 import { useState } from "react";
 import { Check, Rocket, X } from "lucide-react";
@@ -119,6 +120,7 @@ export default function PromoteButton({
               {busy ? "Opening secure checkout…" : `Boost for ${fmt(PROMO_PLANS.find((p) => p.id === plan)!.pence)}`}
             </button>
             <p className="text-[11px] text-gray-500 text-center mt-2">Secure payment by Stripe. One-off payment, no subscription.</p>
+            <div className="text-center mt-1"><HelpLink id="boost" label="How boosts work" /></div>
           </div>
         </div>
       )}
