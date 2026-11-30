@@ -81,7 +81,7 @@ export default function SearchOverview() {
                     <div className="p-4 flex-1 flex flex-col">
                       <h3 className="font-bold text-gray-900 dark:text-gray-100 line-clamp-1">{e.name}</h3>
                       <p className="text-xs text-gray-500 dark:text-gray-400 mt-1 mb-3">{e.date} · {e.venue}</p>
-                      <a href={e.tmUrl} target="_blank" rel="noopener noreferrer" className="mt-auto text-sm font-semibold text-black dark:text-white hover:underline">Get Tickets â†—</a>
+                      <a href={e.tmUrl} target="_blank" rel="noopener noreferrer" className="mt-auto text-sm font-semibold text-black dark:text-white hover:underline">Get Tickets ↗</a>
                     </div>
                   </div>
                 ))}

@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Sell tickets free ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã¢â‚¬Å¡ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã¢â‚¬Å¡ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â no commission | GRID",
+  title: "Sell tickets free — no commission | GRID",
   description:
     "Free to use. No monthly fee. No per-ticket commission. Keep 100% of what your fans pay. Built-in campaign tracking and 3-day payouts.",
 };
@@ -32,7 +32,7 @@ export default function ForPromotersPage() {
               href="/promoters/join"
               className="rounded-full bg-black text-white px-8 py-4 font-medium hover:bg-gray-800"
             >
-              Start selling ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã¢â‚¬Å¡ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã¢â‚¬Å¡ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â it&apos;s free
+              Start selling — it&apos;s free
             </Link>
             <a
               href="#compare"
@@ -54,10 +54,10 @@ export default function ForPromotersPage() {
               className="text-3xl font-bold uppercase"
               style={{ fontFamily: "var(--font-antonio)" }}
             >
-              Ã‚£0 commission
+              £0 commission
             </p>
             <p className="mt-3 text-gray-700 dark:text-gray-300">
-              Other platforms take 3.5% + 49p per ticket. We take Ã‚£0. You pay
+              Other platforms take 3.5% + 49p per ticket. We take £0. You pay
               only the Stripe processing fee that any payment processor charges.
             </p>
           </div>
@@ -110,9 +110,9 @@ export default function ForPromotersPage() {
             </thead>
             <tbody>
               {[
-                ["Listing fee", "Ã‚£0", "Ã‚£0", "Ã‚£0"],
-                ["Per-ticket commission", "3.5% + 49p", "~5%", "Ã‚£0"],
-                ["Payout delay", "5ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã¢â‚¬Å¡ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã¢â‚¬Å¡ÃƒÂ¢Ã¢â€šÂ¬Ã…â€œ30 days", "5 days", "3 days"],
+                ["Listing fee", "£0", "£0", "£0"],
+                ["Per-ticket commission", "3.5% + 49p", "~5%", "£0"],
+                ["Payout delay", "5–30 days", "5 days", "3 days"],
                 ["Built-in campaign tracking", "No", "No", "Yes"],
                 ["Click & conversion attribution", "No", "No", "Yes"],
                 ["AI campaign builder", "No", "No", "Coming"],
@@ -150,7 +150,7 @@ export default function ForPromotersPage() {
               {
                 n: "2",
                 t: "Share your link",
-                d: "One unique URL. Post it anywhere ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã¢â‚¬Å¡ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã¢â‚¬Å¡ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â Instagram, email, WhatsApp.",
+                d: "One unique URL. Post it anywhere — Instagram, email, WhatsApp.",
               },
               {
                 n: "3",
@@ -192,12 +192,12 @@ export default function ForPromotersPage() {
           {[
             {
               t: "Featured placement",
-              p: "from Ã‚£19/day",
+              p: "from £19/day",
               d: "Pin your event to the top of search results in your city.",
             },
             {
               t: "Push to your followers",
-              p: "from Ã‚£9 per blast",
+              p: "from £9 per blast",
               d: "Notify everyone who follows you on GRID.",
             },
             {
@@ -236,7 +236,7 @@ export default function ForPromotersPage() {
               href="/promoters/join"
               className="rounded-full bg-white dark:bg-gray-900 text-black dark:text-white px-8 py-4 font-medium hover:bg-gray-100 dark:hover:bg-gray-800"
             >
-              Create your first event ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã¢â‚¬Å¡ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã¢â‚¬Å¡ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â free
+              Create your first event — free
             </Link>
           </div>
           <p className="mt-8 text-sm text-white/60">

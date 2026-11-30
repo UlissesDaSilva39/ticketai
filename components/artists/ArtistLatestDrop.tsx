@@ -9,7 +9,7 @@ export function ArtistLatestDrop({ drop }: { drop?: LatestDrop }) {
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <p className="text-xs font-bold uppercase tracking-widest text-amber-600">
-            ðŸŽµ {drop.label}
+            🎵 {drop.label}
           </p>
           <p className="mt-1 text-lg font-black tracking-tight">{drop.title}</p>
           <p className="mt-0.5 text-sm text-neutral-500">{drop.subtitle}</p>

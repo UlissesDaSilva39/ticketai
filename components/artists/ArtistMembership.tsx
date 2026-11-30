@@ -17,7 +17,7 @@ export function ArtistMembership({ membership }: { membership?: Membership }) {
 
         <ul className="mt-5 space-y-2 text-sm text-neutral-200">
           {membership.perks.map((perk) => (
-            <li key={perk}>âœ“ {perk}</li>
+            <li key={perk}>✓ {perk}</li>
           ))}
         </ul>
 
@@ -27,7 +27,7 @@ export function ArtistMembership({ membership }: { membership?: Membership }) {
           rel="noreferrer"
           className="mt-7 inline-flex rounded-full bg-white dark:bg-gray-900 px-6 py-3 text-sm font-semibold text-black dark:text-white hover:bg-neutral-100"
         >
-          Join the {membership.tier} â†’
+          Join the {membership.tier} →
         </Link>
 
         {membership.comparison && (

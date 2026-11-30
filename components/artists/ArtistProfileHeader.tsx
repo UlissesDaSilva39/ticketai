@@ -173,14 +173,14 @@ export function ArtistProfileHeader({
             href={`/artists/${handle}/book`}
             className="rounded-full bg-black px-5 py-3 text-sm font-semibold text-white transition hover:bg-neutral-800"
           >
-            Book a session â†’
+            Book a session →
           </Link>
           {supportUrl && (
             <Link
               href={supportUrl}
               className="rounded-full border border-neutral-300 bg-white dark:bg-gray-900 px-5 py-3 text-sm font-semibold text-neutral-900 transition hover:border-neutral-900"
             >
-              â™¥ Support
+              ♥ Support
             </Link>
           )}
         </div>

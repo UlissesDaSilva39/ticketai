@@ -27,23 +27,23 @@ export default function ProfileCard({ artist, stats }: Props) {
     .toUpperCase();
 
   const links: Array<{ label: string; url: string; glyph: string }> = [];
-  if (artist.website) links.push({ label: "Website", url: artist.website, glyph: "â—‰" });
+  if (artist.website) links.push({ label: "Website", url: artist.website, glyph: "◉" });
   if (artist.instagram)
     links.push({
       label: "Instagram",
       url: "https://instagram.com/" + artist.instagram.replace("@", ""),
-      glyph: "â—Ž",
+      glyph: "◎",
     });
   if (artist.twitter)
     links.push({
       label: "Twitter / X",
       url: "https://twitter.com/" + artist.twitter.replace("@", ""),
-      glyph: "âœ•",
+      glyph: "✕",
     });
-  if (artist.spotify) links.push({ label: "Spotify", url: artist.spotify, glyph: "â™«" });
-  if (artist.youtube) links.push({ label: "YouTube", url: artist.youtube, glyph: "â–·" });
+  if (artist.spotify) links.push({ label: "Spotify", url: artist.spotify, glyph: "♫" });
+  if (artist.youtube) links.push({ label: "YouTube", url: artist.youtube, glyph: "▷" });
   if (artist.soundcloud)
-    links.push({ label: "SoundCloud", url: artist.soundcloud, glyph: "â˜" });
+    links.push({ label: "SoundCloud", url: artist.soundcloud, glyph: "☁" });
 
   return (
     <div className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-2xl p-5 space-y-5">

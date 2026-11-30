@@ -101,7 +101,7 @@ export default function CheckInPage() {
     <div className="max-w-2xl mx-auto px-4 py-12">
       <div className="mb-8">
         <Link href="/organizer" className="text-sm text-gray-500 dark:text-gray-400 hover:text-black dark:hover:text-white">
-          â† Back to Dashboard
+          ← Back to Dashboard
         </Link>
       </div>
 
@@ -165,14 +165,14 @@ export default function CheckInPage() {
         >
           {result.success ? (
             <>
-              <p className="text-3xl font-bold mb-2" style={{ fontFamily: "var(--font-antonio)" }}>âœ“ CHECKED IN</p>
+              <p className="text-3xl font-bold mb-2" style={{ fontFamily: "var(--font-antonio)" }}>✓ CHECKED IN</p>
               <p className="font-medium">{result.event_title}</p>
               <p className="text-sm">{result.ticket_type}</p>
             </>
           ) : (
             <>
               <p className="text-2xl font-bold mb-1" style={{ fontFamily: "var(--font-antonio)" }}>
-                âœ— {result.error || "Invalid ticket"}
+                ✗ {result.error || "Invalid ticket"}
               </p>
               {result.checked_in_at && (
                 <p className="text-sm">
@@ -196,8 +196,8 @@ export default function CheckInPage() {
                   (h.success ? "bg-gray-50 dark:bg-gray-950" : "bg-red-50")
                 }
               >
-                <span>{h.success ? h.ticket_type + " â€” " + h.event_title : h.error}</span>
-                <span className="text-xs text-gray-500 dark:text-gray-400">{h.success ? "âœ“" : "âœ—"}</span>
+                <span>{h.success ? h.ticket_type + " — " + h.event_title : h.error}</span>
+                <span className="text-xs text-gray-500 dark:text-gray-400">{h.success ? "✓" : "✗"}</span>
               </div>
             ))}
           </div>

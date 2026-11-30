@@ -63,7 +63,7 @@ export default function InstallPrompt() {
         aria-label="Dismiss"
         className="text-white/50 hover:text-white text-lg leading-none flex-shrink-0"
       >
-        Ã—
+        ×
       </button>
     </div>
   );

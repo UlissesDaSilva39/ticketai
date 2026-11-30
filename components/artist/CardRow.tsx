@@ -40,7 +40,7 @@ export default function CardRow({ title, seeAllHref, children }: Props) {
             aria-label="Scroll left"
             className="w-9 h-9 rounded-full bg-white dark:bg-gray-900 border border-gray-300 hover:bg-black hover:text-white hover:border-black flex items-center justify-center text-base font-bold transition-colors"
           >
-            â€¹
+            ‹
           </button>
           <button
             type="button"
@@ -48,7 +48,7 @@ export default function CardRow({ title, seeAllHref, children }: Props) {
             aria-label="Scroll right"
             className="w-9 h-9 rounded-full bg-white dark:bg-gray-900 border border-gray-300 hover:bg-black hover:text-white hover:border-black flex items-center justify-center text-base font-bold transition-colors"
           >
-            â€º
+            ›
           </button>
         </div>
       </div>

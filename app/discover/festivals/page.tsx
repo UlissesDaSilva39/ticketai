@@ -90,7 +90,7 @@ export default function DiscoverFestivalsPage() {
                     <p className="text-xs font-semibold text-gray-700 dark:text-gray-300 mt-2">From {fest.currency} {fest.priceMin}</p>
                   )}
                   <div className="mt-auto pt-2">
-                    <span className="text-xs font-semibold text-black dark:text-white">Get Tickets â†’</span>
+                    <span className="text-xs font-semibold text-black dark:text-white">Get Tickets →</span>
                   </div>
                 </div>
               </a>

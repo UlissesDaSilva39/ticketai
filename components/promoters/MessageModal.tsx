@@ -92,7 +92,7 @@ export function MessageModal({
               Message {promoterName}
             </h2>
             <p className="text-xs text-neutral-500">
-              They typically reply within 1â€“2 days.
+              They typically reply within 1–2 days.
             </p>
           </div>
           <button type="button" onClick={onClose} aria-label="Close"
@@ -108,7 +108,7 @@ export function MessageModal({
         {sent ? (
           <div className="px-5 py-10 text-center">
             <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-emerald-50 text-emerald-700">
-              âœ“
+              ✓
             </div>
             <p className="mt-4 text-base font-semibold">Message sent</p>
             <p className="mt-1 text-sm text-neutral-500">
@@ -141,7 +141,7 @@ export function MessageModal({
               <textarea id="message-body" ref={textareaRef} value={body}
                 onChange={(e) => setBody(e.target.value.slice(0, MAX))}
                 rows={6}
-                placeholder={`Hi ${promoterName.split(' ')[0]}, I wanted to ask aboutâ€¦`}
+                placeholder={`Hi ${promoterName.split(' ')[0]}, I wanted to ask about…`}
                 className="mt-2 w-full resize-none rounded-lg border border-neutral-300 px-3 py-2 text-sm outline-none focus:border-black"
                 required />
               <p className="mt-1 text-right text-xs text-neutral-400">
@@ -160,7 +160,7 @@ export function MessageModal({
               </button>
               <button type="submit" disabled={sending}
                 className="rounded-full bg-black px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-60">
-                {sending ? 'Sendingâ€¦' : 'Send message'}
+                {sending ? 'Sending…' : 'Send message'}
               </button>
             </footer>
           </form>

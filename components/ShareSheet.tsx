@@ -9,7 +9,7 @@ export default function ShareSheet({ url, title }: { url: string; title: string 
   const targets = [
     {
       label: "WhatsApp",
-      href: "https://wa.me/?text=" + enc(title + " â€” " + url),
+      href: "https://wa.me/?text=" + enc(title + " — " + url),
       bg: "#25D366",
     },
     {

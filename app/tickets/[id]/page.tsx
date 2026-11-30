@@ -198,21 +198,21 @@ export default async function TicketDetailPage({ params }: Props) {
                 <dl className="divide-y divide-gray-100 dark:divide-gray-800 text-sm">
                   <div className="flex justify-between py-2.5">
                     <dt className="text-gray-500 dark:text-gray-400">Event</dt>
-                    <dd className="font-semibold text-right">{event?.title || "Ã¢â‚¬â€"}</dd>
+                    <dd className="font-semibold text-right">{event?.title || "—"}</dd>
                   </div>
                   <div className="flex justify-between py-2.5">
                     <dt className="text-gray-500 dark:text-gray-400">Date</dt>
-                    <dd className="font-semibold text-right">{dateStr || "Ã¢â‚¬â€"}</dd>
+                    <dd className="font-semibold text-right">{dateStr || "—"}</dd>
                   </div>
                   <div className="flex justify-between py-2.5">
                     <dt className="text-gray-500 dark:text-gray-400">Time</dt>
-                    <dd className="font-semibold text-right">{timeStr || "Ã¢â‚¬â€"}</dd>
+                    <dd className="font-semibold text-right">{timeStr || "—"}</dd>
                   </div>
                   {venue ? (
                     <>
                       <div className="flex justify-between py-2.5">
                         <dt className="text-gray-500 dark:text-gray-400">Venue</dt>
-                        <dd className="font-semibold text-right">{venue.name || "Ã¢â‚¬â€"}</dd>
+                        <dd className="font-semibold text-right">{venue.name || "—"}</dd>
                       </div>
                       {venue.address ? (
                         <div className="flex justify-between py-2.5">
@@ -259,7 +259,7 @@ export default async function TicketDetailPage({ params }: Props) {
                     <button
                       type="button"
                       className="rounded-full border border-gray-300 text-gray-800 dark:text-gray-200 text-sm font-semibold px-5 py-2 hover:border-gray-400"
-                      // download via browser Ã¢â‚¬â€ no server action needed
+                      // download via browser — no server action needed
                     >
                       Save as image
                     </button>
@@ -284,7 +284,7 @@ export default async function TicketDetailPage({ params }: Props) {
 
           <div className="mt-6 text-center">
             <Link href="/my-tickets" className="text-sm underline text-gray-600 dark:text-gray-400 hover:text-black dark:hover:text-white">
-              Ã¢â€ Â Back to My Tickets
+              ← Back to My Tickets
             </Link>
           </div>
         </main>

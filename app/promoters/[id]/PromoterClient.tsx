@@ -63,7 +63,7 @@ export default function PromoterClient({ id }: { id: string }) {
                   rel="noopener noreferrer"
                   className="inline-block bg-black text-white font-semibold px-8 py-3 rounded-lg hover:bg-gray-800 transition-colors"
                 >
-                  View Events on Ticketmaster â†—
+                  View Events on Ticketmaster ↗
                 </a>
               </div>
             </section>

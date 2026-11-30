@@ -24,11 +24,11 @@ export function LiveBeatDrops() {
           <div className="mt-6 flex flex-wrap gap-3">
             <a href="/beats"
               className="rounded-full bg-black px-6 py-3 text-sm font-semibold text-white hover:bg-neutral-800">
-              Browse beats â†’
+              Browse beats →
             </a>
             <a href="/beats/sell"
               className="rounded-full border border-neutral-300 bg-white dark:bg-gray-900 px-6 py-3 text-sm font-semibold text-neutral-900 hover:border-neutral-900">
-              Sell your beats â†’
+              Sell your beats →
             </a>
           </div>
         </div>
@@ -56,7 +56,7 @@ export function LiveBeatDrops() {
                     <button type="button"
                       className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-black text-white hover:bg-neutral-800"
                       aria-label={`Preview ${b.title}`}>
-                      â–¶
+                      ▶
                     </button>
                   </td>
                 </tr>

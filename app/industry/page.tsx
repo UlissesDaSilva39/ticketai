@@ -16,7 +16,7 @@ import {
 const TRENDING_SERVICES = [
   {
     title: 'Record a 3-min track, mixed + mastered',
-    price: '£150â€“£500',
+    price: '£150–£500',
     delivery: '5 days',
     rating: 4.9,
     reviews: 42,
@@ -27,7 +27,7 @@ const TRENDING_SERVICES = [
   },
   {
     title: 'Full event poster + social media kit',
-    price: '£80â€“£300',
+    price: '£80–£300',
     delivery: '3 days',
     rating: 4.8,
     reviews: 67,
@@ -37,8 +37,8 @@ const TRENDING_SERVICES = [
     categoryLabel: 'Graphic Design',
   },
   {
-    title: '90-minute DJ set â€” house/techno',
-    price: '£300â€“£3,000',
+    title: '90-minute DJ set — house/techno',
+    price: '£300–£3,000',
     delivery: 'Book date',
     rating: 5.0,
     reviews: 28,
@@ -58,7 +58,7 @@ const WHY_GRID = [
   {
     Icon: IconRider,
     title: 'Rider system',
-    desc: 'Technical, hospitality, and backstage â€” one link. Share with every promoter.',
+    desc: 'Technical, hospitality, and backstage — one link. Share with every promoter.',
   },
   {
     Icon: IconStar,
@@ -223,7 +223,7 @@ export default function IndustryPage() {
                   ))}
                   {col.links.length > 3 && (
                     <li className="text-xs text-violet-600 font-medium pt-1">
-                      +{col.links.length - 3} more â†’
+                      +{col.links.length - 3} more →
                     </li>
                   )}
                 </ul>
@@ -248,7 +248,7 @@ export default function IndustryPage() {
           ))}
         </div>
       
-          <p className="text-sm text-gray-500 dark:text-gray-400 mt-6 text-center max-w-2xl mx-auto">Every completed hire becomes a public reference page â€” indexed by search engines, linked from your profile.</p></section>
+          <p className="text-sm text-gray-500 dark:text-gray-400 mt-6 text-center max-w-2xl mx-auto">Every completed hire becomes a public reference page — indexed by search engines, linked from your profile.</p></section>
 
       {/* HOW IT WORKS */}
       <section className="bg-white dark:bg-gray-900 border-y border-gray-200 dark:border-gray-800 py-16">

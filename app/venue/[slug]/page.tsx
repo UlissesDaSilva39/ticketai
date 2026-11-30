@@ -110,7 +110,7 @@ export default async function VenuePage({
     }
   }
 
-  // Fallback availability â€” next 30 days, weekends only, except days with events
+  // Fallback availability — next 30 days, weekends only, except days with events
   const eventDaySet = new Set(
     allEvents.map((e) => new Date(e.start_date).toISOString().slice(0, 10))
   );
@@ -227,10 +227,10 @@ export default async function VenuePage({
               </p>
             </section>
 
-            {/* AVAILABILITY â€” NEW */}
+            {/* AVAILABILITY — NEW */}
             <VenueAvailabilityCalendar availableDates={availableDates} />
 
-            {/* FACILITIES â€” NEW */}
+            {/* FACILITIES — NEW */}
             <VenueFacilities facilities={null} />
 
             {/* UPCOMING EVENTS */}
@@ -286,7 +286,7 @@ export default async function VenuePage({
               )}
             </section>
 
-            {/* PAST EVENTS â€” NEW */}
+            {/* PAST EVENTS — NEW */}
             {pastEvents.length > 0 && (
               <section className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-2xl p-6">
                 <h2 className="text-lg font-semibold mb-4 inline-flex items-center gap-2">

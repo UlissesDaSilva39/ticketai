@@ -56,7 +56,7 @@ export default function NewVenuePage() {
     <div className="max-w-3xl mx-auto px-4 py-12">
       <div className="mb-8">
         <Link href="/venue/dashboard" className="text-sm text-gray-500 dark:text-gray-400 hover:text-black dark:hover:text-white">
-          â† Back to Venues
+          ← Back to Venues
         </Link>
       </div>
 

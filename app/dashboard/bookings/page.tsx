@@ -37,7 +37,7 @@ export default async function BookingsDashboardPage({ searchParams }: SearchPara
           href="/artists/apply"
           className="mt-6 inline-flex rounded-full bg-black px-6 py-3 text-sm font-semibold text-white hover:bg-neutral-800"
         >
-          Create your artist profile â†’
+          Create your artist profile →
         </Link>
       </div>
     );

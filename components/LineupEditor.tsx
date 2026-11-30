@@ -96,7 +96,7 @@ export default function LineupEditor({
                 disabled={i === 0}
                 className="px-2 py-1 text-xs border border-gray-300 rounded disabled:opacity-30"
               >
-                â†‘
+                ↑
               </button>
               <button
                 type="button"
@@ -104,7 +104,7 @@ export default function LineupEditor({
                 disabled={i === artists.length - 1}
                 className="px-2 py-1 text-xs border border-gray-300 rounded disabled:opacity-30"
               >
-                â†“
+                ↓
               </button>
               <button
                 type="button"

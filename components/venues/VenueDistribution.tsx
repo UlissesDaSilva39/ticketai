@@ -1,8 +1,8 @@
 ﻿const CHANNELS = [
-  { icon: 'ðŸŽ¤', title: 'Promoters',  body: 'Your venue appears to verified promoters already booking your city.',  metric: '38% of GRID bookings' },
-  { icon: 'ðŸŽ¸', title: 'Artists',    body: 'Touring acts and bands searching your city and size.',                   metric: '42% of GRID gigs' },
-  { icon: 'ðŸŽª', title: 'Festivals',  body: 'Festival organizers searching for warm-up venues in your city.',        metric: 'Avg. 2 inquiries' },
-  { icon: 'ðŸ’Œ', title: 'Fan CRM',    body: 'Export past promoters, retarget them, turn one booking into a season.', metric: '47% repeat rate' },
+  { icon: '🎤', title: 'Promoters',  body: 'Your venue appears to verified promoters already booking your city.',  metric: '38% of GRID bookings' },
+  { icon: '🎸', title: 'Artists',    body: 'Touring acts and bands searching your city and size.',                   metric: '42% of GRID gigs' },
+  { icon: '🎪', title: 'Festivals',  body: 'Festival organizers searching for warm-up venues in your city.',        metric: 'Avg. 2 inquiries' },
+  { icon: '💌', title: 'Fan CRM',    body: 'Export past promoters, retarget them, turn one booking into a season.', metric: '47% repeat rate' },
 ];
 
 export function VenueDistribution() {
@@ -14,7 +14,7 @@ export function VenueDistribution() {
           We don&apos;t just list venues. We fill your empty nights.
         </h2>
         <p className="mt-4 text-lg text-neutral-600">
-          Every venue on GRID gets pushed through four channels â€” promoters,
+          Every venue on GRID gets pushed through four channels — promoters,
           artists, festivals, and your own CRM.
         </p>
       </div>

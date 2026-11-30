@@ -1,16 +1,16 @@
 const PILLARS = [
   { tag: '01 · REACH', title: 'Get your beats heard',
     body: 'Streaming previews that convert to sales. Curated drops that push your catalogue to listeners already searching your style, BPM, and key.',
-    cta: 'See how reach works â†’', href: '/how-it-works' },
+    cta: 'See how reach works →', href: '/how-it-works' },
   { tag: '02 · COLLAB', title: 'Find vocalists and studios',
     body: 'Search by city, genre, key, BPM, and budget. Book sessions directly through GRID or message to collaborate async.',
-    cta: 'Find collaborators â†’', href: '/artists' },
+    cta: 'Find collaborators →', href: '/artists' },
   { tag: '03 · SELL', title: 'Sell beats with instant delivery',
     body: 'Built-in checkout, licensing tiers (lease, premium, exclusive), affiliate codes, and automatic contracts. No BeatStars fees.',
-    cta: 'See pricing â†’', href: '/pricing' },
+    cta: 'See pricing →', href: '/pricing' },
   { tag: '04 · MONEY', title: 'Get paid the same day',
     body: '3% per sale, no monthly fee. Payouts land the morning after the sale. Split revenue with collaborators and sample-holders automatically.',
-    cta: 'See how splits work â†’', href: '/how-it-works#splits' },
+    cta: 'See how splits work →', href: '/how-it-works#splits' },
 ];
 
 export function ProducerOS() {
@@ -21,7 +21,7 @@ export function ProducerOS() {
           The GRID producer OS
         </p>
         <h2 className="mt-3 text-4xl font-black tracking-tight md:text-5xl">
-          Everything you need to sell a beat, land a placement, and get paid â€” in one place.
+          Everything you need to sell a beat, land a placement, and get paid — in one place.
         </h2>
         <p className="mt-4 text-lg text-neutral-600">
           Stop juggling BeatStars, Dropbox, WeTransfer, PayPal, and a spreadsheet

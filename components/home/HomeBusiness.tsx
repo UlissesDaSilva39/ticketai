@@ -17,10 +17,10 @@ export function HomeBusiness() {
 
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
           {[
-            { label: 'Revenue',  value: 'â€”' },
-            { label: 'Tickets',  value: 'â€”' },
-            { label: 'Events',   value: 'â€”' },
-            { label: 'Audience', value: 'â€”' },
+            { label: 'Revenue',  value: '—' },
+            { label: 'Tickets',  value: '—' },
+            { label: 'Events',   value: '—' },
+            { label: 'Audience', value: '—' },
           ].map((s) => (
             <div key={s.label} className="rounded-2xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 p-4">
               <div className="text-xs text-gray-500 dark:text-gray-400">{s.label}</div>

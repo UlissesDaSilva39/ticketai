@@ -35,7 +35,7 @@ export function DjCard({ dj }: { dj: DJ }) {
           </p>
           <p className="mt-1 text-sm font-semibold text-neutral-900">{set.venue}</p>
           <p className="mt-0.5 text-sm text-neutral-600">
-            {set.date} Ã¢â‚¬Å¡· Set {set.setTime} Ã¢â‚¬Å¡· {set.city}
+            {set.date} ‚· Set {set.setTime} ‚· {set.city}
           </p>
           <div className="mt-3 flex items-center justify-between gap-3">
             <span className="text-sm font-semibold text-neutral-900">{(set as { price?: string }).price}</span>
@@ -47,7 +47,7 @@ export function DjCard({ dj }: { dj: DJ }) {
         </div>
       ) : (
         <div className="mt-4 rounded-xl border border-dashed border-neutral-300 bg-neutral-50 p-4 text-sm text-neutral-500">
-          No upcoming sets yet Â¢Â¢Ã¢â‚¬Å¡Â¬Â¢Ã¢â€šÂ¬Â{' '}
+          No upcoming sets yet —{' '}
           <Link href={`/djs/${dj.slug}`} className="underline">
             follow to be notified
           </Link>
@@ -82,7 +82,7 @@ export function DjCard({ dj }: { dj: DJ }) {
         />
         <Link href={`/djs/${dj.slug}`}
           className="ml-auto text-xs font-semibold text-neutral-700 underline-offset-4 hover:text-black dark:hover:text-white hover:underline">
-          View profile Â¢Â¢Ã¢â€šÂ¬Â Â¢Ã¢â€šÂ¬Ã¢â€žÂ¢
+          View profile →
         </Link>
       </div>
 

@@ -26,7 +26,7 @@ export function PromoterDemoCTA({
           href={demoSubmissionUrl}
           className="mt-6 inline-flex rounded-full bg-black px-6 py-3 text-sm font-semibold text-white hover:bg-neutral-800"
         >
-          Submit demo â†’
+          Submit demo →
         </Link>
       </div>
     </section>

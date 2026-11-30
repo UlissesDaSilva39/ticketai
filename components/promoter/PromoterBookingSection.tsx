@@ -76,7 +76,7 @@ export default function PromoterBookingSection({ promoterId, promoterName }: Pro
           disabled={!canGoBack}
           className="px-3 py-1 text-sm border border-gray-300 rounded-lg disabled:opacity-40"
         >
-          â€¹
+          ‹
         </button>
         <div className="text-sm font-medium">
           {month.toLocaleDateString("en-GB", { month: "long", year: "numeric" })}
@@ -86,7 +86,7 @@ export default function PromoterBookingSection({ promoterId, promoterName }: Pro
           onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() + 1, 1))}
           className="px-3 py-1 text-sm border border-gray-300 rounded-lg"
         >
-          â€º
+          ›
         </button>
       </div>
 

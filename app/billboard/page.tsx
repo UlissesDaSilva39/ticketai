@@ -29,7 +29,7 @@ function BillboardPageInner() {
     <div className="min-h-screen bg-gray-50 dark:bg-zinc-950 py-8 px-4">
       <div className="max-w-4xl mx-auto">
         <Link href="/" className="text-xs font-semibold text-gray-500 hover:text-emerald-600 mb-6 inline-block">
-          â† Back to GRID
+          ← Back to GRID
         </Link>
 
         <div className="mb-8">
@@ -78,7 +78,7 @@ function BillboardPageInner() {
                   <p className="text-sm font-bold text-gray-900 dark:text-white truncate">{track.title}</p>
                   <LicenceBadge status={track.status} territory={track.territories[0]} />
                 </div>
-                <p className="text-xs text-gray-600 dark:text-zinc-400 truncate">{track.artistName} Â· {track.genre}</p>
+                <p className="text-xs text-gray-600 dark:text-zinc-400 truncate">{track.artistName} · {track.genre}</p>
                 <TrackCredit
                   isrc={track.isrc}
                   masterOwner={track.masterOwner}
@@ -98,7 +98,7 @@ function BillboardPageInner() {
 
         <div className="mt-6 text-center">
           <Link href="/licensing" className="text-sm font-bold text-emerald-600 hover:underline">
-            Licence your music to GRID â†’
+            Licence your music to GRID →
           </Link>
         </div>
       </div>

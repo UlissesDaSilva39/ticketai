@@ -24,11 +24,11 @@ export function LiveVocalShowcase() {
           <div className="mt-6 flex flex-wrap gap-3">
             <a href="/vocalists/browse"
               className="rounded-full bg-black px-6 py-3 text-sm font-semibold text-white hover:bg-neutral-800">
-              Browse vocalists â†’
+              Browse vocalists →
             </a>
             <a href="/vocalists/apply"
               className="rounded-full border border-neutral-300 bg-white dark:bg-gray-900 px-6 py-3 text-sm font-semibold text-neutral-900 hover:border-neutral-900">
-              Get booked â†’
+              Get booked →
             </a>
           </div>
         </div>
@@ -56,7 +56,7 @@ export function LiveVocalShowcase() {
                     <button type="button"
                       className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-black text-white hover:bg-neutral-800"
                       aria-label={`Preview ${v.vocalist}`}>
-                      â–¶
+                      ▶
                     </button>
                   </td>
                 </tr>

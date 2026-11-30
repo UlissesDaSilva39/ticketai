@@ -74,7 +74,7 @@ function CarouselRow({ title, link, items, type }: { title: string, link: string
                   rel="noopener noreferrer" 
                   className="block w-full text-center bg-black text-white text-sm font-semibold py-2 rounded-lg hover:bg-gray-800 transition-colors"
                 >
-                  Buy Tickets â†—
+                  Buy Tickets ↗
                 </a>
               </div>
             )}

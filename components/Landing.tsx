@@ -43,7 +43,7 @@ export default function Home() {
             The network for live music.
           </h1>
           <p className="text-lg md:text-xl text-gray-600 dark:text-gray-400 max-w-2xl mb-10 leading-relaxed">
-            Artists get booked. Promoters fill rooms. Venues get discovered. Fans find their next night â€” all in one place.
+            Artists get booked. Promoters fill rooms. Venues get discovered. Fans find their next night — all in one place.
           </p>
           <div className="flex flex-wrap gap-4 mb-16">
             <Link href="/login" className="inline-flex items-center gap-2 bg-black text-white font-medium px-8 py-4 rounded-full hover:bg-gray-800 transition">
@@ -260,7 +260,7 @@ THREE STEPS. THAT IS IT.
   <div className="max-w-6xl mx-auto px-6">
     <div className="text-center mb-12">
       <h2 className="text-4xl font-bold mb-3">Sell tickets. Fill rooms. Get booked.</h2>
-      <p className="text-gray-600 dark:text-gray-400 max-w-2xl mx-auto">Every tool you need to run a night â€” face-value resale, escrow payments, instant payouts. All in one place.</p>
+      <p className="text-gray-600 dark:text-gray-400 max-w-2xl mx-auto">Every tool you need to run a night — face-value resale, escrow payments, instant payouts. All in one place.</p>
     </div>
 
     <div className="space-y-20">
@@ -274,13 +274,13 @@ THREE STEPS. THAT IS IT.
         </div>
         <div className="w-full md:w-1/2">
           <div className="text-xs font-bold uppercase tracking-wider text-violet-600 mb-2">Events</div>
-          <h3 className="text-2xl font-bold mb-3">Sell tickets your way â€” no hidden fees</h3>
+          <h3 className="text-2xl font-bold mb-3">Sell tickets your way — no hidden fees</h3>
           <p className="text-gray-600 dark:text-gray-400 mb-4">Sell directly from your page. Face-value resale with anti-tout protection. Waitlists for sold-out shows. Every transaction protected by escrow.</p>
           <ul className="space-y-2 text-sm text-gray-700 dark:text-gray-300 mb-6">
-            <li className="flex items-start gap-2"><span className="text-green-500 font-bold">âœ“</span>2-click checkout with saved cards, Apple Pay, Google Pay</li>
-            <li className="flex items-start gap-2"><span className="text-green-500 font-bold">âœ“</span>Face-value resale â€” anti-tout protection, no scalping</li>
-            <li className="flex items-start gap-2"><span className="text-green-500 font-bold">âœ“</span>33% higher conversion than standard checkout</li>
-            <li className="flex items-start gap-2"><span className="text-green-500 font-bold">âœ“</span>Instant payouts â€” get paid the day after the event</li>
+            <li className="flex items-start gap-2"><span className="text-green-500 font-bold">✓</span>2-click checkout with saved cards, Apple Pay, Google Pay</li>
+            <li className="flex items-start gap-2"><span className="text-green-500 font-bold">✓</span>Face-value resale — anti-tout protection, no scalping</li>
+            <li className="flex items-start gap-2"><span className="text-green-500 font-bold">✓</span>33% higher conversion than standard checkout</li>
+            <li className="flex items-start gap-2"><span className="text-green-500 font-bold">✓</span>Instant payouts — get paid the day after the event</li>
           </ul>
           <a href="/demo/events" className="inline-flex items-center gap-2 rounded-full bg-black text-white px-6 py-3 font-semibold hover:bg-neutral-800">
             Browse events
@@ -300,10 +300,10 @@ THREE STEPS. THAT IS IT.
           <h3 className="text-2xl font-bold mb-3">Fill every night on your calendar</h3>
           <p className="text-gray-600 dark:text-gray-400 mb-4">List your space. Get booked by verified promoters. Track revenue per night. No more empty Tuesdays. Real-time availability calendar and occupancy analytics.</p>
           <ul className="space-y-2 text-sm text-gray-700 dark:text-gray-300 mb-6">
-            <li className="flex items-start gap-2"><span className="text-green-500 font-bold">âœ“</span>Verified promoter bookings with escrow protection</li>
-            <li className="flex items-start gap-2"><span className="text-green-500 font-bold">âœ“</span>Revenue per night + occupancy analytics dashboard</li>
-            <li className="flex items-start gap-2"><span className="text-green-500 font-bold">âœ“</span>Compliance, capacity, and staff management</li>
-            <li className="flex items-start gap-2"><span className="text-green-500 font-bold">âœ“</span>Bar and food upsell at checkout</li>
+            <li className="flex items-start gap-2"><span className="text-green-500 font-bold">✓</span>Verified promoter bookings with escrow protection</li>
+            <li className="flex items-start gap-2"><span className="text-green-500 font-bold">✓</span>Revenue per night + occupancy analytics dashboard</li>
+            <li className="flex items-start gap-2"><span className="text-green-500 font-bold">✓</span>Compliance, capacity, and staff management</li>
+            <li className="flex items-start gap-2"><span className="text-green-500 font-bold">✓</span>Bar and food upsell at checkout</li>
           </ul>
           <a href="/venues/join" className="inline-flex items-center gap-2 rounded-full bg-black text-white px-6 py-3 font-semibold hover:bg-neutral-800">
             List your venue
@@ -323,10 +323,10 @@ THREE STEPS. THAT IS IT.
           <h3 className="text-2xl font-bold mb-3">The people who fill rooms</h3>
           <p className="text-gray-600 dark:text-gray-400 mb-4">Discover verified promoters in your city. See their past events, audience reach, and reputation. Book them directly with escrow protection.</p>
           <ul className="space-y-2 text-sm text-gray-700 dark:text-gray-300 mb-6">
-            <li className="flex items-start gap-2"><span className="text-green-500 font-bold">âœ“</span>Verified profiles with full event history</li>
-            <li className="flex items-start gap-2"><span className="text-green-500 font-bold">âœ“</span>Direct booking with escrow â€” no more chasing emails</li>
-            <li className="flex items-start gap-2"><span className="text-green-500 font-bold">âœ“</span>Track record â€” reviews from venues</li>
-            <li className="flex items-start gap-2"><span className="text-green-500 font-bold">âœ“</span>Audience demographics â€” know who you're reaching</li>
+            <li className="flex items-start gap-2"><span className="text-green-500 font-bold">✓</span>Verified profiles with full event history</li>
+            <li className="flex items-start gap-2"><span className="text-green-500 font-bold">✓</span>Direct booking with escrow — no more chasing emails</li>
+            <li className="flex items-start gap-2"><span className="text-green-500 font-bold">✓</span>Track record — reviews from venues</li>
+            <li className="flex items-start gap-2"><span className="text-green-500 font-bold">✓</span>Audience demographics — know who you're reaching</li>
           </ul>
           <a href="/promoters/join" className="inline-flex items-center gap-2 rounded-full bg-black text-white px-6 py-3 font-semibold hover:bg-neutral-800">
             Become a promoter
@@ -359,10 +359,10 @@ THREE STEPS. THAT IS IT.
         <h3 className="text-2xl font-bold mb-3">Your career, one URL</h3>
         <p className="text-gray-600 dark:text-gray-400 mb-4">DJs, producers, bands, vocalists. Filter by genre, city, availability. Every profile is verified with a music player, shows, bio, and direct booking.</p>
         <ul className="space-y-2 text-sm text-gray-700 dark:text-gray-300 mb-6">
-          <li className="flex items-start gap-2"><span className="text-green-500 font-bold">âœ“</span>Verified artist profiles with embedded music player</li>
-          <li className="flex items-start gap-2"><span className="text-green-500 font-bold">âœ“</span>Booking requests directly to your inbox</li>
-          <li className="flex items-start gap-2"><span className="text-green-500 font-bold">âœ“</span>Analytics dashboard â€” see who's actually listening</li>
-          <li className="flex items-start gap-2"><span className="text-green-500 font-bold">âœ“</span>Instant payout after every show</li>
+          <li className="flex items-start gap-2"><span className="text-green-500 font-bold">✓</span>Verified artist profiles with embedded music player</li>
+          <li className="flex items-start gap-2"><span className="text-green-500 font-bold">✓</span>Booking requests directly to your inbox</li>
+          <li className="flex items-start gap-2"><span className="text-green-500 font-bold">✓</span>Analytics dashboard — see who's actually listening</li>
+          <li className="flex items-start gap-2"><span className="text-green-500 font-bold">✓</span>Instant payout after every show</li>
         </ul>
         <a href="/demo/artists" className="inline-flex items-center gap-2 rounded-full bg-black text-white px-6 py-3 font-semibold hover:bg-neutral-800">
           Browse 45,000+ artists
@@ -380,12 +380,12 @@ THREE STEPS. THAT IS IT.
       <div className="w-full md:w-1/2">
         <div className="text-xs font-bold uppercase tracking-wider text-violet-600 mb-2">Messages</div>
         <h3 className="text-2xl font-bold mb-3">Talk directly to the industry</h3>
-        <p className="text-gray-600 dark:text-gray-400 mb-4">No more chasing emails. Message promoters, venues, artists, and managers in one inbox. Contracts sent and signed inside the app â€” no third-party tools.</p>
+        <p className="text-gray-600 dark:text-gray-400 mb-4">No more chasing emails. Message promoters, venues, artists, and managers in one inbox. Contracts sent and signed inside the app — no third-party tools.</p>
         <ul className="space-y-2 text-sm text-gray-700 dark:text-gray-300 mb-6">
-          <li className="flex items-start gap-2"><span className="text-green-500 font-bold">âœ“</span>Real-time messaging with read receipts</li>
-          <li className="flex items-start gap-2"><span className="text-green-500 font-bold">âœ“</span>Contract signing inside the app</li>
-          <li className="flex items-start gap-2"><span className="text-green-500 font-bold">âœ“</span>Message history kept â€” searchable for reference</li>
-          <li className="flex items-start gap-2"><span className="text-green-500 font-bold">âœ“</span>Group threads for multi-party bookings</li>
+          <li className="flex items-start gap-2"><span className="text-green-500 font-bold">✓</span>Real-time messaging with read receipts</li>
+          <li className="flex items-start gap-2"><span className="text-green-500 font-bold">✓</span>Contract signing inside the app</li>
+          <li className="flex items-start gap-2"><span className="text-green-500 font-bold">✓</span>Message history kept — searchable for reference</li>
+          <li className="flex items-start gap-2"><span className="text-green-500 font-bold">✓</span>Group threads for multi-party bookings</li>
         </ul>
         <a href="/demo/messages" className="inline-flex items-center gap-2 rounded-full bg-black text-white px-6 py-3 font-semibold hover:bg-neutral-800">
           Open messages
@@ -405,10 +405,10 @@ THREE STEPS. THAT IS IT.
         <h3 className="text-2xl font-bold mb-3">Gigs, jobs, collaborations</h3>
         <p className="text-gray-600 dark:text-gray-400 mb-4">Every open role in one feed. Bookings, freelance gigs, session work, and collaborations. Apply with your GRID profile in one click.</p>
         <ul className="space-y-2 text-sm text-gray-700 dark:text-gray-300 mb-6">
-          <li className="flex items-start gap-2"><span className="text-green-500 font-bold">âœ“</span>Filter by genre, city, and budget</li>
-          <li className="flex items-start gap-2"><span className="text-green-500 font-bold">âœ“</span>One-click apply with your profile</li>
-          <li className="flex items-start gap-2"><span className="text-green-500 font-bold">âœ“</span>Direct messaging with hirers before accepting</li>
-          <li className="flex items-start gap-2"><span className="text-green-500 font-bold">âœ“</span>Escrow-protected payment on acceptance</li>
+          <li className="flex items-start gap-2"><span className="text-green-500 font-bold">✓</span>Filter by genre, city, and budget</li>
+          <li className="flex items-start gap-2"><span className="text-green-500 font-bold">✓</span>One-click apply with your profile</li>
+          <li className="flex items-start gap-2"><span className="text-green-500 font-bold">✓</span>Direct messaging with hirers before accepting</li>
+          <li className="flex items-start gap-2"><span className="text-green-500 font-bold">✓</span>Escrow-protected payment on acceptance</li>
         </ul>
         <a href="/demo/opportunities" className="inline-flex items-center gap-2 rounded-full bg-black text-white px-6 py-3 font-semibold hover:bg-neutral-800">
           See opportunities
@@ -441,10 +441,10 @@ THREE STEPS. THAT IS IT.
           <h3 className="text-2xl font-bold mb-3">Official merch, direct from artists</h3>
           <p className="text-gray-600 dark:text-gray-400 mb-4">Artists sell official merch directly to fans. T-shirts, vinyl, VIP bundles. Fans pay at checkout with their ticket. No middleman fees.</p>
           <ul className="space-y-2 text-sm text-gray-700 dark:text-gray-300 mb-6">
-            <li className="flex items-start gap-2"><span className="text-green-500 font-bold">âœ“</span>Sell merch + tickets in one checkout</li>
-            <li className="flex items-start gap-2"><span className="text-green-500 font-bold">âœ“</span>Print-on-demand integration â€” no inventory</li>
-            <li className="flex items-start gap-2"><span className="text-green-500 font-bold">âœ“</span>30% average revenue uplift per fan</li>
-            <li className="flex items-start gap-2"><span className="text-green-500 font-bold">âœ“</span>Fans get merch shipped with ticket confirmation</li>
+            <li className="flex items-start gap-2"><span className="text-green-500 font-bold">✓</span>Sell merch + tickets in one checkout</li>
+            <li className="flex items-start gap-2"><span className="text-green-500 font-bold">✓</span>Print-on-demand integration — no inventory</li>
+            <li className="flex items-start gap-2"><span className="text-green-500 font-bold">✓</span>30% average revenue uplift per fan</li>
+            <li className="flex items-start gap-2"><span className="text-green-500 font-bold">✓</span>Fans get merch shipped with ticket confirmation</li>
           </ul>
           <a href="/demo/merch" className="inline-flex items-center gap-2 rounded-full bg-black text-white px-6 py-3 font-semibold hover:bg-neutral-800">
             Browse merch
@@ -464,9 +464,9 @@ THREE STEPS. THAT IS IT.
           <h3 className="text-2xl font-bold mb-3">One feed for everything</h3>
           <p className="text-gray-600 dark:text-gray-400 mb-4">Artists, promoters, venues, and fans in one place. Create your free profile in 2 minutes. Pick your role. Add your links. Start booking.</p>
           <ul className="space-y-2 text-sm text-gray-700 dark:text-gray-300 mb-6">
-            <li className="flex items-start gap-2"><span className="text-green-500 font-bold">âœ“</span>Discover events, artists, promoters in one feed</li>
-            <li className="flex items-start gap-2"><span className="text-green-500 font-bold">âœ“</span>Follow who matters â€” curated, not algorithmic</li>
-            <li className="flex items-start gap-2"><span className="text-green-500 font-bold">âœ“</span>Free forever â€” only pay when you sell tickets</li>
+            <li className="flex items-start gap-2"><span className="text-green-500 font-bold">✓</span>Discover events, artists, promoters in one feed</li>
+            <li className="flex items-start gap-2"><span className="text-green-500 font-bold">✓</span>Follow who matters — curated, not algorithmic</li>
+            <li className="flex items-start gap-2"><span className="text-green-500 font-bold">✓</span>Free forever — only pay when you sell tickets</li>
             
           </ul>
           <a href="/signup" className="inline-flex items-center gap-2 rounded-full bg-black text-white px-6 py-3 font-semibold hover:bg-neutral-800">

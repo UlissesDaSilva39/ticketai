@@ -1,16 +1,16 @@
 const PILLARS = [
   { tag: '01 · BOOKINGS', title: 'Get booked for clubs, festivals, private events',
     body: 'Real-time availability across 400+ venues. Filter by capacity, set time, and fee. Book directly or send offers.',
-    cta: 'See how booking works â†’', href: '/how-it-works' },
+    cta: 'See how booking works →', href: '/how-it-works' },
   { tag: '02 · MIXES', title: 'Publish mixes, edits, and IDs',
     body: 'Streaming previews that convert to bookings. Curated drops that push your mix to promoters and labels already searching your style.',
-    cta: 'Publish a mix â†’', href: '/mixcloud' },
+    cta: 'Publish a mix →', href: '/mixcloud' },
   { tag: '03 · RESIDENCIES', title: 'Land regular club slots and monthly nights',
     body: 'Venue residency board showing open slots across 400+ venues. Apply with one click, negotiate terms, sign contracts in-app.',
-    cta: 'Browse residencies â†’', href: '/residencies' },
+    cta: 'Browse residencies →', href: '/residencies' },
   { tag: '04 · MONEY', title: 'Set your fee, get paid same day',
     body: '3% per booking, no monthly fee. Payouts land the morning after the set. Split revenue with agents, managers, and collaborators automatically.',
-    cta: 'See how splits work â†’', href: '/how-it-works#splits' },
+    cta: 'See how splits work →', href: '/how-it-works#splits' },
 ];
 
 export function DjOS() {
@@ -21,7 +21,7 @@ export function DjOS() {
           The GRID DJ OS
         </p>
         <h2 className="mt-3 text-4xl font-black tracking-tight md:text-5xl">
-          Everything you need to get booked, sell mixes, and get paid â€” in one place.
+          Everything you need to get booked, sell mixes, and get paid — in one place.
         </h2>
         <p className="mt-4 text-lg text-neutral-600">
           Stop juggling Instagram DMs, Linktree, Dropbox, PayPal, and a

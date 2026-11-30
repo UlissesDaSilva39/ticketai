@@ -382,7 +382,7 @@ export default function OrganizerEventAnalyticsPage() {
 
             <p className="mt-3 text-4xl font-bold text-gray-900 dark:text-gray-100">
               {countdown.daysUntilEvent === null
-                ? "ÃƒÆ’Ã‚Â¢ÃƒÂ¢?Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â"
+                ? "—"
                 : countdown.daysUntilEvent < 0
                 ? "Event passed"
                 : countdown.daysUntilEvent === 0

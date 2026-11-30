@@ -17,13 +17,13 @@ export default async function DjProfilePage({ params }: Params) {
     { label: 'Gigs', value: dj.gigCount },
     { label: 'Mix plays', value: dj.mixPlays.toLocaleString() },
     { label: 'Mixes', value: dj.mixCount },
-    { label: 'Earned', value: dj.earnedTotal ?? 'â€”' },
+    { label: 'Earned', value: dj.earnedTotal ?? '—' },
   ];
 
   return (
     <div className="mx-auto max-w-5xl px-6 py-10">
       <Link href="/djs" className="inline-flex items-center gap-1 text-sm text-neutral-500 hover:text-black dark:hover:text-white">
-        â† Back to DJs
+        ← Back to DJs
       </Link>
 
       <header className="mt-6">

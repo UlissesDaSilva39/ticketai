@@ -37,7 +37,7 @@ function MarkPaidForm() {
   return (
     <div className="max-w-xl mx-auto px-4 py-12">
       <Link href="/admin/payouts" className="text-sm text-gray-500 dark:text-gray-400 hover:text-black dark:hover:text-white">
-        â† Back to Payouts
+        ← Back to Payouts
       </Link>
 
       <h1 className="text-4xl font-bold mb-8 mt-4" style={{ fontFamily: "var(--font-antonio)" }}>

@@ -23,7 +23,7 @@ export function DjNextSets({ sets }: { sets?: Set[] }) {
               href={s.ticketUrl}
               className="rounded-full bg-black px-4 py-2 text-xs font-semibold text-white hover:bg-neutral-800"
             >
-              Get tickets â†’
+              Get tickets →
             </Link>
           </li>
         ))}

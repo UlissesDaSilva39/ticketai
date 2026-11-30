@@ -70,7 +70,7 @@ export default function CityLanding({
               href={"/events?city=" + city.slug}
               className="text-sm text-gray-500 dark:text-gray-400 hover:text-black dark:hover:text-white whitespace-nowrap"
             >
-              See all â†’
+              See all →
             </Link>
           </div>
 

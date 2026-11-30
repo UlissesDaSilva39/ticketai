@@ -53,7 +53,7 @@ export default function VenueClient({ id }: { id: string }) {
               <h2 className="text-xl font-bold text-gray-900 dark:text-gray-100 mb-4">Events</h2>
               <div className="bg-gray-50 dark:bg-gray-950 rounded-xl p-8 text-center border border-gray-200 dark:border-gray-800">
                 <a href={venue.tmUrl} target="_blank" rel="noopener noreferrer" className="inline-block bg-black text-white font-semibold px-8 py-3 rounded-lg hover:bg-gray-800">
-                  View Venue on Ticketmaster â†—
+                  View Venue on Ticketmaster ↗
                 </a>
               </div>
             </section>

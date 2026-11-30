@@ -11,20 +11,20 @@
           </h2>
           <p className="mt-4 text-lg text-neutral-600">
             Live sales, tier breakdown, city map of buyers, affiliate leaderboard,
-            and payout schedule â€” updated in real time.
+            and payout schedule — updated in real time.
           </p>
 
           <ul className="mt-6 space-y-3 text-base text-neutral-700">
-            <li>âœ“ Live sales &amp; door check-in</li>
-            <li>âœ“ Fan list &amp; repeat-buyer flags</li>
-            <li>âœ“ Affiliate payout tracker</li>
-            <li>âœ“ Post-event revenue report</li>
-            <li>âœ“ CSV / PDF export</li>
+            <li>✓ Live sales &amp; door check-in</li>
+            <li>✓ Fan list &amp; repeat-buyer flags</li>
+            <li>✓ Affiliate payout tracker</li>
+            <li>✓ Post-event revenue report</li>
+            <li>✓ CSV / PDF export</li>
           </ul>
 
           <a href="/promoters/apply"
             className="mt-8 inline-flex rounded-full bg-black px-6 py-3 text-sm font-semibold text-white hover:bg-neutral-800">
-            Open your dashboard â†’
+            Open your dashboard →
           </a>
         </div>
 

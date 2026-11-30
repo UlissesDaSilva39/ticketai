@@ -70,7 +70,7 @@ export default function PromoterEventsPage() {
     <div className="max-w-6xl mx-auto px-4 py-12">
       <div className="mb-8">
         <Link href="/promoter/dashboard" className="text-sm text-gray-500 dark:text-gray-400 hover:text-black dark:hover:text-white">
-          â† Back to Dashboard
+          ← Back to Dashboard
         </Link>
       </div>
 
@@ -114,7 +114,7 @@ export default function PromoterEventsPage() {
                 <div>
                   {isPromoting ? (
                     <span className="inline-block px-5 py-2 bg-[#00FF87] text-black dark:text-white text-sm font-medium rounded-full">
-                      âœ“ Promoting
+                      ✓ Promoting
                     </span>
                   ) : (
                     <button

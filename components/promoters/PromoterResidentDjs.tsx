@@ -24,7 +24,7 @@ export function PromoterResidentDjs({ residents }: { residents?: Resident[] }) {
             <p className="text-xs text-neutral-500">{r.city}</p>
             <p className="text-xs text-neutral-500">{r.role}</p>
             <p className="mt-3 text-xs font-semibold text-neutral-700 group-hover:text-black">
-              View profile â†’
+              View profile →
             </p>
           </Link>
         ))}

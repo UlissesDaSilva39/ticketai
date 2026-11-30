@@ -92,7 +92,7 @@ export default function NewEventPage() {
     <div className="max-w-3xl mx-auto px-4 py-12">
       <div className="mb-8">
         <Link href="/organizer" className="text-sm text-gray-500 dark:text-gray-400 hover:text-black dark:hover:text-white">
-          â† Back to Dashboard
+          ← Back to Dashboard
         </Link>
       </div>
 
@@ -103,7 +103,7 @@ export default function NewEventPage() {
       <div className="space-y-8">
         <section>
           <label className="block text-sm font-medium mb-2">Event Title *</label>
-          <input type="text" value={title} onChange={(e) => setTitle(e.target.value)} className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:border-black focus:outline-none" placeholder="e.g. Midnight Waves â€” Live" />
+          <input type="text" value={title} onChange={(e) => setTitle(e.target.value)} className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:border-black focus:outline-none" placeholder="e.g. Midnight Waves — Live" />
         </section>
 
         <section>
@@ -133,7 +133,7 @@ export default function NewEventPage() {
             {venues.map((v) => (
               <option key={v.id} value={v.id}>
                 {v.name}
-                {v.city ? " â€” " + v.city : ""}
+                {v.city ? " — " + v.city : ""}
                 {" (" + v.revenue_share_percent + "% venue share)"}
               </option>
             ))}
@@ -194,7 +194,7 @@ export default function NewEventPage() {
                 <div className="col-span-2 md:col-span-1 flex justify-end">
                   {ticketTypes.length > 1 && (
                     <button type="button" onClick={() => removeTicket(i)} className="w-9 h-9 flex items-center justify-center text-gray-400 hover:text-red-600 border border-gray-200 dark:border-gray-800 rounded-full">
-                      Ã—
+                      ×
                     </button>
                   )}
                 </div>

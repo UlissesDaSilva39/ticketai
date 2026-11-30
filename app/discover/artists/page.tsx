@@ -95,7 +95,7 @@ export default function DiscoverArtistsPage() {
                     {artist.ticketUrl && (
                       <a href={artist.ticketUrl} target="_blank" rel="noopener noreferrer"
                         className="w-full text-xs font-semibold text-center py-2 rounded-lg bg-black text-white hover:bg-gray-800 transition">
-                        Get Tickets â†’
+                        Get Tickets →
                       </a>
                     )}
                   </div>
