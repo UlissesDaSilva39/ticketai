@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Banknote, CircleCheck, Crown, Gift, HandCoins, Headphones, Landmark, ShieldCheck, ShoppingBag, Stamp, Wallet } from "lucide-react";
 
-type Source = "marketplace" | "licensing" | "live" | "reviews" | "tips" | "backstage";
+type Source = "marketplace" | "licensing" | "live" | "reviews" | "tips" | "backstage" | "services";
 type Data = {
   balance: { totalPence: number; pendingPence: number; availablePence: number; nextClearAt: string | null; thisMonthPence: number; lastMonthPence: number; bySource: Record<Source, number> };
   payouts: { id: string; amount_pence: number; status: string; created_at: string; paid_at: string | null }[];
@@ -20,6 +20,7 @@ const card = "bg-white dark:bg-zinc-900 rounded-2xl border border-gray-200 dark:
 const SOURCES: { id: Source; label: string; Icon: typeof Wallet; href: string; cta: string }[] = [
   { id: "marketplace", label: "Marketplace", Icon: ShoppingBag, href: "/marketplace", cta: "Sell beats or merch" },
   { id: "licensing", label: "Licensing", Icon: Stamp, href: "/licensing?tab=sell", cta: "License a track" },
+  { id: "services", label: "Services", Icon: Headphones, href: "/services/new", cta: "Sell a service" },
   { id: "live", label: "Live gifts", Icon: Gift, href: "/live/new", cta: "Go live" },
   { id: "backstage", label: "Backstage", Icon: Crown, href: "/backstage", cta: "Start Backstage" },
   { id: "tips", label: "Tips", Icon: HandCoins, href: "/home", cta: "Post to get tips" },

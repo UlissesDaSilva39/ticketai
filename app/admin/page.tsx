@@ -2,6 +2,7 @@
 
 // Admin index: each page below checks that the visitor is an admin.
 const LINKS = [
+  { href: "/admin/disputes", title: "Service disputes", text: "Settle reported GRID Services orders (refund, release or split)." },
   { href: "/admin/messages", title: "Contact messages", text: "Messages sent from the Contact page." },
   { href: "/admin/ads", title: "Ad review", text: "Approve or reject paid ads (rejecting refunds them)." },
   { href: "/admin/withdrawals", title: "Withdrawals", text: "Pay members who asked to withdraw their earnings." },

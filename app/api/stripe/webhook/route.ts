@@ -10,6 +10,7 @@ import { handlePromotionEvent } from "@/lib/promote/server";
 import { handleAdEvent } from "@/lib/ads/server";
 import { handleSubmissionEvent } from "@/lib/submissions/server";
 import { handleBackstageEvent } from "@/lib/backstage/server";
+import { handleServiceEvent } from "@/lib/services/orders";
 
 export async function POST(req: NextRequest) {
   const body = await req.text();
@@ -46,6 +47,8 @@ export async function POST(req: NextRequest) {
     if (await handleAdEvent(event)) return NextResponse.json({ received: true });
     // Paid demos / priority messages and Backstage fan memberships.
     if (await handleSubmissionEvent(event)) return NextResponse.json({ received: true });
+    // GRID Services orders (held payments).
+    if (await handleServiceEvent(event)) return NextResponse.json({ received: true });
     if (await handleBackstageEvent(event)) return NextResponse.json({ received: true });
   } catch (err) {
     console.error("Pro billing webhook failed:", err);
