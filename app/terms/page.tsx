@@ -93,6 +93,22 @@ export default function TermsPage() {
           ),
         },
         {
+          id: "services",
+          title: "GRID Services (musicians, engineers and DJs)",
+          body: (
+            <>
+              <p>Sellers on GRID Services are independent; the contract for the work is between the buyer and the seller. GRID provides the platform, holds the payment and helps if something goes wrong.</p>
+              <ul>
+                <li><strong>Held payments:</strong> buyers pay up front. GRID holds the money and releases the seller&apos;s share when the buyer approves the work or, if no problem is reported, 3 days after delivery or the event.</li>
+                <li><strong>Fees:</strong> buyers pay a 5% service fee; sellers pay GRID 10% (5% for Premium members).</li>
+                <li><strong>On-site bookings:</strong> bookings more than 7 days away take a 30% deposit, with the balance due 7 days before the event. The seller can decline within 48 hours for a full refund. If the buyer cancels, the seller&apos;s cancellation policy shown on the listing applies.</li>
+                <li><strong>Problems:</strong> either side can report a problem before the payment is released. The payment is frozen while GRID reviews the timeline, and GRID&apos;s decision (refund, release or a split) is final on the platform. This doesn&apos;t affect your legal rights.</li>
+                <li><strong>Stay on GRID:</strong> don&apos;t ask for or make payments outside GRID for work found here. Contact details are hidden until an order is booked.</li>
+              </ul>
+            </>
+          ),
+        },
+        {
           id: "copyright",
           title: "Copyright complaints",
           body: (

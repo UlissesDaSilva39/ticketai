@@ -24,6 +24,7 @@ export default function RefundPolicyPage() {
                 <tr><td>Marketplace digital items (beats, sample packs)</td><td>Refund if faulty, not as described or not delivered. Not once downloaded if you just changed your mind.</td></tr>
                 <tr><td>Marketplace merch</td><td>14 days to cancel after delivery (unused, in original condition), plus refunds if faulty.</td></tr>
                 <tr><td>Marketplace services</td><td>Refund if the service isn&apos;t provided as agreed.</td></tr>
+                <tr><td>GRID Services (musicians, engineers, DJs)</td><td>Payment is held until you approve. Problem? Report it before release for a refund decision. On-site bookings follow the seller&apos;s cancellation policy.</td></tr>
                 <tr><td>Music licences</td><td>Refund if files aren&apos;t delivered or the track isn&apos;t as described. Otherwise final once the licence is issued.</td></tr>
                 <tr><td>GRID coins</td><td>Unused packs: refund within 14 days. Coins spent on gifts or tips: no refund.</td></tr>
                 <tr><td>Backstage memberships</td><td>Cancel any time; you keep access until the month ends.</td></tr>
@@ -72,6 +73,21 @@ export default function RefundPolicyPage() {
                 <li><strong>Services</strong> (mixing, mastering, features and so on): refund if the service isn&apos;t provided as agreed. Partly completed work may be refunded in part.</li>
               </ul>
               <p>If a refund is given, the GRID fee is refunded too. Sellers&apos; earnings for refunded orders are taken back from their balance.</p>
+            </>
+          ),
+        },
+        {
+          id: "services",
+          title: "GRID Services (session musicians, sound engineers and DJs)",
+          body: (
+            <>
+              <p>Your payment is <strong>held by GRID</strong> and only released to the seller when you approve the work, or automatically 3 days after delivery (or the event) if you don&apos;t report a problem.</p>
+              <ul>
+                <li><strong>The seller declines or can&apos;t do the job:</strong> full refund, automatically.</li>
+                <li><strong>Remote jobs (mixing, mastering, recording):</strong> use your revisions first. If the work still isn&apos;t as described, choose &ldquo;Report a problem&rdquo; before the payment is released and we&apos;ll decide on a full, partial or no refund based on the order timeline.</li>
+                <li><strong>On-site bookings (DJs, live sound, gigs):</strong> if you cancel, the seller&apos;s policy on the listing applies. Flexible: full refund 7+ days before, then 50%. Moderate: full refund 14+ days before, 50% 7+ days before, then none. Strict: 50% refund 30+ days before, then none. If the seller doesn&apos;t turn up, report it and you&apos;ll get a full refund.</li>
+                <li>The 5% service fee is refunded in the same proportion as the service.</li>
+              </ul>
             </>
           ),
         },

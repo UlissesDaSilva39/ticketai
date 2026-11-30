@@ -19,10 +19,10 @@ export type SellerBalance = {
   bySource: Record<IncomeSource, number>;
 };
 
-export type IncomeSource = "marketplace" | "licensing" | "live" | "reviews" | "tips" | "backstage";
+export type IncomeSource = "marketplace" | "licensing" | "live" | "reviews" | "tips" | "backstage" | "services";
 
 export async function sellerBalance(db: SupabaseClient, sellerId: string): Promise<SellerBalance> {
-  const [{ data: orders }, payoutsRes, licencesRes, giftsRes, repliesRes, tipsRes, backstageRes] = await Promise.all([
+  const [{ data: orders }, payoutsRes, licencesRes, giftsRes, repliesRes, tipsRes, backstageRes, servicesRes] = await Promise.all([
     db.from("marketplace_orders").select("id, listing_id, amount_pence, paid_at").eq("seller_id", sellerId).eq("status", "paid"),
     db.from("marketplace_payouts").select("id, amount_pence, status, created_at, paid_at").eq("seller_id", sellerId).order("created_at", { ascending: false }),
     // Licence deals earn into the same balance (table may not exist yet: treat as none).
@@ -35,10 +35,13 @@ export async function sellerBalance(db: SupabaseClient, sellerId: string): Promi
     db.from("tip_sends").select("id, target_id, creator_earn_pence, created_at").eq("creator_id", sellerId).eq("status", "active"),
     // Backstage memberships (artist's 90% of each paid month).
     db.from("backstage_payments").select("id, artist_earn_pence, paid_at").eq("artist_id", sellerId),
+    // GRID Services: released once the buyer approves (or it auto-releases).
+    db.from("service_orders").select("id, seller_earn_pence, completed_at").eq("seller_id", sellerId).eq("released", true),
   ]);
   const extra = [
     ...(repliesRes.error ? [] : (repliesRes.data ?? []).map((r) => ({ id: r.id, listing_id: "submission", amount_pence: r.reviewer_earn_pence, paid_at: r.replied_at, source: "reviews" as const }))),
     ...(tipsRes.error ? [] : (tipsRes.data ?? []).map((t) => ({ id: t.id, listing_id: t.target_id, amount_pence: t.creator_earn_pence, paid_at: t.created_at, source: "tips" as const }))),
+    ...(servicesRes.error ? [] : (servicesRes.data ?? []).map((s) => ({ id: s.id, listing_id: "service", amount_pence: s.seller_earn_pence, paid_at: s.completed_at, source: "services" as const }))),
     ...(backstageRes.error ? [] : (backstageRes.data ?? []).map((b) => ({ id: b.id, listing_id: "backstage", amount_pence: b.artist_earn_pence, paid_at: b.paid_at, source: "backstage" as const }))),
   ];
   const gifts = giftsRes.error
@@ -50,7 +53,7 @@ export async function sellerBalance(db: SupabaseClient, sellerId: string): Promi
     ...gifts,
     ...extra,
   ];
-  const bySource: Record<IncomeSource, number> = { marketplace: 0, licensing: 0, live: 0, reviews: 0, tips: 0, backstage: 0 };
+  const bySource: Record<IncomeSource, number> = { marketplace: 0, licensing: 0, live: 0, reviews: 0, tips: 0, backstage: 0, services: 0 };
   for (const o of paid) bySource[o.source] += o.amount_pence;
   const payouts = payoutsRes.error ? [] : payoutsRes.data ?? [];
 
