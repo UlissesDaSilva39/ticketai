@@ -136,7 +136,7 @@ export default function SignupForm() {
       <label className="flex items-start gap-2 text-sm text-gray-700 dark:text-gray-300">
         <input name="terms" type="checkbox" required className="mt-0.5 w-4 h-4 accent-emerald-600" />
         <span>
-          I agree to the <Link href="/terms" target="_blank" className="underline">Terms of Service</Link> and <Link href="/privacy" target="_blank" className="underline">Privacy Policy</Link>.
+          I agree to the <Link href="/terms" target="_blank" className="underline">Terms of Service</Link>, <Link href="/privacy" target="_blank" className="underline">Privacy Policy</Link> and <Link href="/cookies" target="_blank" className="underline">Cookie Policy</Link>.
         </span>
       </label>
       <label className="flex items-start gap-2 text-sm text-gray-700 dark:text-gray-300">

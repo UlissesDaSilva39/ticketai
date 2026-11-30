@@ -60,7 +60,7 @@ export default function SignupPage() {
     if (password !== confirm) return setError("The two passwords don't match.");
     if (!agree) {
       setAgreeError(true);
-      return setError("Please tick the box to agree to the Terms of Service and Privacy Policy.");
+      return setError("Please tick the box to agree to the Terms of Service, Privacy Policy and Cookie Policy.");
     }
 
     startTransition(async () => {
@@ -83,7 +83,7 @@ export default function SignupPage() {
     if (!agree) {
       // Google sign-up also needs the agreement: point them to the box.
       setAgreeError(true);
-      setError("Please tick the box to agree to the Terms of Service and Privacy Policy first.");
+      setError("Please tick the box to agree to the Terms of Service, Privacy Policy and Cookie Policy first.");
       document.getElementById("agree")?.scrollIntoView({ behavior: "smooth", block: "center" });
       document.getElementById("agree")?.focus();
       return;
@@ -145,7 +145,7 @@ export default function SignupPage() {
           </ul>
         </div>
 
-        <p className="text-emerald-300 text-xs">© 2026 GRID Corporation. All rights reserved.</p>
+        <p className="text-emerald-300 text-xs">© 2026 GRID Music Ltd. All rights reserved.</p>
       </div>
 
       {/* RIGHT PANEL: Signup Form */}
@@ -305,8 +305,9 @@ export default function SignupPage() {
                 />
                 <span>
                   I agree to GRID&apos;s{" "}
-                  <Link href="/terms" target="_blank" className="font-semibold text-emerald-700 dark:text-emerald-400 hover:underline">Terms of Service</Link> and{" "}
-                  <Link href="/privacy" target="_blank" className="font-semibold text-emerald-700 dark:text-emerald-400 hover:underline">Privacy Policy</Link>. <span className="text-red-600" aria-hidden="true">*</span>
+                  <Link href="/terms" target="_blank" className="font-semibold text-emerald-700 dark:text-emerald-400 hover:underline">Terms of Service</Link>,{" "}
+                  <Link href="/privacy" target="_blank" className="font-semibold text-emerald-700 dark:text-emerald-400 hover:underline">Privacy Policy</Link> and{" "}
+                  <Link href="/cookies" target="_blank" className="font-semibold text-emerald-700 dark:text-emerald-400 hover:underline">Cookie Policy</Link>. <span className="text-red-600" aria-hidden="true">*</span>
                 </span>
               </label>
               <label className="flex items-start gap-3 text-sm text-gray-700 dark:text-gray-300 cursor-pointer">

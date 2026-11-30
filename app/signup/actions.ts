@@ -67,7 +67,7 @@ export async function signUp(input: SignupInput): Promise<SignupResult> {
   const role = input.role;
   const city = (input.city ?? "").trim();
 
-  if (!input.acceptTerms) return { error: "Please agree to the Terms of Service and Privacy Policy to create your account." };
+  if (!input.acceptTerms) return { error: "Please agree to the Terms of Service, Privacy Policy and Cookie Policy to create your account." };
   if (!email || !password) return { error: "Email and password are required." };
   const weak = passwordProblem(password, email);
   if (weak) return { error: weak };
