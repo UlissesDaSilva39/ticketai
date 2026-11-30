@@ -1,5 +1,6 @@
 ﻿"use client";
 import { useState, useEffect } from "react";
+import ConsentEmbed from "@/components/consent/ConsentEmbed";
 
 type Artist = {
   id: string;
@@ -129,7 +130,8 @@ export default function MusicPage() {
                   )}
                   {artist.hasSpotifyEmbed ? (
                     <div className="mt-2">
-                      <iframe
+                      <ConsentEmbed
+                        title={artist.name + " on Spotify"}
                         src={"https://open.spotify.com/embed/artist/" + artist.spotifyId + "?utm_source=generator&theme=0"}
                         width="100%"
                         height="80"

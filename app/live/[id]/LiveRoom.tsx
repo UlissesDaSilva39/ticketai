@@ -1,4 +1,5 @@
 "use client";
+import ConsentEmbed from "@/components/consent/ConsentEmbed";
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
@@ -257,7 +258,7 @@ export default function LiveRoom({
                 <p className="text-white/70 text-sm mt-4">Chat is open. Say hi while you wait.</p>
               </div>
             ) : host_ ? (
-              <iframe src={playerSrc(src, host_)} title={`${stream.title} (live player)`} className="absolute inset-0 w-full h-full" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowFullScreen />
+              <ConsentEmbed src={playerSrc(src, host_)} title={`${stream.title} (live player)`} className="absolute inset-0 w-full h-full" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowFullScreen />
             ) : null}
 
             {status === "live" && (

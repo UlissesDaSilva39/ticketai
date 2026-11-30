@@ -1,4 +1,5 @@
-﻿type Props = {
+import ConsentEmbed from "@/components/consent/ConsentEmbed";
+type Props = {
   spotifyUrl: string | null;
   artistName: string;
 };
@@ -37,7 +38,7 @@ export default function ArtistMusicSection({ spotifyUrl, artistName }: Props) {
       </div>
 
       {embedUrl ? (
-        <iframe
+        <ConsentEmbed
           src={embedUrl}
           width="100%"
           height="380"

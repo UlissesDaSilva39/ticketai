@@ -100,7 +100,8 @@ export function renderArticle(md: string): string {
     if (embed) {
       flushAll();
       out.push(
-        `<figure class="grid-embed"><iframe src="${esc(embed.src)}" title="${embed.title}" height="${embed.height}" loading="lazy" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" allowfullscreen></iframe></figure>`
+        // data-grid-src: the player loads only after cookie consent (see EmbedActivator).
+        `<figure class="grid-embed"><iframe data-grid-src="${esc(embed.src)}" title="${embed.title}" height="${embed.height}" loading="lazy" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" allowfullscreen></iframe></figure>`
       );
       continue;
     }

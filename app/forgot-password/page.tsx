@@ -74,7 +74,7 @@ export default function ForgotPasswordPage() {
           </div>
         </div>
 
-        <p className="text-emerald-300 text-xs">© 2026 GRID Corporation. All rights reserved.</p>
+        <p className="text-emerald-300 text-xs">© 2026 GRID Music Ltd. All rights reserved.</p>
       </div>
 
       {/* RIGHT PANEL: Form */}

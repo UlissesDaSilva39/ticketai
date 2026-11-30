@@ -1,9 +1,114 @@
-﻿export default function Page() {
+﻿import Link from "next/link";
+import LegalDoc, { COMPANY } from "@/components/legal/LegalDoc";
+
+export const metadata = { title: "Privacy Policy | GRID", description: "How GRID collects, uses and protects your personal data." };
+
+export default function PrivacyPage() {
   return (
-    <main className="mx-auto max-w-3xl px-6 py-24">
-      <h1 className="text-4xl font-bold mb-6 text-gray-900 dark:text-gray-100">Privacy Policy</h1>
-      <p className="text-gray-600 dark:text-gray-400">How GRID handles your data.</p>
-    </main>
+    <LegalDoc
+      title="Privacy Policy"
+      current="/privacy"
+      intro={`This policy explains what personal data ${COMPANY} ("GRID", "we") collects when you use GRID, why, who we share it with and the rights you have under UK data protection law (UK GDPR and the Data Protection Act 2018). GRID is the controller of your personal data.`}
+      sections={[
+        {
+          id: "collect",
+          title: "What we collect",
+          body: (
+            <ul>
+              <li><strong>Account details:</strong> name, email, password (stored encrypted by our login provider), username, role, city and, if you sign in with Google, your Google name, email and profile picture.</li>
+              <li><strong>Profile and content:</strong> photo, bio, genres, links, posts, music, articles, messages, comments, lives, reviews and anything else you choose to share.</li>
+              <li><strong>Payments and earnings:</strong> what you buy and sell, amounts, subscription status and payout records. Card and bank details are handled by Stripe; we only see limited details such as the last four digits.</li>
+              <li><strong>Usage and device data:</strong> pages and features you use, approximate location from your IP address, browser and device type, and security logs.</li>
+              <li><strong>Messages to us:</strong> what you send through the Contact page or by email.</li>
+            </ul>
+          ),
+        },
+        {
+          id: "use",
+          title: "How we use it, and our legal reasons",
+          body: (
+            <table>
+              <thead>
+                <tr><th>Purpose</th><th>Legal basis</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>Create and run your account, show your profile and content, connect you with other members, process payments and payouts</td><td>Contract</td></tr>
+                <tr><td>Keep GRID secure, prevent fraud, spam and abuse, enforce our terms</td><td>Legitimate interests</td></tr>
+                <tr><td>Recommend people, opportunities and content; improve GRID</td><td>Legitimate interests</td></tr>
+                <tr><td>Service emails (receipts, security, replies, notifications you can turn off)</td><td>Contract / legitimate interests</td></tr>
+                <tr><td>Marketing emails about GRID news and offers</td><td>Consent (you can withdraw it any time)</td></tr>
+                <tr><td>Third-party players that set cookies</td><td>Consent (see the <Link href="/cookies">Cookie Policy</Link>)</td></tr>
+                <tr><td>Accounting, tax and legal duties</td><td>Legal obligation</td></tr>
+              </tbody>
+            </table>
+          ),
+        },
+        {
+          id: "public",
+          title: "What other people can see",
+          body: (
+            <p>Your public profile, posts, lives, listings and anything you publish can be seen by other members and, for shared links such as articles, events and profiles, by visitors without an account. Private messages are only visible to the people in the conversation. To make your profile private or close your account, ask us through the <Link href="/contact">Contact page</Link>.</p>
+          ),
+        },
+        {
+          id: "share",
+          title: "Who we share it with",
+          body: (
+            <>
+              <p>We never sell your personal data. We share it only with service providers who help run GRID, under contracts that protect it:</p>
+              <ul>
+                <li><strong>Supabase</strong>: database, login and file storage;</li>
+                <li><strong>Vercel</strong>: website hosting;</li>
+                <li><strong>Stripe</strong>: payments, subscriptions and payouts (Stripe is also a controller for some payment data under its own privacy policy);</li>
+                <li><strong>Resend</strong>: sending emails;</li>
+                <li><strong>Google</strong>: only if you choose Sign in with Google.</li>
+              </ul>
+              <p>We also share data with other members when you buy, sell, book or license (for example a buyer&apos;s name on a licence), and with authorities when the law requires it or to protect people&apos;s safety.</p>
+            </>
+          ),
+        },
+        {
+          id: "transfers",
+          title: "International transfers",
+          body: (
+            <p>Some providers process data outside the UK, for example in the EU or the USA. When they do, we rely on UK adequacy regulations or the UK International Data Transfer Agreement / Addendum, so your data stays protected.</p>
+          ),
+        },
+        {
+          id: "keep",
+          title: "How long we keep it",
+          body: (
+            <p>We keep your account data while your account is open. When you close it we delete or anonymise your personal data within 30 days, except where we must keep it longer: payment and tax records for 6 years, and records needed for security, fraud or legal claims for as long as needed. Contact messages are kept for up to 2 years.</p>
+          ),
+        },
+        {
+          id: "security",
+          title: "How we protect it",
+          body: (
+            <p>Data is encrypted in transit (HTTPS) and at rest. Access to each table is restricted by row-level security, so members can only read what they are allowed to. Payments are handled by Stripe, which is PCI-DSS certified. We use rate limits, spam checks and security headers, and limit staff access to what is needed. No system is perfect: please use a strong, unique password, and tell us about any security concern through the Contact page.</p>
+          ),
+        },
+        {
+          id: "rights",
+          title: "Your rights",
+          body: (
+            <>
+              <p>You have the right to access your data, correct it, delete it, restrict or object to how we use it, receive a copy in a portable format, and withdraw consent at any time. You can update most of your details in <Link href="/settings">Settings</Link>. Marketing emails are only sent if you opted in, and each one has an unsubscribe link.</p>
+              <p>To make a request, use the <Link href="/contact">Contact page</Link> (topic: &ldquo;Copyright, privacy or legal request&rdquo;). We&apos;ll reply within one month. If you&apos;re unhappy with how we handle your data, you can complain to the Information Commissioner&apos;s Office at <a href="https://ico.org.uk" target="_blank" rel="noopener noreferrer">ico.org.uk</a>.</p>
+            </>
+          ),
+        },
+        {
+          id: "children",
+          title: "Children",
+          body: <p>GRID isn&apos;t meant for children under 13, and we don&apos;t knowingly collect their data. If you believe a child under 13 has an account, please tell us and we&apos;ll delete it.</p>,
+        },
+        {
+          id: "changes",
+          title: "Changes to this policy",
+          body: <p>If we make important changes, we&apos;ll let you know before they take effect, for example by email or a notice on GRID. The date at the top shows when it was last updated.</p>,
+        },
+      ]}
+    />
   );
 }
-

@@ -5,6 +5,7 @@ import { ClientLayout } from "@/components/ClientLayout";
 import Footer from "@/components/Footer";
 import "./theme-dark.css";
 import ThemeBinder from "@/components/ThemeBinder";
+import CookieBanner from "@/components/consent/CookieBanner";
 
 export const metadata: Metadata = {
   title: "GRID | The Music Industry Network",
@@ -29,7 +30,8 @@ export default function RootLayout({
           </ClientLayout>
         </ThemeProvider>
         <Footer />
-</body>
+        <CookieBanner />
+      </body>
     </html>
   );
 }

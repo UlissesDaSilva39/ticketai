@@ -9,6 +9,7 @@ import {
   TagIcon, UsersIcon, FlameIcon, MailIcon, MusicIcon, TrophyIcon,
   CalendarIcon, ClockIcon, XIcon, GiftIcon, PlayIcon, ChartIcon,
 } from '@/components/people/Icons';
+import ConsentEmbed from "@/components/consent/ConsentEmbed";
 
 const PROFILE_DATA = {
   name: 'Sarah Jenkins',
@@ -431,7 +432,7 @@ export default function ARProfilePage() {
                       </div>
                       {playTrack === pick.embedId && (
                         <div style={s.videoWrap}>
-                          <iframe
+                          <ConsentEmbed
                             style={s.videoFrame}
                             src={`https://www.youtube.com/embed/${pick.embedId}?autoplay=1`}
                             title={pick.track}

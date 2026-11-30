@@ -1,8 +1,10 @@
 import { renderArticle } from "@/lib/newsletters/format";
+import EmbedActivator from "@/components/consent/EmbedActivator";
 
 // Renders GRID Markdown safely (renderArticle escapes all HTML first).
 export default function ArticleBody({ body, className = "" }: { body: string; className?: string }) {
   return (
+    <EmbedActivator>
     <div
       className={`text-[17px] leading-8 text-gray-800 dark:text-gray-200 break-words
         [&_h2]:text-2xl [&_h2]:font-bold [&_h2]:text-gray-900 dark:[&_h2]:text-white [&_h2]:mt-8 [&_h2]:mb-3
@@ -16,5 +18,6 @@ export default function ArticleBody({ body, className = "" }: { body: string; cl
         [&_iframe]:w-full [&_iframe]:rounded-xl [&_iframe]:border-0 ${className}`}
       dangerouslySetInnerHTML={{ __html: renderArticle(body) }}
     />
+    </EmbedActivator>
   );
 }
