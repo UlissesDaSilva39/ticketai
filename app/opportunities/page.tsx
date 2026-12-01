@@ -1,8 +1,9 @@
-﻿'use client';
+'use client';
 
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import Sidebar from '@/components/Sidebar';
+import { Briefcase, CalendarClock, MapPin, MessageCircle, Search, Wallet } from 'lucide-react';
+import { Sidebar } from '@/components/sidebar/Sidebar';
 
 type Opportunity = {
   id: string;
@@ -80,80 +81,101 @@ export default function OpportunitiesPage() {
   };
 
   return (
-    <div style={{ display: 'flex', minHeight: '100vh', background: '#f9fafb' }}>
-      <Sidebar />
-      <main style={{ marginLeft: 260, flex: 1, paddingTop: 64, width: 'calc(100% - 260px)' }}>
-        <div style={{ maxWidth: 1200, margin: '0 auto', padding: '32px 24px' }}>
-          <h1 style={{ fontSize: 36, fontWeight: 800, color: '#111827', margin: '0 0 8px' }}>Opportunities</h1>
-          <p style={{ fontSize: 16, color: '#6b7280', margin: '0 0 24px' }}>Gigs, jobs, bookings, collabs and more from the music industry.</p>
+    <div className="bg-gray-50 dark:bg-zinc-950 min-h-screen">
+      <div className="mx-auto max-w-[1400px] px-4 sm:px-6 py-6 grid grid-cols-12 gap-6">
+        <aside className="col-span-12 lg:col-span-3 hidden lg:block">
+          <div className="lg:sticky lg:top-20">
+            <Sidebar />
+          </div>
+        </aside>
 
-          <input
-            placeholder="Search opportunities..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            style={{ width: '100%', padding: '14px 20px', borderRadius: 12, border: '1px solid #d1d5db', background: 'white', fontSize: 15, marginBottom: 16, boxSizing: 'border-box' }}
-          />
+        <main className="col-span-12 lg:col-span-9 min-w-0 space-y-5">
+          <section className="rounded-2xl bg-gradient-to-br from-emerald-700 via-emerald-800 to-zinc-950 text-white p-6 sm:p-8">
+            <p className="text-xs font-bold uppercase tracking-widest text-emerald-200 inline-flex items-center gap-1.5">
+              <Briefcase className="w-4 h-4" aria-hidden="true" /> Opportunities
+            </p>
+            <h1 className="text-3xl sm:text-4xl font-bold mt-2">Find your next gig</h1>
+            <p className="text-emerald-50/90 mt-2 max-w-2xl">Gigs, jobs, bookings, collabs and more from the music industry.</p>
+            <div className="mt-5 max-w-2xl flex items-center gap-2 bg-white rounded-full p-1.5 pl-4">
+              <Search className="w-5 h-5 text-gray-400 flex-none" aria-hidden="true" />
+              <label htmlFor="opp-q" className="sr-only">Search opportunities</label>
+              <input
+                id="opp-q"
+                placeholder="Search opportunities..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="flex-1 min-w-0 py-2 text-gray-900 bg-transparent focus:outline-none"
+              />
+            </div>
+          </section>
 
-          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 24 }}>
+          <div className="flex gap-2 overflow-x-auto pb-1" role="group" aria-label="Filter by type">
             {TYPES.map((t) => (
               <button
                 key={t.value}
+                type="button"
                 onClick={() => setSelectedType(t.value)}
-                style={{ padding: '8px 16px', borderRadius: 999, fontSize: 13, cursor: 'pointer', background: selectedType === t.value ? '#111827' : 'white', border: '1px solid #d1d5db', color: selectedType === t.value ? 'white' : '#374151' }}
+                aria-pressed={selectedType === t.value}
+                className={`flex-none px-4 py-2 rounded-full text-sm font-semibold border transition-colors ${selectedType === t.value ? 'bg-emerald-600 border-emerald-600 text-white' : 'bg-white dark:bg-zinc-900 border-gray-200 dark:border-zinc-700 text-gray-700 dark:text-gray-300 hover:border-emerald-400'}`}
               >
                 {t.label}
               </button>
             ))}
           </div>
 
-          <p style={{ fontSize: 14, color: '#6b7280', marginBottom: 16 }}>
-            {loading ? 'Loading...' : filtered.length + ' opportunities found'}
+          <p className="text-sm text-gray-500" role="status">
+            {loading ? 'Loading…' : `${filtered.length} ${filtered.length === 1 ? 'opportunity' : 'opportunities'} found`}
           </p>
 
-          {!loading && filtered.length === 0 ? (
-            <div style={{ background: 'white', border: '1px solid #e5e7eb', borderRadius: 16, padding: 48, textAlign: 'center' }}>
-              <h2 style={{ fontSize: 20, fontWeight: 700, margin: '0 0 8px' }}>No opportunities found</h2>
-              <p style={{ fontSize: 15, color: '#6b7280', margin: 0 }}>Try adjusting your search or filters.</p>
+          {loading ? (
+            <div className="space-y-4" aria-busy="true">
+              {[0, 1, 2].map((i) => <div key={i} className="h-40 rounded-2xl bg-white dark:bg-zinc-900 border border-gray-200 dark:border-zinc-800 animate-pulse" />)}
+            </div>
+          ) : filtered.length === 0 ? (
+            <div className="rounded-2xl bg-white dark:bg-zinc-900 border border-gray-200 dark:border-zinc-800 p-10 text-center">
+              <h2 className="text-lg font-bold text-gray-900 dark:text-white">No opportunities found</h2>
+              <p className="text-sm text-gray-500 mt-1">Try adjusting your search or filters.</p>
             </div>
           ) : (
-            <div style={{ display: 'grid', gap: 16 }}>
+            <ul className="space-y-4">
               {filtered.map((o) => (
-                <div key={o.id} style={{ background: 'white', border: '1px solid #e5e7eb', borderRadius: 12, padding: 24 }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 16, flexWrap: 'wrap' }}>
-                    <div style={{ flex: 1, minWidth: 200 }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
-                        <span style={{ fontSize: 11, fontWeight: 700, padding: '4px 10px', borderRadius: 999, background: '#eff6ff', color: '#2563eb' }}>
+                <li key={o.id} className="rounded-2xl bg-white dark:bg-zinc-900 border border-gray-200 dark:border-zinc-800 p-5 sm:p-6 shadow-sm transition hover:shadow-md hover:border-emerald-400">
+                  <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2 mb-2">
+                        <span className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-50 dark:bg-emerald-900/30 text-emerald-800 dark:text-emerald-300">
                           {LABELS[o.category] ?? o.category}
                         </span>
                         {o.remote && (
-                          <span style={{ fontSize: 11, fontWeight: 700, padding: '4px 10px', borderRadius: 999, background: '#f0fdf4', color: '#10b981' }}>
-                            Remote
-                          </span>
+                          <span className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-zinc-900 text-white dark:bg-white dark:text-zinc-900">Remote</span>
                         )}
                       </div>
-                      <h3 style={{ fontSize: 20, fontWeight: 800, margin: '0 0 4px', color: '#111827' }}>{o.title}</h3>
-                      <p style={{ fontSize: 14, color: '#6b7280', margin: '0 0 12px' }}>
-                        {o.org} · {o.location ?? 'Location TBA'}
+                      <h3 className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white">{o.title}</h3>
+                      <p className="text-sm text-gray-500 mt-0.5 inline-flex items-center gap-1">
+                        <MapPin className="w-3.5 h-3.5" aria-hidden="true" /> {o.org} · {o.location ?? 'Location TBA'}
                       </p>
-                      <p style={{ fontSize: 14, color: '#374151', margin: '0 0 12px' }}>{o.description ?? ''}</p>
-                      <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap', fontSize: 13, color: '#6b7280' }}>
-                        {o.compensation && <span><strong style={{ color: '#111827' }}>Pay:</strong> {o.compensation}</span>}
-                        <span><strong style={{ color: '#111827' }}>Deadline:</strong> {formatDeadline(o.deadline)}</span>
+                      {o.description && <p className="text-sm text-gray-700 dark:text-gray-300 mt-3">{o.description}</p>}
+                      <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm text-gray-600 dark:text-gray-400">
+                        {o.compensation && (
+                          <span className="inline-flex items-center gap-1.5"><Wallet className="w-4 h-4 text-emerald-600" aria-hidden="true" /><strong className="text-gray-900 dark:text-white">Pay:</strong> {o.compensation}</span>
+                        )}
+                        <span className="inline-flex items-center gap-1.5"><CalendarClock className="w-4 h-4 text-emerald-600" aria-hidden="true" /><strong className="text-gray-900 dark:text-white">Deadline:</strong> {formatDeadline(o.deadline)}</span>
                       </div>
                     </div>
                     <button
+                      type="button"
                       onClick={() => router.push('/messages')}
-                      style={{ padding: '10px 20px', borderRadius: 8, background: '#111827', color: 'white', border: 'none', fontSize: 13, fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap' }}
+                      className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full text-sm font-bold text-white bg-emerald-600 hover:bg-emerald-700 transition-colors whitespace-nowrap"
                     >
-                      Contact poster
+                      <MessageCircle className="w-4 h-4" aria-hidden="true" /> Contact poster
                     </button>
                   </div>
-                </div>
+                </li>
               ))}
-            </div>
+            </ul>
           )}
-        </div>
-      </main>
+        </main>
+      </div>
     </div>
   );
 }
