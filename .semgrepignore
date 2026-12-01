@@ -1,0 +1,15 @@
+# Files Semgrep skips. (Without this file Semgrep also skips every tests/ folder,
+# which would hide the rule self-test samples in tests/security/semgrep.)
+node_modules/
+.next/
+.attic/
+backups/
+report/
+public/
+GRID-Discover/
+grid-app/
+grid-network/
+testautomation/
+*.bak*
+*.broken
+*.min.js

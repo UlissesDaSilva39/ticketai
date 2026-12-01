@@ -1,0 +1,8 @@
+# Findings that are already known and handled. One fingerprint per line.
+#
+# Old cron secret that was in vercel.json (removed from the file later, but still in
+# git history). It must be ROTATED: set a new CRON_SECRET in Vercel -> Settings ->
+# Environment Variables, then redeploy. History can't be cleaned without rewriting
+# every commit, so it is ignored here once rotated.
+064874f0765889feadbeb4bce4be4e9dde88c16b:vercel.json:generic-api-key:4
+4ae7d9e89076b2ff6f56d9b141e736a513e5fac3:vercel.json:generic-api-key:4

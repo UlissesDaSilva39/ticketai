@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { rateLimit } from "@/lib/rate-limit";
+import { rateLimitShared } from "@/lib/rate-limit-shared";
 import { notifyServer } from "@/lib/notify-server";
 import { canModerate } from "@/lib/groups/catalog";
 import { UUID, currentUser, fail, loadGroup, moderatorIds, notReady, recount, viewerFor } from "@/lib/groups/server";
@@ -9,13 +9,13 @@ export const dynamic = "force-dynamic";
 
 // POST /api/groups/<slug>/membership
 //   { action: "join" | "leave" }                                   (yourself)
-//   { action: "approve" | "decline" | "remove" | "ban", userId }   (owner/admins)
+//   { action: "approve" | "decline" | "remove" | "ban" | "unban", userId }   (owner/admins)
 //   { action: "promote" | "demote", userId }                       (owner only)
 export async function POST(req: NextRequest, { params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const user = await currentUser();
   if (!user) return fail("Please log in to join groups.", 401);
-  if (!rateLimit(`group-member:${user.id}`, 60, 60 * 60 * 1000).ok) return fail("Too many attempts. Try again later.", 429);
+  if (!(await rateLimitShared(`group-member:${user.id}`, 60, 60 * 60 * 1000)).ok) return fail("Too many attempts. Try again later.", 429);
   const group = await loadGroup(slug);
   if (!group) return fail("Group not found.", 404);
   const viewer = await viewerFor(group, user.id);
@@ -61,6 +61,10 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ slu
     await notifyServer({ userId: targetId, type: "group", title: `You're in: ${group.name}`, body: "Your request to join was approved.", href });
   } else if (action === "decline" || action === "remove") {
     await admin.from("grid_group_members").delete().eq("group_id", group.id).eq("user_id", targetId);
+  } else if (action === "unban") {
+    if (target?.status !== "banned") return fail("That person isn't banned.", 409);
+    // Lifting a ban removes the record, so they can ask to join again like anyone else.
+    await admin.from("grid_group_members").delete().eq("group_id", group.id).eq("user_id", targetId).eq("status", "banned");
   } else if (action === "ban") {
     await admin.from("grid_group_members").upsert({ group_id: group.id, user_id: targetId, role: "member", status: "banned" }, { onConflict: "group_id,user_id" });
   } else if (action === "promote" || action === "demote") {

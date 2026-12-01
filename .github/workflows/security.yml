@@ -1,0 +1,85 @@
+# GRID security pipeline: runs every code security check on every push and pull request.
+#
+#   1. Secret scan        Gitleaks           (.gitleaks.toml)          -> secret-scan.yml
+#   2. Dependency audit   npm audit + typosquat check                  -> dependency-audit.yml
+#   3. SAST               Semgrep            (.semgrep.yml), plus a self-test proving the rules work
+#   4. Type check         npx tsc --noEmit
+#   5. Security unit tests  upload validation, error handling, RLS migration checks
+#
+# A red ❌ on any job blocks the merge (turn on branch protection for main in
+# GitHub -> Settings -> Branches and require "Security" checks).
+name: Security
+
+on:
+  pull_request:
+  push:
+    branches: ["**"]
+  workflow_dispatch:
+
+concurrency:
+  group: security-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  secrets:
+    name: Secret scan (Gitleaks)
+    uses: ./.github/workflows/secret-scan.yml
+
+  dependencies:
+    name: Dependency audit (npm audit)
+    uses: ./.github/workflows/dependency-audit.yml
+
+  sast:
+    name: SAST (Semgrep)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Semgrep
+        run: pip install "semgrep==1.187.0"
+
+      - name: Rule self-test (each rule catches its bad example)
+        run: node scripts/security/semgrep-selftest.mjs
+
+      - name: Scan the code (fails on ERROR findings)
+        run: |
+          semgrep scan --config .semgrep.yml --metrics=off --error --severity ERROR \
+            --exclude tests/security/semgrep --sarif --output semgrep.sarif
+      - name: Show warnings to review (doesn't fail)
+        if: always()
+        run: semgrep scan --config .semgrep.yml --metrics=off --severity WARNING --exclude tests/security/semgrep || true
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: semgrep-report
+          path: semgrep.sarif
+          retention-days: 7
+
+  typecheck-and-tests:
+    name: Type check + security unit tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci --no-audit --no-fund
+
+      - name: TypeScript type check
+        run: npx tsc --noEmit -p .
+
+      - name: Security unit tests
+        run: npm run test:security

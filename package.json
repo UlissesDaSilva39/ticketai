@@ -23,7 +23,11 @@
         "test:artist:headed": "node tests/run-feed.js -- --headed",
         "test:artist:debug": "node tests/run-feed.js -- --debug",
         "test:e2e:debug": "playwright test --debug",
-        "test:e2e:smoke": "playwright test tests/smoke.spec.ts --project=chromium"
+        "test:e2e:smoke": "playwright test tests/smoke.spec.ts --project=chromium",
+        "test:security": "node --import tsx --test tests/security/*.test.ts",
+        "security:typosquat": "node scripts/security/check-typosquat.mjs --online",
+        "security:semgrep": "semgrep scan --config .semgrep.yml --metrics=off --exclude tests/security/semgrep",
+        "security:secrets": "gitleaks git --config .gitleaks.toml --redact"
     },
     "dependencies": {
         "@ai-sdk/openai": "^4.0.106",

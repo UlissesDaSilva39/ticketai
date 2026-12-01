@@ -1,0 +1,232 @@
+# GRID static security rules (SAST) for Next.js App Router + Supabase + Stripe.
+#
+# Run locally:   semgrep scan --config .semgrep.yml
+# CI fails on:   severity ERROR (WARNINGs are shown for review but don't block).
+#
+# To accept a reviewed, safe case, put `// nosemgrep: <rule-id>` on that line
+# with a short reason, e.g. JSON-LD built with JSON.stringify.
+
+rules:
+  # ---------------------------------------------------------------- XSS
+  - id: grid-dangerously-set-inner-html
+    languages: [typescript, javascript]
+    severity: WARNING
+    message: >-
+      dangerouslySetInnerHTML inserts raw HTML (XSS risk). Only use it with content GRID
+      controls or that has been escaped/sanitised. Prefer normal JSX text.
+    patterns:
+      - pattern: <$EL dangerouslySetInnerHTML={...} />
+      # JSON-LD that escapes "<" is safe.
+      - pattern-not: '<$EL type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(...).replace(...) }} />'
+    metadata: { category: security, cwe: "CWE-79: Cross-site Scripting" }
+
+  - id: grid-dangerously-set-inner-html-user-input
+    languages: [typescript, javascript]
+    severity: ERROR
+    message: >-
+      Raw HTML built from request data, search params or form input is rendered with
+      dangerouslySetInnerHTML. This is a direct XSS hole. Render it as text instead.
+    pattern-either:
+      - pattern: '<$EL dangerouslySetInnerHTML={{ __html: <... $X.searchParams ...> }} />'
+      - pattern: '<$EL dangerouslySetInnerHTML={{ __html: <... searchParams ...> }} />'
+      - pattern: '<$EL dangerouslySetInnerHTML={{ __html: <... $X.get(...) ...> }} />'
+    metadata: { category: security, cwe: "CWE-79: Cross-site Scripting" }
+
+  # ---------------------------------------------------------------- code injection
+  - id: grid-no-eval
+    languages: [typescript, javascript]
+    severity: ERROR
+    message: eval() runs text as code. Never use it.
+    pattern: eval(...)
+    metadata: { category: security, cwe: "CWE-95: Eval Injection" }
+
+  - id: grid-no-new-function
+    languages: [typescript, javascript]
+    severity: ERROR
+    message: new Function() runs text as code (same risk as eval). Never use it.
+    pattern-either:
+      - pattern: new Function(...)
+      - pattern: Function(...)
+    metadata: { category: security, cwe: "CWE-95: Eval Injection" }
+
+  - id: grid-string-timer
+    languages: [typescript, javascript]
+    severity: ERROR
+    message: setTimeout/setInterval with a string argument runs it as code. Pass a function.
+    pattern-either:
+      - pattern: setTimeout("...", ...)
+      - pattern: setInterval("...", ...)
+    metadata: { category: security, cwe: "CWE-95: Eval Injection" }
+
+  # ---------------------------------------------------------------- secrets reaching the browser
+  - id: grid-server-secret-in-client-component
+    languages: [typescript, javascript]
+    severity: ERROR
+    message: >-
+      A server-only secret is read inside a "use client" file. Client files are sent to
+      every visitor's browser. Move this code to a Server Component, Route Handler or
+      Server Action.
+    patterns:
+      - pattern-inside: |
+          "use client";
+          ...
+      - pattern: process.env.$NAME
+      # NEXT_PUBLIC_* and NODE_ENV are meant for the browser; anything else is server-only.
+      - metavariable-regex:
+          metavariable: $NAME
+          regex: ^(?!NEXT_PUBLIC_|NODE_ENV$).+
+    metadata: { category: security, cwe: "CWE-200: Exposure of Sensitive Information" }
+
+  - id: grid-admin-client-in-client-component
+    languages: [typescript, javascript]
+    severity: ERROR
+    message: >-
+      The Supabase admin (service role) client is imported into a "use client" file. It
+      bypasses all database security and must only run on the server.
+    patterns:
+      - pattern-inside: |
+          "use client";
+          ...
+      - pattern-either:
+          # `import "module";` matches any import from that module.
+          - pattern: import "@/lib/supabase/admin";
+          - pattern: import "@/lib/security/guard";
+          - pattern: import "@/lib/security/upload";
+          - pattern: import "stripe";
+    metadata: { category: security, cwe: "CWE-200: Exposure of Sensitive Information" }
+
+  - id: grid-token-prop-to-client
+    languages: [typescript]
+    severity: WARNING
+    message: >-
+      A token/secret-looking value is passed as a prop. Props of Client Components are
+      serialised into the page HTML. Keep tokens on the server and pass only what the
+      browser needs.
+    pattern-either:
+      - pattern: <$C accessToken={...} />
+      - pattern: <$C access_token={...} />
+      - pattern: <$C refreshToken={...} />
+      - pattern: <$C refresh_token={...} />
+      - pattern: <$C token={$S.access_token} />
+      - pattern: <$C session={...} />
+      - pattern: <$C serviceRoleKey={...} />
+      - pattern: <$C secret={...} />
+      - pattern: <$C apiKey={...} />
+    metadata: { category: security, cwe: "CWE-200: Exposure of Sensitive Information" }
+
+  - id: grid-next-public-secret-name
+    languages: [typescript, javascript]
+    severity: ERROR
+    message: >-
+      NEXT_PUBLIC_ variables are copied into the browser bundle for anyone to read. This
+      name looks like a secret. Rename it without NEXT_PUBLIC_ and use it only on the
+      server. (Publishable/anon keys are designed to be public and are allowed.)
+    patterns:
+      - pattern: process.env.$NAME
+      - metavariable-regex:
+          metavariable: $NAME
+          regex: ^NEXT_PUBLIC_.*(SECRET|PRIVATE|PASSWORD|PASSWD|SERVICE_ROLE|SERVICE_KEY|WEBHOOK|ACCESS_TOKEN|REFRESH_TOKEN|API_KEY|_TOKEN$)
+      - metavariable-regex:
+          metavariable: $NAME
+          regex: ^(?!NEXT_PUBLIC_(SUPABASE_(PUBLISHABLE|ANON)_KEY|STRIPE_PUBLISHABLE_KEY)$).*
+    metadata: { category: security, cwe: "CWE-200: Exposure of Sensitive Information" }
+
+  # ---------------------------------------------------------------- server actions & API routes
+  - id: grid-server-action-without-auth
+    languages: [typescript]
+    severity: WARNING
+    message: >-
+      This Server Action doesn't check who is calling. Every exported function in a
+      "use server" file is a public endpoint. Wrap it with secureAction() from
+      lib/security/guard.ts or call supabase.auth.getUser() first.
+    patterns:
+      - pattern-inside: |
+          "use server";
+          ...
+      - pattern: |
+          export async function $F(...) {
+            ...
+          }
+      - pattern-not: |
+          export async function $F(...) {
+            ...
+            $SB.auth.getUser(...);
+            ...
+          }
+      - pattern-not: |
+          export async function $F(...) {
+            ...
+            requireAdmin(...);
+            ...
+          }
+      - pattern-not: |
+          export async function $F(...) {
+            ...
+            sessionUser(...);
+            ...
+          }
+      - pattern-not: |
+          export async function $F(...) {
+            ...
+            currentUser(...);
+            ...
+          }
+    metadata: { category: security, cwe: "CWE-862: Missing Authorization" }
+
+  - id: grid-leak-raw-error-to-client
+    languages: [typescript]
+    severity: WARNING
+    message: >-
+      A raw error message/stack is sent back in an API response. It can reveal table,
+      column or file names. Use apiError() from lib/security/api-error.ts.
+    pattern-either:
+      - pattern: 'NextResponse.json({ error: $E.message }, ...)'
+      - pattern: 'NextResponse.json({ error: $E.stack }, ...)'
+      - pattern: 'NextResponse.json({ error: String($E) }, ...)'
+      - pattern: 'NextResponse.json({ ..., details: $E.details, ... }, ...)'
+    metadata: { category: security, cwe: "CWE-209: Error Message Information Leak" }
+
+  - id: grid-sql-string-concat
+    languages: [typescript, javascript]
+    severity: ERROR
+    message: >-
+      SQL is built by joining strings with variables (SQL injection risk). Use the
+      Supabase query builder, an RPC with parameters, or Prisma's tagged $queryRaw`...`.
+    pattern-either:
+      - pattern: $DB.$queryRawUnsafe(`...${$X}...`, ...)
+      - pattern: $DB.$executeRawUnsafe(`...${$X}...`, ...)
+      - pattern: $DB.$queryRawUnsafe("..." + $X, ...)
+      - pattern: $DB.$executeRawUnsafe("..." + $X, ...)
+    metadata: { category: security, cwe: "CWE-89: SQL Injection" }
+
+  - id: grid-open-redirect
+    languages: [typescript]
+    severity: WARNING
+    message: >-
+      Redirecting to a URL taken straight from the request lets attackers send people to
+      fake sites. Only allow paths that start with "/" (and not "//").
+    pattern-either:
+      - pattern: NextResponse.redirect($REQ.nextUrl.searchParams.get(...))
+      - pattern: redirect($SP.get(...))
+      - pattern: 'redirect(searchParams.$K)'
+    metadata: { category: security, cwe: "CWE-601: Open Redirect" }
+
+  - id: grid-stripe-webhook-without-signature
+    languages: [typescript]
+    severity: ERROR
+    message: >-
+      A Stripe webhook route reads the event without verifying its signature. Anyone
+      could fake "payment succeeded". Use stripe.webhooks.constructEvent(rawBody, sig, secret).
+    patterns:
+      - pattern-either:
+          - pattern: $REQ.json()
+          - pattern: JSON.parse(...)
+      - pattern-not-inside: |
+          async function POST(...) {
+            ...
+            $S.webhooks.constructEvent(...);
+            ...
+          }
+    paths:
+      include: ["**/webhook/**", "**/webhooks/**"]
+    metadata: { category: security, cwe: "CWE-345: Insufficient Verification of Data Authenticity" }
