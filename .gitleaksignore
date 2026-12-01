@@ -6,3 +6,8 @@
 # every commit, so it is ignored here once rotated.
 064874f0765889feadbeb4bce4be4e9dde88c16b:vercel.json:generic-api-key:4
 4ae7d9e89076b2ff6f56d9b141e736a513e5fac3:vercel.json:generic-api-key:4
+# Same old cron secret, in a commit on another branch (rotate CRON_SECRET, see above).
+5b0fa6400cc77a6c9310130219b5f8c97a859439:vercel.json:generic-api-key:4
+# Not a GRID secret: grid/recover.ps1 on branch mobile-nav-and-save contains a saved
+# copy of a public GitHub web page; the match is GitHub's own page-analytics value.
+b8fcbf268613e94dce67fdd9a67bb0e7d4e1f4e6:grid/recover.ps1:generic-api-key:360
