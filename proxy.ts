@@ -84,6 +84,14 @@ export async function proxy(req: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
+  // Logged-in members don't see the log-in / sign-up pages again until they log out:
+  // send them on to where they were going (same-site paths only), or their home feed.
+  if (user && req.method === "GET" && matches(pathname, ["/login", "/signup", "/register"])) {
+    const next = req.nextUrl.searchParams.get("redirect") ?? req.nextUrl.searchParams.get("next");
+    const safe = next && next.startsWith("/") && !next.startsWith("//") && !next.startsWith("/\\") && !matches(next.split("?")[0], ["/login", "/signup", "/register"]) ? next : "/home";
+    return withSecurityHeaders(NextResponse.redirect(new URL(safe, req.url)));
+  }
+
   if (!user && !isPublicPath(pathname)) {
     const loginUrl = new URL("/login", req.url);
     loginUrl.searchParams.set("redirect", pathname);
