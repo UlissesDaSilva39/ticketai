@@ -1,4 +1,5 @@
 // Plain module (safe in the browser): GRID Groups options and limits.
+import { FEATURES } from "@/lib/entitlements/catalog";
 
 export const GROUP_CATEGORIES = {
   producers: "Producers",
@@ -35,8 +36,8 @@ export const SUGGESTED_RULES = [
   "No sharing other people's music without permission.",
 ];
 
-/** How many groups a member can create, by plan. Free members can join any number. */
-export const GROUP_LIMITS = { free: 1, pro: 3, premium: 10 } as const;
+/** How many groups a member can create, by plan (from the plan engine). Joining is always unlimited. */
+export const GROUP_LIMITS = FEATURES.groups_owned.values;
 
 export type Group = {
   id: string;

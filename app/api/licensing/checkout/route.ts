@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { sellerFeeRate, feePercentLabel } from "@/lib/fees";
-import { getTier } from "@/lib/pro";
+import { entitlement } from "@/lib/entitlements/server";
+import { feePercentLabel } from "@/lib/fees";
 import { stripe } from "@/lib/stripe";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -59,7 +59,7 @@ export async function POST(req: NextRequest) {
   const amount = pricesOf(listing)[licenceType];
   if (!amount) return NextResponse.json({ error: "That licence type isn't offered for this track." }, { status: 400 });
   // Premium licensors pay a lower GRID fee (the buyer pays less too).
-  const feeRate = sellerFeeRate(await getTier(listing.owner_id));
+  const feeRate = await entitlement(listing.owner_id, "seller_fee_rate");
   const fee = gridFeeFor(amount, feeRate);
 
   const { data: owner } = await admin.from("profiles").select("full_name, username").eq("id", listing.owner_id).maybeSingle();
