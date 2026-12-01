@@ -1,11 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
+import { entitlement } from "@/lib/entitlements/server";
 import { stripe } from "@/lib/stripe";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { rateLimit } from "@/lib/rate-limit";
 import { MAX_PRICE_PENCE } from "@/lib/marketplace";
-import { sellerFeeRate, feePercentLabel } from "@/lib/fees";
-import { getTier } from "@/lib/pro";
+import { feePercentLabel } from "@/lib/fees";
 
 export const dynamic = "force-dynamic";
 
@@ -45,7 +45,7 @@ export async function POST(req: NextRequest) {
     amount = chosen;
   }
   // Premium sellers pay a lower GRID fee (the buyer pays less too).
-  const feeRate = sellerFeeRate(await getTier(listing.seller_id));
+  const feeRate = await entitlement(listing.seller_id, "seller_fee_rate");
   const fee = Math.round(amount * feeRate);
 
   const { data: order, error } = await admin

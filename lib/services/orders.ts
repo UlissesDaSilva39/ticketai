@@ -3,11 +3,10 @@
 // AUTO_RELEASE_DAYS). Refunds go back through Stripe. Every change is a
 // conditional update on the current status, so two requests can't both apply.
 import type Stripe from "stripe";
+import { entitlement } from "@/lib/entitlements/server";
 import { stripe } from "@/lib/stripe";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { notifyServer } from "@/lib/notify-server";
-import { getTier } from "@/lib/pro";
-import { sellerFeeRate } from "@/lib/fees";
 import { AUTO_RELEASE_DAYS, BALANCE_DUE_DAYS, DEPOSIT_RATE, buyerFee, type Addon, type Package } from "./catalog";
 
 const DAY = 86_400_000;
@@ -43,7 +42,7 @@ export async function priceOrder(opts: { sellerId: string; basePence: number; ad
   const price = opts.basePence + opts.addons.reduce((s, a) => s + a.price_pence, 0);
   const fee = buyerFee(price);
   const total = price + fee;
-  const sellerFee = Math.round(price * sellerFeeRate(await getTier(opts.sellerId)));
+  const sellerFee = Math.round(price * (await entitlement(opts.sellerId, "seller_fee_rate")));
   // On-site bookings more than a week away: 30% deposit now, the rest 7 days before.
   const deposit = opts.kind === "onsite" && daysUntil(opts.eventDate) > BALANCE_DUE_DAYS ? Math.round(total * DEPOSIT_RATE) : total;
   return { price, fee, total, sellerFee, deposit, balance: total - deposit };

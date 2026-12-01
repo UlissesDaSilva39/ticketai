@@ -1,13 +1,14 @@
-// Server-only: weekly limit on starting NEW conversations by tier.
-// Free 5 / Pro 30 / Premium unlimited. Replying in existing chats is never limited.
+// Server-only: weekly limit on starting NEW conversations, from the plan engine
+// (lib/entitlements: Free 5 / Pro 30 / Premium unlimited by default). Replying in existing chats is never limited.
 import { createAdminClient } from "@/lib/supabase/admin";
-import { getTier, NEW_CHATS_PER_WEEK, type Tier } from "@/lib/pro";
+import { type Tier } from "@/lib/pro";
+import { getEntitlements } from "@/lib/entitlements/server";
 
 export type ChatAllowance = { ok: boolean; tier: Tier; used: number; limit: number };
 
 export async function checkNewChatAllowance(userId: string): Promise<ChatAllowance> {
-  const tier = await getTier(userId);
-  const limit = NEW_CHATS_PER_WEEK[tier];
+  const { tier, features } = await getEntitlements(userId);
+  const limit = features.new_chats_per_week;
   if (!Number.isFinite(limit)) return { ok: true, tier, used: 0, limit };
 
   const since = new Date(Date.now() - 7 * 24 * 3600 * 1000).toISOString();

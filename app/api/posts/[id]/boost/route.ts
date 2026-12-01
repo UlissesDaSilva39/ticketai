@@ -1,12 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { getTier } from "@/lib/pro";
+import { entitlement } from "@/lib/entitlements/server";
 
 export const dynamic = "force-dynamic";
 
 const BOOST_HOURS = 24;
-const FREE_BOOSTS_PER_MONTH = 1; // included with Premium
 
 // Boost your own post: pinned at the top of the feed for 24 hours (Premium perk).
 export async function POST(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -17,7 +16,8 @@ export async function POST(_req: NextRequest, { params }: { params: Promise<{ id
   } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
 
-  if ((await getTier(user.id)) !== "premium") {
+  const boostsPerMonth = await entitlement(user.id, "monthly_post_boosts");
+  if (boostsPerMonth <= 0) {
     return NextResponse.json({ error: "Boosting posts is a GRID Premium feature.", upgrade: "/pro" }, { status: 402 });
   }
 
@@ -33,7 +33,7 @@ export async function POST(_req: NextRequest, { params }: { params: Promise<{ id
     .eq("user_id", user.id)
     .eq("source", "premium_monthly")
     .gte("starts_at", monthStart);
-  if ((count ?? 0) >= FREE_BOOSTS_PER_MONTH) {
+  if ((count ?? 0) >= boostsPerMonth) {
     return NextResponse.json({ error: "You've used this month's boost. A new one is available on the 1st." }, { status: 429 });
   }
 

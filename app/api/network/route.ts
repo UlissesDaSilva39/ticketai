@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { getTier } from "@/lib/pro";
+import { getEntitlements } from "@/lib/entitlements/server";
 import { roleLabel } from "@/lib/display";
 
 export const dynamic = "force-dynamic";
@@ -118,7 +118,7 @@ export async function GET() {
   const mutualAvatar = Object.fromEntries((mutualPeople ?? []).map((p) => [p.id, p.avatar_url as string | null]));
 
   // "Who viewed your profile" (last 90 days). Premium sees who; others get anonymised hints.
-  const tier = await getTier(user.id);
+  const { features } = await getEntitlements(user.id);
   const since = new Date(Date.now() - 90 * 86_400_000).toISOString();
   const admin = createAdminClient();
   const { data: viewRows, count: viewCount } = await admin
@@ -135,7 +135,7 @@ export async function GET() {
     ? await admin.from("profiles").select("id, full_name, username, avatar_url, headline, role, genre, city").in("id", viewerIds)
     : { data: [] };
   const vp = Object.fromEntries((viewerProfiles ?? []).map((p) => [p.id, p]));
-  const premium = tier === "premium";
+  const premium = features.see_profile_viewers;
   const viewers = viewerIds
     .filter((id) => vp[id])
     .map((id) => {

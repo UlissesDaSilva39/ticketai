@@ -2,6 +2,7 @@
 import type Stripe from "stripe";
 import { stripe } from "@/lib/stripe";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { FEATURES } from "@/lib/entitlements/catalog";
 
 export type Plan = "pro" | "premium";
 export type Tier = "free" | Plan;
@@ -19,7 +20,7 @@ export const PRO_TRIAL_DAYS = 30;
 export const REFERRAL_REWARD_DAYS = 30;
 
 /** Weekly limit on starting NEW conversations (replies are always unlimited). */
-export const NEW_CHATS_PER_WEEK: Record<Tier, number> = { free: 5, pro: 30, premium: Infinity };
+export const NEW_CHATS_PER_WEEK: Record<Tier, number> = FEATURES.new_chats_per_week.values;
 
 export function isPlan(v: unknown): v is Plan {
   return v === "pro" || v === "premium";

@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { rateLimitShared } from "@/lib/rate-limit-shared";
-import { getTier } from "@/lib/pro";
+import { getEntitlements } from "@/lib/entitlements/server";
 import { promotedIds } from "@/lib/promote/server";
-import { GROUP_LIMITS, RESERVED_SLUGS, isGroupCategory, slugifyGroup, type Group } from "@/lib/groups/catalog";
+import { RESERVED_SLUGS, isGroupCategory, slugifyGroup, type Group } from "@/lib/groups/catalog";
 import { GROUP_FIELDS, cleanText, currentUser, fail, notReady } from "@/lib/groups/server";
 
 export const dynamic = "force-dynamic";
@@ -61,8 +61,8 @@ export async function POST(req: NextRequest) {
   const visibility = b.visibility === "private" ? "private" : "public";
 
   const admin = createAdminClient();
-  const tier = await getTier(user.id).catch(() => "free" as const);
-  const limit = GROUP_LIMITS[tier] ?? GROUP_LIMITS.free;
+  const { tier, features } = await getEntitlements(user.id);
+  const limit = features.groups_owned;
   const { count, error: countErr } = await admin.from("grid_groups").select("id", { count: "exact", head: true }).eq("owner_id", user.id);
   if (countErr) return notReady("count", countErr);
   if ((count ?? 0) >= limit) {
