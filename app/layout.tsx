@@ -6,6 +6,7 @@ import Footer from "@/components/Footer";
 import "./theme-dark.css";
 import ThemeBinder from "@/components/ThemeBinder";
 import CookieBanner from "@/components/consent/CookieBanner";
+import SurveyPrompt from "@/components/surveys/SurveyPrompt";
 
 export const metadata: Metadata = {
   title: "GRID | The Music Industry Network",
@@ -31,6 +32,7 @@ export default function RootLayout({
         </ThemeProvider>
         <Footer />
         <CookieBanner />
+        <SurveyPrompt />
       </body>
     </html>
   );
