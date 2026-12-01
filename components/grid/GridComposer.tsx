@@ -45,6 +45,33 @@ export interface SavedPost {
 const MAX_FILES = 1;
 const MAX_TEXT = 2000;
 
+// Drafts are kept in this browser: the text and a shared event. Photos and audio
+// files can't be stored, so they need re-attaching when a draft is reopened.
+type Draft = { id: string; text: string; event: ShareableEvent | null; savedAt: string };
+const AUTOSAVE_KEY = "grid:composer-autosave";
+const DRAFTS_KEY = "grid:post-drafts";
+const MAX_DRAFTS = 20;
+function readJSON<T>(key: string, fallback: T): T {
+  try {
+    const raw = window.localStorage.getItem(key);
+    return raw ? (JSON.parse(raw) as T) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+function writeJSON(key: string, value: unknown) {
+  try {
+    if (value === null) window.localStorage.removeItem(key);
+    else window.localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    /* storage unavailable (private window): drafts just aren't kept */
+  }
+}
+const savedWhen = (iso: string) => {
+  const m = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
+  return m < 1 ? "just now" : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+};
+
 interface GridComposerProps {
   userInitial?: string;
   userName?: string;
@@ -73,12 +100,85 @@ export default function GridComposer({
   const [audio, setAudio] = useState<{ file: File; title: string } | null>(null);
   const [event, setEvent] = useState<ShareableEvent | null>(null);
   const [pickingEvent, setPickingEvent] = useState(false);
+  const [drafts, setDrafts] = useState<Draft[]>([]);
+  const [showDrafts, setShowDrafts] = useState(false);
+  const [note, setNote] = useState<string | null>(null);
+  const [autosaved, setAutosaved] = useState(false);
+  const textRef = useRef<HTMLTextAreaElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const audioRef = useRef<HTMLInputElement>(null);
   const pendingRef = useRef(pending);
   pendingRef.current = pending;
 
   useEffect(() => () => pendingRef.current.forEach((p) => URL.revokeObjectURL(p.previewUrl)), []);
+
+  // Bring back what was being written (if the page was closed) and the saved drafts.
+  useEffect(() => {
+    const t = setTimeout(() => {
+      const a = readJSON<{ text: string; event: ShareableEvent | null } | null>(AUTOSAVE_KEY, null);
+      if (a?.text || a?.event) {
+        setText(a.text ?? "");
+        setEvent(a.event ?? null);
+        setNote("We kept what you were writing.");
+      }
+      setDrafts(readJSON<Draft[]>(DRAFTS_KEY, []));
+    }, 0);
+    return () => clearTimeout(t);
+  }, []);
+
+  // Save as you type (after a short pause), so nothing is lost.
+  useEffect(() => {
+    const t = setTimeout(() => {
+      if (text.trim() || event) {
+        writeJSON(AUTOSAVE_KEY, { text, event });
+        setAutosaved(true);
+      } else {
+        writeJSON(AUTOSAVE_KEY, null);
+        setAutosaved(false);
+      }
+    }, 600);
+    return () => clearTimeout(t);
+  }, [text, event]);
+
+  // Grow the writing box with the text.
+  useEffect(() => {
+    const el = textRef.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${Math.min(el.scrollHeight, 360)}px`;
+  }, [text]);
+
+  function saveDraft() {
+    if (!text.trim() && !event) return;
+    const next = [{ id: crypto.randomUUID(), text, event, savedAt: new Date().toISOString() }, ...drafts].slice(0, MAX_DRAFTS);
+    setDrafts(next);
+    writeJSON(DRAFTS_KEY, next);
+    setText("");
+    setEvent(null);
+    writeJSON(AUTOSAVE_KEY, null);
+    setNote(pending.length || audio ? "Draft saved. Photos and audio aren't kept in drafts: attach them again when you publish." : "Draft saved. Open Drafts to finish it later.");
+    pending.forEach((p) => URL.revokeObjectURL(p.previewUrl));
+    setPending([]);
+    setAudio(null);
+  }
+
+  function openDraft(d: Draft) {
+    if ((text.trim() || event) && !window.confirm("Replace what you're writing now with this draft?")) return;
+    setText(d.text);
+    setEvent(d.event);
+    const next = drafts.filter((x) => x.id !== d.id);
+    setDrafts(next);
+    writeJSON(DRAFTS_KEY, next);
+    setShowDrafts(false);
+    setNote("Draft opened. Publish it, or save it again for later.");
+    setTimeout(() => textRef.current?.focus(), 0);
+  }
+
+  function deleteDraft(id: string) {
+    const next = drafts.filter((x) => x.id !== id);
+    setDrafts(next);
+    writeJSON(DRAFTS_KEY, next);
+  }
 
   async function addFiles(files: FileList) {
     setError(null);
@@ -152,6 +252,9 @@ export default function GridComposer({
       pending.forEach((p) => URL.revokeObjectURL(p.previewUrl));
       setPending([]);
       setText("");
+      writeJSON(AUTOSAVE_KEY, null);
+      setAutosaved(false);
+      setNote(null);
       setAudio(null);
       const sharedEvent = event;
       setEvent(null);
@@ -179,15 +282,33 @@ export default function GridComposer({
             </div>
           )}
           <div className="flex-1 min-w-0">
-            <input
-              type="text"
+            <textarea
+              ref={textRef}
+              id="composer-text"
+              rows={1}
               maxLength={MAX_TEXT}
               aria-label="Write a post"
               placeholder="Share a track, an event, or an update..."
-              className="w-full bg-gray-50 dark:bg-zinc-800 border border-gray-200 dark:border-zinc-700 rounded-full px-5 py-3 text-sm focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-all"
+              className={`w-full resize-none overflow-hidden bg-gray-50 dark:bg-zinc-800 border border-gray-200 dark:border-zinc-700 px-5 py-3 text-sm leading-6 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-all ${text.includes("\n") || text.length > 70 ? "rounded-2xl" : "rounded-full"}`}
               value={text}
-              onChange={(e) => setText(e.target.value)}
+              onChange={(e) => {
+                setText(e.target.value);
+                setNote(null);
+              }}
+              onKeyDown={(e) => {
+                // Ctrl/Cmd + Enter publishes.
+                if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
+                  e.preventDefault();
+                  void publish();
+                }
+              }}
             />
+            {(text.length > 0 || autosaved || note) && (
+              <div className="mt-1 px-2 flex items-center justify-between gap-2 text-[11px] text-gray-500">
+                <span role="status">{note ?? (autosaved ? "Saved on this device as you type" : "")}</span>
+                {text.length > 0 && <span className={text.length > MAX_TEXT - 100 ? "text-amber-600 font-semibold" : ""}>{text.length}/{MAX_TEXT}</span>}
+              </div>
+            )}
 
             {pending.length > 0 && (
               <div className="mt-3 flex flex-wrap gap-2">
@@ -287,15 +408,44 @@ export default function GridComposer({
                   Event
                 </button>
               </div>
-              <button
-                type="button"
-                disabled={!canPublish}
-                onClick={publish}
-                className="bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed text-white text-sm font-bold px-6 py-2 rounded-md transition-colors"
-              >
-                {busy ? "Publishing..." : "Publish"}
-              </button>
+              <div className="flex items-center gap-2">
+                {drafts.length > 0 && (
+                  <button type="button" onClick={() => setShowDrafts((v) => !v)} aria-expanded={showDrafts} className="text-sm font-semibold text-gray-600 dark:text-gray-400 hover:text-emerald-600 px-2 py-1.5 rounded-md">
+                    Drafts ({drafts.length})
+                  </button>
+                )}
+                {(text.trim() || event) && !busy && (
+                  <button type="button" onClick={saveDraft} className="text-sm font-semibold text-emerald-700 dark:text-emerald-400 border border-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-900/20 px-4 py-2 rounded-md transition-colors">
+                    Save draft
+                  </button>
+                )}
+                <button
+                  type="button"
+                  disabled={!canPublish}
+                  onClick={publish}
+                  className="bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed text-white text-sm font-bold px-6 py-2 rounded-md transition-colors"
+                >
+                  {busy ? "Publishing..." : "Publish"}
+                </button>
+              </div>
             </div>
+            {showDrafts && drafts.length > 0 && (
+              <div className="mt-3 rounded-xl border border-gray-200 dark:border-zinc-700 bg-gray-50 dark:bg-zinc-800/60 p-2" aria-label="Your drafts">
+                <p className="px-2 pt-1 pb-2 text-xs font-bold uppercase tracking-wide text-gray-500">Your drafts · saved on this device</p>
+                <ul className="space-y-1">
+                  {drafts.map((d) => (
+                    <li key={d.id} className="flex items-center gap-2 rounded-lg bg-white dark:bg-zinc-900 px-3 py-2">
+                      <button type="button" onClick={() => openDraft(d)} className="flex-1 min-w-0 text-left">
+                        <span className="block text-sm text-gray-900 dark:text-white truncate">{d.text.trim() || (d.event ? `Event: ${d.event.title}` : "Untitled draft")}</span>
+                        <span className="block text-[11px] text-gray-500">Saved {savedWhen(d.savedAt)}{d.event ? ` · with event` : ""}</span>
+                      </button>
+                      <button type="button" onClick={() => openDraft(d)} className="text-xs font-bold text-emerald-700 dark:text-emerald-400 hover:underline">Continue</button>
+                      <button type="button" onClick={() => window.confirm("Delete this draft?") && deleteDraft(d.id)} aria-label="Delete draft" className="text-xs font-semibold text-gray-400 hover:text-red-600">Delete</button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
           </div>
         </div>
         <input

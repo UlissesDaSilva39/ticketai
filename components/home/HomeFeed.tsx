@@ -5,6 +5,7 @@ import PromoteButton from "@/components/promote/PromoteButton";
 import TipButton from "@/components/coins/TipButton";
 import Link from "next/link";
 import { Heart, MessageCircle, Rocket, Share2 } from "lucide-react";
+import PostMenu, { Dialog, REPORT_REASONS } from "./PostMenu";
 
 // Feed card action buttons: one shape, GRID green when active.
 const ACTION = "inline-flex items-center gap-1 sm:gap-1.5 h-9 px-2.5 sm:px-3.5 rounded-full border text-sm font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500";
@@ -19,7 +20,34 @@ import { eventDate, type SavedPost } from "@/components/grid/GridComposer";
 import { initials, roleLabel } from "@/lib/hooks/useMe";
 
 type Author = { name: string; username: string | null; avatar: string | null; role: string | null; genre: string | null; pro?: boolean; tier?: "pro" | "premium" };
-type FeedPost = SavedPost & { author_type?: string | null; boosted?: boolean };
+type FeedPost = SavedPost & { author_type?: string | null; boosted?: boolean; edited_at?: string | null };
+type Tab = "all" | "following";
+const HIDDEN_KEY = "grid:hidden-posts";
+const readHidden = (): string[] => {
+  try {
+    return JSON.parse(window.localStorage.getItem(HIDDEN_KEY) || "[]");
+  } catch {
+    return [];
+  }
+};
+
+/** Turns web addresses in a post into links (text only: no HTML is ever inserted). */
+function Linkified({ text }: { text: string }) {
+  const parts = text.split(/(https?:\/\/[^\s<]+[^\s<.,:;"')\]!?])/g);
+  return (
+    <>
+      {parts.map((part, i) =>
+        /^https?:\/\//.test(part) ? (
+          <a key={i} href={part} target="_blank" rel="noopener noreferrer nofollow ugc" className="text-emerald-700 dark:text-emerald-400 font-medium hover:underline break-all">
+            {part.replace(/^https?:\/\/(www\.)?/, "").slice(0, 60)}{part.replace(/^https?:\/\/(www\.)?/, "").length > 60 ? "…" : ""}
+          </a>
+        ) : (
+          <span key={i}>{part}</span>
+        )
+      )}
+    </>
+  );
+}
 
 const PAGE = 10;
 
@@ -45,6 +73,10 @@ export default function HomeFeed({ newPost, me }: { newPost: SavedPost | null; m
   const [authors, setAuthors] = useState<Record<string, Author>>({});
   const [liked, setLiked] = useState<Record<string, boolean>>({});
   const [following, setFollowing] = useState<Record<string, boolean>>({});
+  const [saved, setSaved] = useState<Record<string, boolean>>({});
+  const [hidden, setHidden] = useState<string[]>([]);
+  const [tab, setTab] = useState<Tab>("all");
+  const [toast, setToast] = useState<string | null>(null);
   const [viewerId, setViewerId] = useState<string | null>(me?.id ?? null);
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -52,16 +84,53 @@ export default function HomeFeed({ newPost, me }: { newPost: SavedPost | null; m
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async (offset: number) => {
-    const res = await fetch(`/api/feed?offset=${offset}&limit=${PAGE}`, { credentials: "include", cache: "no-store" });
+    const res = await fetch(`/api/feed?offset=${offset}&limit=${PAGE}${tab === "following" ? "&tab=following" : ""}`, { credentials: "include", cache: "no-store" });
     if (!res.ok) throw new Error("Could not load the feed.");
     return (await res.json()) as {
       posts: FeedPost[];
       authors: Record<string, Author>;
       liked: Record<string, boolean>;
       following?: Record<string, boolean>;
+      saved?: Record<string, boolean>;
       viewerId?: string | null;
     };
+  }, [tab]);
+
+  // Posts hidden with "Hide this post" stay hidden on this device.
+  useEffect(() => {
+    const t = setTimeout(() => setHidden(readHidden()), 0);
+    return () => clearTimeout(t);
   }, []);
+
+  function flash(msg: string) {
+    setToast(msg);
+    setTimeout(() => setToast((t) => (t === msg ? null : t)), 3500);
+  }
+
+  async function toggleSave(post: FeedPost) {
+    const next = !saved[post.id];
+    setSaved((m) => ({ ...m, [post.id]: next }));
+    try {
+      const res = await fetch(`/api/posts/${post.id}/save`, { method: "POST", headers: { "Content-Type": "application/json" }, credentials: "include", body: JSON.stringify({ saved: next }) });
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(d.error || "Couldn't save. Please try again.");
+      flash(next ? "Saved. Find it any time in Saved Items." : "Removed from Saved Items.");
+    } catch (e) {
+      setSaved((m) => ({ ...m, [post.id]: !next }));
+      flash(e instanceof Error ? e.message : "Couldn't save. Please try again.");
+    }
+  }
+
+  function hide(post: FeedPost) {
+    const next = [...new Set([...hidden, post.id])].slice(-500);
+    setHidden(next);
+    try {
+      window.localStorage.setItem(HIDDEN_KEY, JSON.stringify(next));
+    } catch {
+      /* storage unavailable: hidden until refresh */
+    }
+    flash("Post hidden. You won't see it on this device.");
+  }
 
   // Follow / unfollow a post's author (updates every post by that author).
   async function toggleFollow(authorId: string) {
@@ -84,6 +153,7 @@ export default function HomeFeed({ newPost, me }: { newPost: SavedPost | null; m
 
   useEffect(() => {
     let alive = true;
+    const t = setTimeout(() => alive && setLoading(true), 0);
     load(0)
       .then((d) => {
         if (!alive) return;
@@ -91,6 +161,7 @@ export default function HomeFeed({ newPost, me }: { newPost: SavedPost | null; m
         setAuthors(d.authors);
         setLiked(d.liked);
         setFollowing(d.following ?? {});
+        setSaved(d.saved ?? {});
         if (d.viewerId) setViewerId(d.viewerId);
         setHasMore(d.posts.length === PAGE);
       })
@@ -98,6 +169,7 @@ export default function HomeFeed({ newPost, me }: { newPost: SavedPost | null; m
       .finally(() => alive && setLoading(false));
     return () => {
       alive = false;
+      clearTimeout(t);
     };
   }, [load]);
 
@@ -116,6 +188,7 @@ export default function HomeFeed({ newPost, me }: { newPost: SavedPost | null; m
       setAuthors((a) => ({ ...a, ...d.authors }));
       setLiked((l) => ({ ...l, ...d.liked }));
       setFollowing((f) => ({ ...f, ...(d.following ?? {}) }));
+      setSaved((m) => ({ ...m, ...(d.saved ?? {}) }));
       setHasMore(d.posts.length === PAGE);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not load more.");
@@ -146,9 +219,31 @@ export default function HomeFeed({ newPost, me }: { newPost: SavedPost | null; m
     }
   }
 
+  const tabs = (
+    <div className="flex items-center gap-2" role="tablist" aria-label="Feed">
+      {([["all", "For you"], ["following", "Following"]] as const).map(([id, label]) => (
+        <button
+          key={id}
+          type="button"
+          role="tab"
+          aria-selected={tab === id}
+          onClick={() => tab !== id && setTab(id)}
+          className={`px-4 py-1.5 rounded-full text-sm font-bold border transition-colors ${tab === id ? "bg-emerald-600 border-emerald-600 text-white" : "bg-white dark:bg-zinc-900 border-gray-200 dark:border-zinc-700 text-gray-700 dark:text-gray-300 hover:border-emerald-400"}`}
+        >
+          {label}
+        </button>
+      ))}
+    </div>
+  );
+  const toastEl = toast && (
+    <p role="status" className="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 rounded-full bg-zinc-900 text-white text-sm font-semibold px-5 py-2.5 shadow-lg max-w-[90vw] text-center">{toast}</p>
+  );
+  const visible = posts.filter((p) => !hidden.includes(p.id));
+
   if (loading) {
     return (
       <div className="space-y-4" aria-label="Loading posts">
+        {me && tabs}
         {[0, 1].map((i) => (
           <div key={i} className="bg-white dark:bg-zinc-900 rounded-xl border border-gray-200 dark:border-zinc-800 p-5 shadow-sm animate-pulse">
             <div className="flex gap-3">
@@ -167,24 +262,30 @@ export default function HomeFeed({ newPost, me }: { newPost: SavedPost | null; m
 
   if (error && posts.length === 0) {
     return (
-      <div className="bg-white dark:bg-zinc-900 rounded-xl border border-gray-200 dark:border-zinc-800 p-6 text-center text-sm text-gray-600 dark:text-gray-400">
+      <div className="space-y-4">{me && tabs}<div className="bg-white dark:bg-zinc-900 rounded-xl border border-gray-200 dark:border-zinc-800 p-6 text-center text-sm text-gray-600 dark:text-gray-400">
         {error}
-      </div>
+      </div></div>
     );
   }
 
-  if (posts.length === 0) {
+  if (visible.length === 0) {
     return (
-      <div className="bg-white dark:bg-zinc-900 rounded-xl border border-gray-200 dark:border-zinc-800 p-8 text-center">
-        <p className="font-bold text-gray-900 dark:text-white">No posts yet</p>
-        <p className="text-sm text-gray-500 mt-1">Share your first update above, or follow some artists to fill your feed.</p>
+      <div className="space-y-4">
+        {me && tabs}
+        <div className="bg-white dark:bg-zinc-900 rounded-xl border border-gray-200 dark:border-zinc-800 p-8 text-center">
+          <p className="font-bold text-gray-900 dark:text-white">{tab === "following" ? "Nothing from people you follow yet" : "No posts yet"}</p>
+          <p className="text-sm text-gray-500 mt-1">{tab === "following" ? "Follow artists, producers and venues to see their updates here." : "Share your first update above, or follow some artists to fill your feed."}</p>
+          {tab === "following" && <Link href="/network" className="mt-4 inline-block px-5 py-2 rounded-full text-sm font-bold text-white bg-emerald-600 hover:bg-emerald-700">Find people to follow</Link>}
+        </div>
+        {toastEl}
       </div>
     );
   }
 
   return (
     <div className="space-y-4">
-      {posts.map((post) => (
+      {me && tabs}
+      {visible.map((post) => (
         <PostCard
           key={post.id}
           post={post}
@@ -200,6 +301,16 @@ export default function HomeFeed({ newPost, me }: { newPost: SavedPost | null; m
           following={!!following[post.author_id]}
           onFollow={() => toggleFollow(post.author_id)}
           onShared={(count) => setPosts((cur) => cur.map((p) => (p.id === post.id ? { ...p, share_count: count } : p)))}
+          saved={!!saved[post.id]}
+          onToggleSave={() => (me ? toggleSave(post) : flash("Log in to save posts."))}
+          onHide={() => hide(post)}
+          onEdited={(body, editedAt) => setPosts((cur) => cur.map((p) => (p.id === post.id ? { ...p, body, edited_at: editedAt } : p)))}
+          onDeleted={() => {
+            setPosts((cur) => cur.filter((p) => p.id !== post.id));
+            flash("Post deleted.");
+          }}
+          onFlash={flash}
+          signedIn={!!me}
         />
       ))}
 
@@ -213,6 +324,7 @@ export default function HomeFeed({ newPost, me }: { newPost: SavedPost | null; m
           {loadingMore ? "Loading…" : "Show more posts"}
         </button>
       )}
+      {toastEl}
     </div>
   );
 }
@@ -229,7 +341,21 @@ function PostCard({
   onShared,
   canBoost,
   onBoosted,
+  saved,
+  onToggleSave,
+  onHide,
+  onEdited,
+  onDeleted,
+  onFlash,
+  signedIn,
 }: {
+  saved: boolean;
+  onToggleSave: () => void;
+  onHide: () => void;
+  onEdited: (body: string | null, editedAt: string) => void;
+  onDeleted: () => void;
+  onFlash: (msg: string) => void;
+  signedIn: boolean;
   canBoost: boolean;
   onBoosted: () => void;
   post: FeedPost;
@@ -243,6 +369,59 @@ function PostCard({
   onShared: (count: number) => void;
 }) {
   const [boostNote, setBoostNote] = useState<string | null>(null);
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(post.body ?? "");
+  const [saving, setSaving] = useState(false);
+  const [editError, setEditError] = useState<string | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [reporting, setReporting] = useState(false);
+  const [reportReason, setReportReason] = useState(REPORT_REASONS[0]);
+  const [reportDetails, setReportDetails] = useState("");
+
+  async function saveEdit() {
+    setSaving(true);
+    setEditError(null);
+    try {
+      const res = await fetch(`/api/posts/${post.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, credentials: "include", body: JSON.stringify({ body: draft }) });
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(d.error || "Couldn't save your changes.");
+      onEdited(d.body ?? null, d.edited_at);
+      setEditing(false);
+      onFlash("Post updated.");
+    } catch (e) {
+      setEditError(e instanceof Error ? e.message : "Couldn't save your changes.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function remove() {
+    setDeleting(true);
+    try {
+      const res = await fetch(`/api/posts/${post.id}`, { method: "DELETE", credentials: "include" });
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(d.error || "Couldn't delete the post.");
+      setConfirmDelete(false);
+      onDeleted();
+    } catch (e) {
+      onFlash(e instanceof Error ? e.message : "Couldn't delete the post.");
+      setDeleting(false);
+    }
+  }
+
+  async function sendReport() {
+    try {
+      const res = await fetch(`/api/posts/${post.id}/report`, { method: "POST", headers: { "Content-Type": "application/json" }, credentials: "include", body: JSON.stringify({ reason: reportReason, details: reportDetails }) });
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(d.error || "Couldn't send the report.");
+      setReporting(false);
+      setReportDetails("");
+      onFlash("Thanks. GRID's safety team will review this post.");
+    } catch (e) {
+      onFlash(e instanceof Error ? e.message : "Couldn't send the report.");
+    }
+  }
   const [confirmBoost, setConfirmBoost] = useState(false);
   const [boosting, setBoosting] = useState(false);
   async function boost() {
@@ -369,12 +548,54 @@ function PostCard({
                 {following ? "Following" : "+ Follow"}
               </button>
             )}
+            {signedIn && (
+              <div className="ml-auto">
+                <PostMenu
+                  isMine={isMine}
+                  saved={saved}
+                  postUrl={typeof window !== "undefined" ? `${window.location.origin}/post/${post.id}` : `/post/${post.id}`}
+                  onEdit={() => {
+                    setDraft(post.body ?? "");
+                    setEditError(null);
+                    setEditing(true);
+                  }}
+                  onDelete={() => setConfirmDelete(true)}
+                  onToggleSave={onToggleSave}
+                  onHide={onHide}
+                  onReport={() => setReporting(true)}
+                />
+              </div>
+            )}
           </div>
           <p className="text-xs text-gray-500">
             {roleLabel(author?.role, author?.genre)} · <time dateTime={post.created_at}>{timeAgo(post.created_at)}</time>
+            {post.edited_at && <span title={`Edited ${new Date(post.edited_at).toLocaleString("en-GB")}`}> · Edited</span>}
           </p>
 
-          {post.body && <p className="text-[15px] text-gray-800 dark:text-gray-200 mt-3 whitespace-pre-wrap break-words">{post.body}</p>}
+          {editing ? (
+            <div className="mt-3">
+              <label htmlFor={`edit-${post.id}`} className="sr-only">Edit your post</label>
+              <textarea
+                id={`edit-${post.id}`}
+                rows={Math.min(10, Math.max(3, draft.split("\n").length + 1))}
+                maxLength={2000}
+                value={draft}
+                onChange={(e) => setDraft(e.target.value)}
+                autoFocus
+                className="w-full bg-gray-50 dark:bg-zinc-800 border border-gray-300 dark:border-zinc-700 rounded-xl px-3 py-2 text-[15px] focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500"
+              />
+              {editError && <p role="alert" className="text-xs text-red-600 mt-1">{editError}</p>}
+              <div className="mt-2 flex items-center justify-between gap-2">
+                <span className="text-xs text-gray-500">{draft.length}/2000 · Photos, audio and events stay as they are.</span>
+                <div className="flex gap-2">
+                  <button type="button" onClick={() => setEditing(false)} className={`${ACTION} ${ACTION_IDLE}`}>Cancel</button>
+                  <button type="button" onClick={saveEdit} disabled={saving || draft === (post.body ?? "")} className={ACTION_PRIMARY}>{saving ? "Saving…" : "Save changes"}</button>
+                </div>
+              </div>
+            </div>
+          ) : (
+            post.body && <p className="text-[15px] text-gray-800 dark:text-gray-200 mt-3 whitespace-pre-wrap break-words"><Linkified text={post.body} /></p>
+          )}
 
           {post.image_url && (
             // eslint-disable-next-line @next/next/no-img-element
@@ -543,6 +764,36 @@ function PostCard({
           )}
         </div>
       </div>
+
+      {confirmDelete && (
+        <Dialog title="Delete this post?" onClose={() => !deleting && setConfirmDelete(false)}>
+          <p className="text-sm text-gray-600 dark:text-gray-400 mt-2">It will be removed from GRID for everyone, with its likes and replies. This can&apos;t be undone.</p>
+          <div className="mt-5 flex justify-end gap-2">
+            <button type="button" onClick={() => setConfirmDelete(false)} disabled={deleting} className={`${ACTION} ${ACTION_IDLE}`}>Cancel</button>
+            <button type="button" onClick={remove} disabled={deleting} className="inline-flex items-center gap-1.5 h-9 px-4 rounded-full text-sm font-bold text-white bg-red-600 hover:bg-red-700 disabled:opacity-50">{deleting ? "Deleting…" : "Delete post"}</button>
+          </div>
+        </Dialog>
+      )}
+
+      {reporting && (
+        <Dialog title="Report this post" onClose={() => setReporting(false)}>
+          <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">Reports are private. {name} won&apos;t know who sent it.</p>
+          <fieldset className="mt-4 space-y-2">
+            <legend className="sr-only">Reason</legend>
+            {REPORT_REASONS.map((r) => (
+              <label key={r} className={`flex items-center gap-3 rounded-xl border px-3 py-2 text-sm cursor-pointer ${reportReason === r ? "border-emerald-500 bg-emerald-50 dark:bg-emerald-900/20" : "border-gray-200 dark:border-zinc-700"}`}>
+                <input type="radio" name={`reason-${post.id}`} value={r} checked={reportReason === r} onChange={() => setReportReason(r)} className="accent-emerald-600" /> {r}
+              </label>
+            ))}
+          </fieldset>
+          <label htmlFor={`rd-${post.id}`} className="block text-sm font-semibold text-gray-800 dark:text-gray-200 mt-4">Anything else? <span className="font-normal text-gray-500">(optional)</span></label>
+          <textarea id={`rd-${post.id}`} rows={2} maxLength={500} value={reportDetails} onChange={(e) => setReportDetails(e.target.value)} className="mt-1 w-full bg-gray-50 dark:bg-zinc-800 border border-gray-300 dark:border-zinc-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-emerald-500" />
+          <div className="mt-4 flex justify-end gap-2">
+            <button type="button" onClick={() => setReporting(false)} className={`${ACTION} ${ACTION_IDLE}`}>Cancel</button>
+            <button type="button" onClick={sendReport} className={ACTION_PRIMARY}>Send report</button>
+          </div>
+        </Dialog>
+      )}
     </article>
   );
 }
