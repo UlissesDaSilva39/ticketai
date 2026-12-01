@@ -3,7 +3,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { rateLimit } from "@/lib/rate-limit";
 import { getTier } from "@/lib/pro";
 import { promotedIds } from "@/lib/promote/server";
-import { GROUP_LIMITS, isGroupCategory, slugifyGroup, type Group } from "@/lib/groups/catalog";
+import { GROUP_LIMITS, RESERVED_SLUGS, isGroupCategory, slugifyGroup, type Group } from "@/lib/groups/catalog";
 import { GROUP_FIELDS, cleanText, currentUser, fail, notReady } from "@/lib/groups/server";
 
 export const dynamic = "force-dynamic";
@@ -73,7 +73,7 @@ export async function POST(req: NextRequest) {
   }
 
   const base = slugifyGroup(name) || "group";
-  let slug = base.length >= 3 ? base : `${base}-group`;
+  let slug = base.length >= 3 && !RESERVED_SLUGS.has(base) ? base : `${base}-group`;
   for (let i = 2; i < 50; i++) {
     const { data } = await admin.from("grid_groups").select("id").eq("slug", slug).maybeSingle();
     if (!data) break;

@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Briefcase, Handshake, MessageSquareHeart, Plus, Search, ShieldCheck, Users } from "lucide-react";
 import GroupCard, { type GroupCardData } from "@/components/groups/GroupCard";
-import CreateGroupModal from "@/components/groups/CreateGroupModal";
 import { GROUP_CATEGORIES, isGroupCategory, type GroupCategory } from "@/lib/groups/catalog";
 
 type Data = { key: string; groups: GroupCardData[]; signedIn: boolean; setupPending?: boolean };
@@ -16,7 +15,6 @@ export default function GroupsHub() {
   const [category, setCategory] = useState<GroupCategory | "">(isGroupCategory(init) ? init : "");
   const [q, setQ] = useState(sp.get("q") ?? "");
   const [data, setData] = useState<Data | null>(null);
-  const [creating, setCreating] = useState(sp.get("create") === "1");
   const [joining, setJoining] = useState("");
   const [msg, setMsg] = useState("");
   const [tick, setTick] = useState(0);
@@ -34,11 +32,12 @@ export default function GroupsHub() {
   const list = data?.key === key ? data.groups : null;
   const mine = (list ?? []).filter((g) => g.my && g.my !== "pending");
   const login = () => router.push(`/login?redirect=${encodeURIComponent("/groups")}`);
-  const startCreate = () => {
-    if (data?.setupPending) return setMsg("Groups are being set up. Creating groups will open very soon.");
-    if (data && !data.signedIn) return login();
-    setCreating(true);
-  };
+  // Create a group lives on its own page. Guests are sent to log in first, then come back to it.
+  const startCreate = () => router.push(data && !data.signedIn ? `/login?redirect=${encodeURIComponent("/groups/new")}` : "/groups/new");
+  // Old links like /groups?create=1 open the create page.
+  useEffect(() => {
+    if (sp.get("create") === "1") router.replace("/groups/new");
+  }, [sp, router]);
 
   async function join(g: GroupCardData) {
     if (!data?.signedIn) return login();
@@ -141,7 +140,6 @@ export default function GroupsHub() {
           <button type="button" onClick={startCreate} className="px-5 py-2.5 rounded-full font-bold bg-white text-zinc-900 hover:bg-emerald-50 text-center">Start a group</button>
         </aside>
       </div>
-      {creating && <CreateGroupModal onClose={() => setCreating(false)} />}
     </div>
   );
 }
