@@ -1,5 +1,9 @@
 import Link from "next/link";
 import CookieSettingsButton from "@/components/consent/CookieSettingsButton";
+import GuestOnly from "@/components/GuestOnly";
+
+// Links only shown to visitors who aren't logged in.
+const GUEST_ONLY = new Set(["/signup", "/login"]);
 
 const COLUMNS: { title: string; links: [string, string][] }[] = [
   {
@@ -48,17 +52,25 @@ export default function Footer() {
           <div className="col-span-2 md:col-span-1">
             <Link href="/" className="text-white font-bold text-xl">GRID</Link>
             <p className="text-sm mt-3 leading-6">The music industry network. Find collaborators, book sessions, get paid.</p>
-            <Link href="/signup" className="inline-block mt-4 px-4 py-2 rounded-full text-sm font-bold text-white bg-emerald-600 hover:bg-emerald-700 transition-colors">
-              Join free
-            </Link>
+            <GuestOnly>
+              <Link href="/signup" className="inline-block mt-4 px-4 py-2 rounded-full text-sm font-bold text-white bg-emerald-600 hover:bg-emerald-700 transition-colors">
+                Join free
+              </Link>
+            </GuestOnly>
           </div>
           {COLUMNS.map((c) => (
             <nav key={c.title} aria-label={c.title}>
               <p className="text-white font-bold text-sm mb-3">{c.title}</p>
               <ul className="space-y-2 text-sm">
-                {c.links.map(([href, label]) => (
-                  <li key={href}><Link href={href} className={link}>{label}</Link></li>
-                ))}
+                {c.links.map(([href, label]) =>
+                  GUEST_ONLY.has(href) ? (
+                    <GuestOnly key={href}>
+                      <li><Link href={href} className={link}>{label}</Link></li>
+                    </GuestOnly>
+                  ) : (
+                    <li key={href}><Link href={href} className={link}>{label}</Link></li>
+                  )
+                )}
               </ul>
             </nav>
           ))}
