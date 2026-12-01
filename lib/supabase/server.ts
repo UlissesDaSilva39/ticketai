@@ -7,6 +7,9 @@ export async function createServerSupabase() {
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
     {
+      // Session cookies: sent only over HTTPS in production, never to other sites' requests.
+      // They can't be HttpOnly: GRID's browser code reads the session to talk to Supabase directly.
+      cookieOptions: { secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/" },
       cookies: {
         getAll: () => cookieStore.getAll(),
         setAll: (list) => {

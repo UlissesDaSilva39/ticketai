@@ -1,6 +1,30 @@
 /** @type {import('next').NextConfig} */
+
+// Security headers for API responses. Pages get their headers (including the
+// full Content-Security-Policy that allows only GRID itself, Supabase and Stripe)
+// from proxy.ts, which runs on every page request; API routes skip proxy.ts, so
+// they get a locked-down set here. Keep the two in sync.
+const apiSecurityHeaders = [
+  // API responses are JSON, never pages: nothing may run or be framed.
+  { key: "Content-Security-Policy", value: "default-src 'none'; frame-ancestors 'none'; base-uri 'none'" },
+  { key: "X-Frame-Options", value: "DENY" },
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains; preload" },
+  { key: "Cross-Origin-Resource-Policy", value: "same-site" },
+];
+
 const nextConfig = {
-  outputFileTracingRoot: process.cwd(), reactStrictMode: true };
+  outputFileTracingRoot: process.cwd(),
+  reactStrictMode: true,
+  // Never publish source maps: they would let anyone read the original source code.
+  productionBrowserSourceMaps: false,
+  // Don't advertise the framework in an "X-Powered-By: Next.js" header.
+  poweredByHeader: false,
+  async headers() {
+    return [{ source: "/api/:path*", headers: apiSecurityHeaders }];
+  },
+};
 
 export const gridRedirects = async () => [
   { source: "/home",       destination: "/",          permanent: false },
@@ -12,4 +36,3 @@ export const gridRedirects = async () => [
 ];
 
 export default nextConfig;
-

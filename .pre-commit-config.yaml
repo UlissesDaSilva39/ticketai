@@ -1,0 +1,9 @@
+# Optional: run the secret scan on your computer before every commit, so a key
+# never even reaches GitHub.
+#   pip install pre-commit && pre-commit install
+repos:
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.24.3
+    hooks:
+      - id: gitleaks
+        args: ["--config", ".gitleaks.toml"]

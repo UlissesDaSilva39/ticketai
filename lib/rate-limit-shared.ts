@@ -7,7 +7,7 @@
 //
 // Setup: create a free Redis database at upstash.com, then add both values in
 // Vercel -> Project -> Settings -> Environment Variables.
-import { rateLimit, type RateLimitResult } from "@/lib/rate-limit";
+import { rateLimit, resetRateLimit, type RateLimitResult } from "@/lib/rate-limit";
 
 const URL_ = process.env.UPSTASH_REDIS_REST_URL;
 const TOKEN = process.env.UPSTASH_REDIS_REST_TOKEN;
@@ -37,4 +37,11 @@ export async function rateLimitShared(key: string, limit: number, windowMs: numb
     console.error("[rate-limit-shared] falling back to memory:", (e as Error).message);
     return rateLimit(key, limit, windowMs);
   }
+}
+
+/** Clears a key everywhere, e.g. after a successful login. */
+export async function resetRateLimitShared(key: string) {
+  resetRateLimit(key);
+  if (!URL_ || !TOKEN) return;
+  await fetch(`${URL_.replace(/\/$/, "")}/del/${encodeURIComponent(`rl:${key}`)}`, { method: "POST", headers: { Authorization: `Bearer ${TOKEN}` }, cache: "no-store", signal: AbortSignal.timeout(1500) }).catch(() => {});
 }

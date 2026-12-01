@@ -1,0 +1,47 @@
+# Software Composition Analysis: checks third-party packages for known security
+# holes and supply-chain tricks. Fails on HIGH or CRITICAL vulnerabilities.
+#
+# Fix a failure with `npm audit fix` locally (or update the package named in the
+# log), commit package-lock.json, and push.
+name: Dependency audit
+
+on:
+  pull_request:
+    paths: ["package.json", "package-lock.json", ".github/workflows/dependency-audit.yml"]
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 6 * * 1" # every Monday: new vulnerabilities are published all the time
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    name: npm audit + typosquat check
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Check for typosquatting and untrusted package sources
+        run: node scripts/security/check-typosquat.mjs --online
+
+      - name: Verify package signatures (npm registry provenance)
+        continue-on-error: true # informational: a registry hiccup shouldn't block a deploy
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm audit signatures
+
+      - name: npm audit (fail on high or critical)
+        run: npm audit --audit-level=high
+
+      - name: Full report (for information)
+        if: always()
+        run: npm audit || true

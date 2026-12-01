@@ -1,0 +1,130 @@
+# Gitleaks config: stops passwords, API keys and tokens from entering the repo.
+# Uses all of Gitleaks' built-in rules (AWS, GitHub, Stripe, Slack, private keys, ...)
+# plus GRID-specific rules below.
+#
+# Run locally:   gitleaks git --config .gitleaks.toml          (whole history)
+#                gitleaks dir --config .gitleaks.toml .        (current files)
+# Pre-commit:    see .pre-commit-config.yaml
+#
+# If a real secret is ever found: ROTATE IT FIRST (make a new key in Supabase /
+# Stripe / etc. and delete the old one), then remove it from the code.
+
+title = "GRID secret scanning"
+
+[extend]
+useDefault = true
+
+# ---------------------------------------------------------------- Supabase
+[[rules]]
+id = "supabase-service-role-jwt"
+description = "Supabase service_role key (bypasses all database security)"
+# A JWT whose payload contains "role":"service_role" (base64 of `"role":"service_role"` variants).
+regex = '''eyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]*(?:InJvbGUiOiJzZXJ2aWNlX3JvbGUi|cm9sZSI6InNlcnZpY2Vfcm9sZS|JvbGUiOiAic2VydmljZV9yb2xl)[A-Za-z0-9_-]*\.[A-Za-z0-9_-]{10,}'''
+keywords = ["eyj"]
+tags = ["supabase", "key"]
+
+[[rules]]
+id = "supabase-secret-key"
+description = "Supabase secret API key (new format)"
+regex = '''\bsb_secret_[A-Za-z0-9_-]{20,}'''
+keywords = ["sb_secret_"]
+tags = ["supabase", "key"]
+
+[[rules]]
+id = "supabase-personal-access-token"
+description = "Supabase personal access token (full account access)"
+regex = '''\bsbp_[a-f0-9]{40}\b'''
+keywords = ["sbp_"]
+tags = ["supabase", "token"]
+
+[[rules]]
+id = "supabase-jwt-secret"
+description = "Supabase / generic JWT signing secret assigned in code or env"
+regex = '''(?i)(?:SUPABASE_JWT_SECRET|JWT_SECRET)\s*[=:]\s*["']?([A-Za-z0-9+/=_-]{32,})'''
+secretGroup = 1
+keywords = ["jwt_secret"]
+tags = ["jwt", "secret"]
+
+[[rules]]
+id = "postgres-connection-string-with-password"
+description = "Database URL containing a password"
+regex = '''postgres(?:ql)?://[^:\s/]+:([^@\s]{6,})@[^\s"']+'''
+secretGroup = 1
+keywords = ["postgres://", "postgresql://"]
+tags = ["database", "password"]
+
+# ---------------------------------------------------------------- Stripe
+[[rules]]
+id = "stripe-secret-or-restricted-key"
+description = "Stripe secret / restricted key (live or test)"
+regex = '''\b(?:sk|rk)_(?:live|test)_[A-Za-z0-9]{20,}'''
+keywords = ["sk_live_", "sk_test_", "rk_live_", "rk_test_"]
+tags = ["stripe", "key"]
+
+[[rules]]
+id = "stripe-webhook-secret"
+description = "Stripe webhook signing secret"
+regex = '''\bwhsec_[A-Za-z0-9]{24,}'''
+keywords = ["whsec_"]
+tags = ["stripe", "webhook"]
+
+# ---------------------------------------------------------------- other services GRID uses
+[[rules]]
+id = "resend-api-key"
+description = "Resend email API key"
+regex = '''\bre_[A-Za-z0-9]{8,}_[A-Za-z0-9]{16,}'''
+keywords = ["re_"]
+tags = ["resend", "key"]
+
+[[rules]]
+id = "openai-api-key"
+description = "OpenAI API key"
+regex = '''\bsk-(?:proj-|svcacct-)?[A-Za-z0-9_-]{32,}'''
+keywords = ["sk-"]
+tags = ["openai", "key"]
+
+[[rules]]
+id = "upstash-redis-token"
+description = "Upstash Redis REST token"
+regex = '''(?i)UPSTASH_REDIS_REST_TOKEN\s*[=:]\s*["']?([A-Za-z0-9_=-]{30,})'''
+secretGroup = 1
+keywords = ["upstash_redis_rest_token"]
+tags = ["upstash", "token"]
+
+[[rules]]
+id = "vercel-token"
+description = "Vercel access token"
+regex = '''(?i)VERCEL_TOKEN\s*[=:]\s*["']?([A-Za-z0-9]{24,})'''
+secretGroup = 1
+keywords = ["vercel_token"]
+tags = ["vercel", "token"]
+
+[[rules]]
+id = "dotenv-secret-assignment"
+description = "Secret-looking value in a .env-style assignment"
+regex = '''(?im)^\s*(?:export\s+)?[A-Z0-9_]*(?:SECRET|PASSWORD|PRIVATE_KEY|SERVICE_ROLE_KEY|API_KEY|_TOKEN)\s*=\s*["']?([^\s"'#]{16,})'''
+secretGroup = 1
+keywords = ["secret", "password", "private_key", "service_role_key", "api_key", "_token"]
+tags = ["env"]
+  [[rules.allowlists]]
+  description = "Obvious placeholders"
+  regexTarget = "match"
+  regexes = ['''(?i)(placeholder|example|changeme|your[-_]|xxx+|<[^>]+>|\$\{|env\(|process\.env|generate-)''']
+
+# ---------------------------------------------------------------- what is NOT a secret
+[[allowlists]]
+description = "Example files, placeholders, lock files, test fixtures and build output"
+paths = [
+  '''(^|/)\.env\.example$''',
+  '''(^|/)package-lock\.json$''',
+  '''(^|/)node_modules/''',
+  '''\.next/''',
+  '''(^|/)tests/security/fixtures/''',
+]
+regexTarget = "match"
+regexes = [
+  '''(?i)placeholder''',
+  # Publishable/anon keys are designed to be public.
+  '''pk_(?:live|test)_[A-Za-z0-9]+''',
+  '''sb_publishable_[A-Za-z0-9_-]+''',
+]
