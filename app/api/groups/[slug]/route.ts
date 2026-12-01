@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { rateLimit } from "@/lib/rate-limit";
+import { rateLimitShared } from "@/lib/rate-limit-shared";
 import { canModerate, canRead, isGroupCategory } from "@/lib/groups/catalog";
-import { cleanText, currentUser, fail, loadGroup, notReady, peopleById, viewerFor } from "@/lib/groups/server";
+import { cleanText, currentUser, fail, loadGroup, notReady, peopleById, recount, viewerFor } from "@/lib/groups/server";
 import { listPosts } from "@/lib/groups/posts";
 
 export const dynamic = "force-dynamic";
@@ -23,7 +23,8 @@ export async function GET(_req: NextRequest, { params }: Ctx) {
   const mod = canModerate(viewer);
   const [posts, { data: faces }, pending] = await Promise.all([
     readable ? listPosts(group.id, { viewerId: user?.id ?? null, mod, limit: viewer.signedIn ? 20 : 3 }) : Promise.resolve({ posts: [], more: false }),
-    admin.from("grid_group_members").select("user_id").eq("group_id", group.id).eq("status", "active").order("created_at", { ascending: true }).limit(8),
+    // Private groups keep their member list to members: outsiders don't see faces.
+    readable ? admin.from("grid_group_members").select("user_id").eq("group_id", group.id).eq("status", "active").order("created_at", { ascending: true }).limit(8) : Promise.resolve({ data: [] as { user_id: string }[] }),
     mod ? admin.from("grid_group_members").select("user_id", { count: "exact", head: true }).eq("group_id", group.id).eq("status", "pending") : Promise.resolve({ count: 0 }),
   ]);
   const people = await peopleById((faces ?? []).map((f) => f.user_id as string));
@@ -47,7 +48,7 @@ export async function PATCH(req: NextRequest, { params }: Ctx) {
   const group = await loadGroup(slug);
   if (!group) return fail("Group not found.", 404);
   if (!canModerate(await viewerFor(group, user.id))) return fail("Only the group's admins can edit it.", 403);
-  if (!rateLimit(`group-edit:${user.id}`, 20, 60 * 60 * 1000).ok) return fail("Too many changes. Try again later.", 429);
+  if (!(await rateLimitShared(`group-edit:${user.id}`, 20, 60 * 60 * 1000)).ok) return fail("Too many changes. Try again later.", 429);
 
   const b = await req.json().catch(() => ({}));
   const patch: Record<string, unknown> = {};
@@ -64,8 +65,14 @@ export async function PATCH(req: NextRequest, { params }: Ctx) {
     patch.category = b.category;
   }
   if (!Object.keys(patch).length) return fail("Nothing to change.");
-  const { error } = await createAdminClient().from("grid_groups").update(patch).eq("id", group.id);
+  const admin = createAdminClient();
+  const { error } = await admin.from("grid_groups").update(patch).eq("id", group.id);
   if (error) return notReady("edit", error);
+  // A group that goes public lets everyone who was waiting straight in.
+  if (patch.visibility === "public" && group.visibility === "private") {
+    await admin.from("grid_group_members").update({ status: "active" }).eq("group_id", group.id).eq("status", "pending");
+    await recount(group.id);
+  }
   return NextResponse.json({ ok: true });
 }
 

@@ -1,12 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowLeft, BadgeCheck, Check, Flag, Link2, Lock, MessageCircle, Pin, Share2, Trash2, UserPlus, Users } from "lucide-react";
+import { ArrowLeft, BadgeCheck, Check, Flag, Link2, Lock, LogOut, MessageCircle, Pin, Share2, Trash2, UserPlus, Users } from "lucide-react";
 import { GroupAvatar, ago, shadeFor } from "@/components/groups/GroupCard";
 import PromoteButton from "@/components/promote/PromoteButton";
-import { GROUP_CATEGORIES, POST_KINDS, compact, isPostKind, type Group, type PostKind, type Viewer } from "@/lib/groups/catalog";
+import { GROUP_CATEGORIES, POST_KINDS, compact, isPostKind, type Group, type GroupCategory, type PostKind, type Viewer } from "@/lib/groups/catalog";
 
 type Person = { id: string; name: string; username: string | null; avatar: string | null; city: string | null };
 type Post = { id: string; kind: string; body: string; link_url: string | null; pinned: boolean; reply_count: number; created_at: string; author: Person | null; canDelete: boolean };
@@ -59,6 +59,7 @@ export default function GroupView({ slug }: { slug: string }) {
   const [busy, setBusy] = useState(false);
   const [toast, setToast] = useState(sp.get("welcome") === "1" ? "Welcome! Say hello and tell members what you're working on." : "");
   const [copied, setCopied] = useState(false);
+  const v0Pending = useRef(false);
 
   const load = useCallback(async () => {
     const r = await fetch(`/api/groups/${slug}`, { cache: "no-store" });
@@ -75,12 +76,14 @@ export default function GroupView({ slug }: { slug: string }) {
 
   async function membership(action: string, userId?: string) {
     if (!data?.viewer.signedIn) return login();
+    if (action === "leave" && data.viewer.status === "active" && !confirm(`Leave ${data.group.name}?`)) return;
+    v0Pending.current = data.viewer.status === "pending";
     setBusy(true);
     const { ok, d } = await post(`/api/groups/${slug}/membership`, { action, userId });
     setBusy(false);
     if (!ok) return setToast(d.error ?? "Something went wrong.");
     if (action === "join") setToast(d.status === "pending" ? "Request sent. You'll get a notification when an admin approves it." : "You joined! Introduce yourself below.");
-    if (action === "leave") setToast("You left the group.");
+    if (action === "leave") setToast(v0Pending.current ? "Request cancelled." : "You left the group.");
     await load();
   }
 
@@ -112,6 +115,8 @@ export default function GroupView({ slug }: { slug: string }) {
   if (!data) return <div className="min-h-screen bg-gray-50 dark:bg-zinc-950" aria-busy="true" />;
 
   const { group: g, viewer: v } = data;
+  // A Manage link opened by someone who can't manage shows the discussion instead of an empty page.
+  const shown: Tab = tab === "manage" && !v.mod ? "discussion" : tab;
   const tabs: { id: Tab; label: string; badge?: number }[] = [
     { id: "discussion", label: "Discussion" },
     { id: "members", label: "Members" },
@@ -146,7 +151,14 @@ export default function GroupView({ slug }: { slug: string }) {
             </div>
             <div className="flex flex-wrap gap-2">
               {v.status === "active" ? (
-                <span className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full text-sm font-bold bg-emerald-50 dark:bg-emerald-900/30 text-emerald-800 dark:text-emerald-300"><Check className="w-4 h-4" aria-hidden="true" /> {v.role === "owner" ? "Owner" : v.role === "admin" ? "Admin" : "Joined"}</span>
+                <>
+                  <span className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full text-sm font-bold bg-emerald-50 dark:bg-emerald-900/30 text-emerald-800 dark:text-emerald-300"><Check className="w-4 h-4" aria-hidden="true" /> {v.role === "owner" ? "Owner" : v.role === "admin" ? "Admin" : "Joined"}</span>
+                  {v.role !== "owner" && (
+                    <button type="button" disabled={busy} onClick={() => membership("leave")} className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full text-sm font-bold border border-gray-300 dark:border-zinc-700 text-gray-700 dark:text-gray-300 hover:border-red-500 hover:text-red-600 disabled:opacity-60">
+                      <LogOut className="w-4 h-4" aria-hidden="true" /> Leave group
+                    </button>
+                  )}
+                </>
               ) : v.status === "pending" ? (
                 <button type="button" disabled={busy} onClick={() => membership("leave")} className="px-4 py-2.5 rounded-full text-sm font-bold border border-gray-300 dark:border-zinc-700 text-gray-700 dark:text-gray-300">Requested · Cancel</button>
               ) : (
@@ -162,7 +174,7 @@ export default function GroupView({ slug }: { slug: string }) {
           </div>
           <nav className="mt-5 -mb-1 flex gap-1 overflow-x-auto border-t border-gray-100 dark:border-zinc-800 pt-3" aria-label="Group sections">
             {tabs.map((t) => (
-              <button key={t.id} type="button" onClick={() => setTab(t.id)} aria-current={tab === t.id ? "page" : undefined} className={`flex-none px-4 py-2 rounded-full text-sm font-semibold ${tab === t.id ? "bg-emerald-600 text-white" : "text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-zinc-800"}`}>
+              <button key={t.id} type="button" onClick={() => setTab(t.id)} aria-current={shown === t.id ? "page" : undefined} className={`flex-none px-4 py-2 rounded-full text-sm font-semibold ${shown === t.id ? "bg-emerald-600 text-white" : "text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-zinc-800"}`}>
                 {t.label}
                 {!!t.badge && <span className="ml-1.5 inline-grid place-items-center min-w-5 h-5 px-1 rounded-full text-[11px] bg-red-600 text-white">{t.badge}</span>}
               </button>
@@ -202,10 +214,10 @@ export default function GroupView({ slug }: { slug: string }) {
 
         <div className="py-6 grid gap-6 lg:grid-cols-[1fr_300px]">
           <div className="min-w-0 space-y-4">
-            {tab === "discussion" && <Discussion data={data} slug={slug} reload={load} onJoin={() => membership("join")} />}
-            {tab === "members" && <Members slug={slug} viewer={v} signedIn={v.signedIn} onAct={membership} busy={busy} />}
-            {tab === "about" && <About g={g} />}
-            {tab === "manage" && v.mod && <Manage data={data} slug={slug} reload={load} onAct={membership} />}
+            {shown === "discussion" && <Discussion data={data} slug={slug} reload={load} onJoin={() => membership("join")} />}
+            {shown === "members" && <Members slug={slug} viewer={v} signedIn={v.signedIn} onAct={membership} busy={busy} />}
+            {shown === "about" && <About g={g} />}
+            {shown === "manage" && v.mod && <Manage data={data} slug={slug} reload={load} onAct={membership} />}
           </div>
           <aside className="space-y-4">
             <div className={`${card} p-5`}>
@@ -365,12 +377,14 @@ function PostItem({ p, slug, viewer, onChanged }: { p: Post; slug: string; viewe
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState("");
+  const [count, setCount] = useState(p.reply_count);
   const url = `/api/groups/${slug}/posts/${p.id}`;
 
   async function loadReplies() {
     const r = await fetch(url, { cache: "no-store" });
     const d = await r.json().catch(() => ({}));
     setReplies(d.replies ?? []);
+    if (Array.isArray(d.replies)) setCount(d.replies.length);
   }
   async function toggle() {
     if (!viewer.signedIn) return setNote("Log in to read replies.");
@@ -408,7 +422,7 @@ function PostItem({ p, slug, viewer, onChanged }: { p: Post; slug: string; viewe
             </a>
           )}
           <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-semibold text-gray-500">
-            <button type="button" onClick={toggle} aria-expanded={open} className="inline-flex items-center gap-1 hover:text-emerald-700"><MessageCircle className="w-4 h-4" aria-hidden="true" /> {p.reply_count ? `${p.reply_count} ${p.reply_count === 1 ? "reply" : "replies"}` : "Reply"}</button>
+            <button type="button" onClick={toggle} aria-expanded={open} className="inline-flex items-center gap-1 hover:text-emerald-700"><MessageCircle className="w-4 h-4" aria-hidden="true" /> {count ? `${count} ${count === 1 ? "reply" : "replies"}` : "Reply"}</button>
             {viewer.mod && <button type="button" disabled={busy} onClick={() => act(p.pinned ? "unpin" : "pin")} className="inline-flex items-center gap-1 hover:text-emerald-700"><Pin className="w-4 h-4" aria-hidden="true" /> {p.pinned ? "Unpin" : "Pin"}</button>}
             {p.canDelete && <button type="button" disabled={busy} onClick={() => confirm("Delete this post and its replies?") && act("delete")} className="inline-flex items-center gap-1 hover:text-red-600"><Trash2 className="w-4 h-4" aria-hidden="true" /> Delete</button>}
             {viewer.signedIn && !p.canDelete && <button type="button" disabled={busy} onClick={() => { const reason = prompt("Why are you reporting this post?"); if (reason !== null) act("report", { reason }); }} className="inline-flex items-center gap-1 hover:text-red-600"><Flag className="w-4 h-4" aria-hidden="true" /> Report</button>}
@@ -422,7 +436,7 @@ function PostItem({ p, slug, viewer, onChanged }: { p: Post; slug: string; viewe
                   <div className="min-w-0 flex-1 rounded-xl bg-gray-50 dark:bg-zinc-800 px-3 py-2">
                     <p className="text-xs"><Name p={r.author} /> <span className="text-gray-400">· {ago(r.created_at)}</span></p>
                     <p className="text-sm text-gray-800 dark:text-gray-200 whitespace-pre-line break-words">{r.body}</p>
-                    {r.canDelete && <button type="button" onClick={() => act("delete_reply", { replyId: r.id })} className="text-[11px] font-semibold text-gray-500 hover:text-red-600">Delete</button>}
+                    {r.canDelete && <button type="button" onClick={() => confirm("Delete this reply?") && act("delete_reply", { replyId: r.id })} className="text-[11px] font-semibold text-gray-500 hover:text-red-600">Delete</button>}
                   </div>
                 </div>
               ))}
@@ -529,7 +543,7 @@ function Manage({ data, slug, reload, onAct }: { data: Data; slug: string; reloa
   const router = useRouter();
   const g = data.group;
   const { m, load } = useMembers(slug, true);
-  const [f, setF] = useState({ description: g.description, rules: g.rules, city: g.city ?? "", visibility: g.visibility });
+  const [f, setF] = useState({ description: g.description, rules: g.rules, city: g.city ?? "", visibility: g.visibility, category: g.category });
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -571,10 +585,31 @@ function Manage({ data, slug, reload, onAct }: { data: Data; slug: string; reloa
         )}
       </section>
 
+      {m && m.banned.length > 0 && (
+        <section className={`${card} p-5`} aria-labelledby="ban-h">
+          <h2 id="ban-h" className="font-bold text-gray-900 dark:text-white">Banned</h2>
+          <p className="text-sm text-gray-500 mt-1">Banned people can&apos;t see or join this group. Unban to let them ask again.</p>
+          <ul className="mt-3 space-y-3">
+            {m.banned.map((p) => (
+              <li key={p.id} className="flex items-center gap-3">
+                <Avatar p={p} />
+                <p className="flex-1 text-sm"><Name p={p} /></p>
+                <button type="button" onClick={() => confirm("Unban this person?") && decide("unban", p.id)} className="px-3 py-1.5 rounded-full text-xs font-bold border border-gray-300 dark:border-zinc-700 hover:border-emerald-500">Unban</button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       <form onSubmit={save} className={`${card} p-5 space-y-3`} aria-labelledby="edit-h">
         <h2 id="edit-h" className="font-bold text-gray-900 dark:text-white">Group details</h2>
         <label className="block text-sm font-semibold text-gray-800 dark:text-gray-200">Description<textarea value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} rows={3} maxLength={500} className={`${field} mt-1 font-normal`} /></label>
         <label className="block text-sm font-semibold text-gray-800 dark:text-gray-200">Rules<textarea value={f.rules} onChange={(e) => setF({ ...f, rules: e.target.value })} rows={3} maxLength={2000} className={`${field} mt-1 font-normal`} /></label>
+        <label className="block text-sm font-semibold text-gray-800 dark:text-gray-200">Who it&apos;s for
+          <select value={f.category} onChange={(e) => setF({ ...f, category: e.target.value as GroupCategory })} className={`${field} mt-1 font-normal`}>
+            {(Object.keys(GROUP_CATEGORIES) as GroupCategory[]).map((c) => <option key={c} value={c}>{GROUP_CATEGORIES[c]}</option>)}
+          </select>
+        </label>
         <div className="grid sm:grid-cols-2 gap-3">
           <label className="block text-sm font-semibold text-gray-800 dark:text-gray-200">City<input value={f.city} onChange={(e) => setF({ ...f, city: e.target.value })} maxLength={60} className={`${field} mt-1 font-normal`} /></label>
           <label className="block text-sm font-semibold text-gray-800 dark:text-gray-200">Privacy
@@ -584,6 +619,7 @@ function Manage({ data, slug, reload, onAct }: { data: Data; slug: string; reloa
             </select>
           </label>
         </div>
+        {f.visibility === "public" && g.visibility === "private" && data.pendingCount > 0 && <p className="text-xs text-gray-500">Making the group public lets the {data.pendingCount} people waiting straight in.</p>}
         {msg && <p role="status" className="text-sm text-emerald-800 dark:text-emerald-300">{msg}</p>}
         <button type="submit" disabled={busy} className="px-5 py-2.5 rounded-full font-bold text-white bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60">{busy ? "Saving…" : "Save changes"}</button>
       </form>

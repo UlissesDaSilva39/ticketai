@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { rateLimit } from "@/lib/rate-limit";
+import { rateLimitShared } from "@/lib/rate-limit-shared";
 import { getTier } from "@/lib/pro";
 import { promotedIds } from "@/lib/promote/server";
 import { GROUP_LIMITS, RESERVED_SLUGS, isGroupCategory, slugifyGroup, type Group } from "@/lib/groups/catalog";
@@ -48,7 +48,7 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   const user = await currentUser();
   if (!user) return fail("Please log in to create a group.", 401);
-  if (!rateLimit(`group-new:${user.id}`, 5, 60 * 60 * 1000).ok) return fail("Too many attempts. Try again later.", 429);
+  if (!(await rateLimitShared(`group-new:${user.id}`, 5, 60 * 60 * 1000)).ok) return fail("Too many attempts. Try again later.", 429);
 
   const b = await req.json().catch(() => ({}));
   const name = cleanText(b.name, 80).replace(/\s+/g, " ");
@@ -80,11 +80,11 @@ export async function POST(req: NextRequest) {
     slug = `${base}-${i}`;
   }
 
-  const { data, error } = await admin
-    .from("grid_groups")
-    .insert({ slug, name, description, rules, category: b.category, city, visibility, owner_id: user.id, member_count: 1 })
-    .select("id, slug")
-    .single();
+  const insert = (s: string) =>
+    admin.from("grid_groups").insert({ slug: s, name, description, rules, category: b.category, city, visibility, owner_id: user.id, member_count: 1 }).select("id, slug").single();
+  let { data, error } = await insert(slug);
+  // Someone took this address a moment ago: try once more with a short random ending.
+  if (error?.code === "23505") ({ data, error } = await insert(`${base.slice(0, 70)}-${Math.random().toString(36).slice(2, 6)}`));
   if (error || !data) return notReady("create", error);
   const { error: memberErr } = await admin.from("grid_group_members").insert({ group_id: data.id, user_id: user.id, role: "owner", status: "active" });
   if (memberErr) {

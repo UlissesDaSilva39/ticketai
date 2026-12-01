@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { rateLimit } from "@/lib/rate-limit";
+import { rateLimitShared } from "@/lib/rate-limit-shared";
 import { canModerate, canRead, isPostKind } from "@/lib/groups/catalog";
 import { cleanLink, cleanText, currentUser, fail, loadGroup, notReady, recount, viewerFor } from "@/lib/groups/server";
 import { listPosts } from "@/lib/groups/posts";
@@ -38,7 +38,7 @@ export async function POST(req: NextRequest, { params }: Ctx) {
   if (!group) return fail("Group not found.", 404);
   const viewer = await viewerFor(group, user.id);
   if (viewer.status !== "active") return fail("Join the group to post.", 403);
-  if (!rateLimit(`group-post:${user.id}`, 10, 60 * 60 * 1000).ok) return fail("You're posting a lot. Take a break and try again later.", 429);
+  if (!(await rateLimitShared(`group-post:${user.id}`, 10, 60 * 60 * 1000)).ok) return fail("You're posting a lot. Take a break and try again later.", 429);
 
   const b = await req.json().catch(() => ({}));
   const body = cleanText(b.body, 3000);

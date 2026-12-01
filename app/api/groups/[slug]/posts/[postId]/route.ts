@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { rateLimit } from "@/lib/rate-limit";
+import { rateLimitShared } from "@/lib/rate-limit-shared";
 import { notifyServer } from "@/lib/notify-server";
 import { canModerate, canRead } from "@/lib/groups/catalog";
 import { UUID, cleanText, currentUser, fail, loadGroup, notReady, peopleById, recount, viewerFor } from "@/lib/groups/server";
@@ -53,7 +53,7 @@ export async function POST(req: NextRequest, { params }: Ctx) {
   switch (b.action) {
     case "reply": {
       if (viewer.status !== "active") return fail("Join the group to reply.", 403);
-      if (!rateLimit(`group-reply:${user.id}`, 40, 60 * 60 * 1000).ok) return fail("You're replying a lot. Try again later.", 429);
+      if (!(await rateLimitShared(`group-reply:${user.id}`, 40, 60 * 60 * 1000)).ok) return fail("You're replying a lot. Try again later.", 429);
       const body = cleanText(b.body, 1500);
       if (!body) return fail("Write a reply first.");
       const { data, error } = await admin.from("grid_group_replies").insert({ post_id: post.id, group_id: group.id, author_id: user.id, body }).select("id").single();
@@ -85,7 +85,7 @@ export async function POST(req: NextRequest, { params }: Ctx) {
     }
     case "report": {
       if (!canRead(group, viewer)) return fail("You can't report this.", 403);
-      if (!rateLimit(`group-report:${user.id}`, 10, 24 * 60 * 60 * 1000).ok) return fail("You've sent a lot of reports today. We'll review them soon.", 429);
+      if (!(await rateLimitShared(`group-report:${user.id}`, 10, 24 * 60 * 60 * 1000)).ok) return fail("You've sent a lot of reports today. We'll review them soon.", 429);
       const reason = cleanText(b.reason, 500) || "No reason given";
       const { error } = await admin.from("contact_messages").insert({
         name: "Group report",
