@@ -19,9 +19,30 @@ export async function currentUser() {
 }
 
 export const fail = (error: string, status = 400) => NextResponse.json({ error }, { status });
-export const notReady = (where: string, e?: { message?: string } | null) => {
-  if (e) console.error(`[groups ${where}]`, e.message);
-  return fail("Groups are being set up. Please try again soon.", 500);
+type DbError = { message?: string; code?: string; details?: string | null; hint?: string | null } | null | undefined;
+
+/** Turns a database error into a plain-English reason (and logs the technical detail for us). */
+export function dbReason(e: DbError): { text: string; code: string } {
+  const code = e?.code ?? "unknown";
+  const text =
+    code === "42P01" || code === "PGRST205" || code === "PGRST204"
+      ? "Groups are being set up. Please try again soon."
+      : code === "42501"
+        ? "GRID doesn't have permission to save groups yet. Our team needs to finish the database setup."
+        : code === "23505"
+          ? "A group with this address already exists. Try a slightly different name."
+          : code === "23503"
+            ? "Your account couldn't be linked to the group. Please log out, log in again and retry."
+            : code === "23514" || code === "22001"
+              ? "Some details are too long or not allowed. Shorten the name, description or city and try again."
+              : "We couldn't save your group. Please try again in a minute.";
+  return { text, code };
+}
+
+export const notReady = (where: string, e?: DbError) => {
+  const { text, code } = dbReason(e);
+  if (e) console.error(`[groups ${where}]`, code, e.message, e.details ?? "", e.hint ?? "");
+  return NextResponse.json({ error: `${text} (code ${code})`, code }, { status: 500 });
 };
 
 /** Members' public cards (name, avatar, username). */

@@ -86,6 +86,11 @@ export async function POST(req: NextRequest) {
     .select("id, slug")
     .single();
   if (error || !data) return notReady("create", error);
-  await admin.from("grid_group_members").insert({ group_id: data.id, user_id: user.id, role: "owner", status: "active" });
+  const { error: memberErr } = await admin.from("grid_group_members").insert({ group_id: data.id, user_id: user.id, role: "owner", status: "active" });
+  if (memberErr) {
+    // Never leave a group without its owner: undo and report the real reason.
+    await admin.from("grid_groups").delete().eq("id", data.id);
+    return notReady("create-owner", memberErr);
+  }
   return NextResponse.json(data);
 }
