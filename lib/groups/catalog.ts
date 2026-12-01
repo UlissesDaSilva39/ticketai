@@ -22,6 +22,19 @@ export const POST_KINDS = {
 export type PostKind = keyof typeof POST_KINDS;
 export const isPostKind = (v: unknown): v is PostKind => typeof v === "string" && v in POST_KINDS;
 
+/** Addresses that belong to GRID pages, never to a group. */
+export const RESERVED_SLUGS = new Set(["new", "create", "edit", "admin", "manage", "settings", "api", "mine"]);
+
+/** Ready-made rules owners can add with one click. */
+export const SUGGESTED_RULES = [
+  "Be kind and respectful.",
+  "No spam, self-promo only in the weekly thread.",
+  "Give feedback before asking for it.",
+  "Gig posts must include date, city and fee.",
+  "Credit people for their work.",
+  "No sharing other people's music without permission.",
+];
+
 /** How many groups a member can create, by plan. Free members can join any number. */
 export const GROUP_LIMITS = { free: 1, pro: 3, premium: 10 } as const;
 

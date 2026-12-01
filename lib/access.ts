@@ -56,7 +56,7 @@ const PUBLIC_PATTERNS: RegExp[] = [
   new RegExp(`^/live/[0-9a-f-]{36}$`),
   new RegExp(`^/services/[0-9a-f-]{36}$`),
   // Group pages (public groups show a short preview to guests; private ones show nothing)
-  new RegExp(`^/groups/${SEG}$`),
+  new RegExp(`^/groups/${not("new")}${SEG}$`),
   // Backstage join pages (joining and reading posts still need login)
   new RegExp(`^/backstage/${SEG}$`),
   // other shareable links

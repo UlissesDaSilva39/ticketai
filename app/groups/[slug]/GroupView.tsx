@@ -157,7 +157,7 @@ export default function GroupView({ slug }: { slug: string }) {
               <button type="button" onClick={share} className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full text-sm font-bold border border-emerald-600 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-900/20">
                 {copied ? <><Link2 className="w-4 h-4" aria-hidden="true" /> Link copied</> : <><Share2 className="w-4 h-4" aria-hidden="true" /> Invite</>}
               </button>
-              {v.isOwner && <PromoteButton kind="group" refId={g.id} label="Boost group" className="px-4 py-2.5 text-sm" />}
+              {v.isOwner && <PromoteButton kind="group" refId={g.id} label="Boost group" className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full text-sm font-bold text-white bg-emerald-600 hover:bg-emerald-700 transition-colors" />}
             </div>
           </div>
           <nav className="mt-5 -mb-1 flex gap-1 overflow-x-auto border-t border-gray-100 dark:border-zinc-800 pt-3" aria-label="Group sections">
@@ -169,6 +169,29 @@ export default function GroupView({ slug }: { slug: string }) {
             ))}
           </nav>
         </section>
+
+        {sp.get("welcome") === "1" && v.isOwner && g.post_count === 0 && (
+          <section aria-labelledby="ws-h" className="mt-4 rounded-2xl border border-emerald-200 dark:border-emerald-900 bg-white dark:bg-zinc-900 p-5 shadow-sm">
+            <h2 id="ws-h" className="font-bold text-gray-900 dark:text-white">Your group is live! 3 steps to get it going</h2>
+            <ol className="mt-3 grid sm:grid-cols-3 gap-3 text-sm">
+              <li className="rounded-xl bg-emerald-50 dark:bg-emerald-900/20 p-3">
+                <p className="font-bold text-emerald-900 dark:text-emerald-200">1. Invite your people</p>
+                <p className="text-emerald-900/80 dark:text-emerald-200/80 mt-0.5">Groups with 10+ members early stay active.</p>
+                <button type="button" onClick={share} className="mt-2 inline-flex items-center gap-1 font-bold text-emerald-800 dark:text-emerald-300 hover:underline"><Share2 className="w-4 h-4" aria-hidden="true" /> {copied ? "Link copied" : "Copy invite link"}</button>
+              </li>
+              <li className="rounded-xl bg-emerald-50 dark:bg-emerald-900/20 p-3">
+                <p className="font-bold text-emerald-900 dark:text-emerald-200">2. Write a welcome post</p>
+                <p className="text-emerald-900/80 dark:text-emerald-200/80 mt-0.5">Say who it&apos;s for and ask people to introduce themselves.</p>
+                <button type="button" onClick={() => { setTab("discussion"); setTimeout(() => document.getElementById("gp-body")?.focus(), 50); }} className="mt-2 inline-flex items-center gap-1 font-bold text-emerald-800 dark:text-emerald-300 hover:underline"><MessageCircle className="w-4 h-4" aria-hidden="true" /> Write it now</button>
+              </li>
+              <li className="rounded-xl bg-emerald-50 dark:bg-emerald-900/20 p-3">
+                <p className="font-bold text-emerald-900 dark:text-emerald-200">3. Get discovered</p>
+                <p className="text-emerald-900/80 dark:text-emerald-200/80 mt-0.5">Boost puts your group first in Discover.</p>
+                <div className="mt-2"><PromoteButton kind="group" refId={g.id} label="Boost from £2.99" /></div>
+              </li>
+            </ol>
+          </section>
+        )}
 
         {toast && (
           <p role="status" className="mt-4 rounded-xl bg-emerald-50 dark:bg-emerald-900/30 text-emerald-900 dark:text-emerald-200 p-3 text-sm flex justify-between gap-3">
