@@ -10,19 +10,33 @@ export async function GET(req: Request) {
   const offset = parseInt(url.searchParams.get("offset") || "0", 10);
   const limit = Math.min(parseInt(url.searchParams.get("limit") || "20", 10), 50);
 
-  const POST_COLUMNS =
+  const BASE_COLUMNS =
     "id, body, author_id, author_type, image_url, video_url, audio_url, audio_title, audio_artist, event_id, like_count, comment_count, share_count, created_at";
-
-  const { data: posts } = await supabase
-    .from("posts")
-    .select(POST_COLUMNS)
-    .order("created_at", { ascending: false })
-    .range(offset, offset + limit - 1);
+  // "Following" tab: only people you follow, plus your own posts.
+  const followingOnly = url.searchParams.get("tab") === "following" && !!user;
+  let authorFilter: string[] | null = null;
+  if (followingOnly) {
+    const { data: f } = await supabase.from("follows").select("target_id").eq("follower_id", user!.id).eq("target_type", "user").limit(2000);
+    authorFilter = [user!.id, ...(f ?? []).map((r) => r.target_id as string)];
+  }
+  const query = (cols: string) => {
+    let q = supabase.from("posts").select(cols).order("created_at", { ascending: false }).range(offset, offset + limit - 1);
+    if (authorFilter) q = q.in("author_id", authorFilter);
+    return q;
+  };
+  // edited_at arrives with the 20261208 migration; until then, load without it.
+  let POST_COLUMNS = `${BASE_COLUMNS}, edited_at`;
+  let first = await query(POST_COLUMNS);
+  if (first.error && /edited_at/.test(first.error.message)) {
+    POST_COLUMNS = BASE_COLUMNS;
+    first = await query(POST_COLUMNS);
+  }
+  const posts = first.data as unknown as { id: string; body: string | null; author_id: string; author_type: string | null; image_url: string | null; video_url: string | null; audio_url: string | null; audio_title: string | null; audio_artist: string | null; event_id: string | null; like_count: number | null; comment_count: number | null; share_count: number | null; created_at: string; edited_at?: string | null }[] | null;
 
   // Boosted posts (Premium perk) are pinned at the top of the first page.
   type Row = NonNullable<typeof posts>[number] & { boosted?: boolean };
   let list: Row[] = posts || [];
-  if (offset === 0) {
+  if (offset === 0 && !followingOnly) {
     const { data: boosts } = await supabase
       .from("post_boosts")
       .select("post_id, ends_at")
@@ -32,7 +46,7 @@ export async function GET(req: Request) {
     const boostedIds = [...new Set((boosts ?? []).map((b) => b.post_id))];
     if (boostedIds.length) {
       const { data: boostedPosts } = await supabase.from("posts").select(POST_COLUMNS).in("id", boostedIds);
-      const pinned = (boostedPosts ?? []).map((p) => ({ ...p, boosted: true }));
+      const pinned = ((boostedPosts ?? []) as unknown as Row[]).map((p) => ({ ...p, boosted: true }));
       list = [...pinned, ...list.filter((p) => !boostedIds.includes(p.id))];
     }
   }
@@ -100,5 +114,12 @@ export async function GET(req: Request) {
     for (const row of f || []) following[row.target_id] = true;
   }
 
-  return NextResponse.json({ posts: postsWithEvents, authors, liked, following, viewerId: user?.id ?? null });
+  // Which of these posts the viewer has saved (table arrives with the 20261208 migration).
+  const saved: Record<string, boolean> = {};
+  if (user && list.length) {
+    const { data: s } = await supabase.from("saved_posts").select("post_id").eq("user_id", user.id).in("post_id", list.map((p) => p.id));
+    for (const row of s || []) saved[row.post_id] = true;
+  }
+
+  return NextResponse.json({ posts: postsWithEvents, authors, liked, following, saved, viewerId: user?.id ?? null });
 }
