@@ -16,7 +16,11 @@ export async function GET(req: NextRequest) {
   const category = sp.get("category");
   if (isGroupCategory(category)) q = q.eq("category", category);
   const { data, error } = await q;
-  if (error) return NextResponse.json({ groups: [], mine: [], setupPending: true });
+  if (error) {
+    // Tables not created yet: still say who is signed in, so members aren't sent to the login page.
+    const u = await currentUser().catch(() => null);
+    return NextResponse.json({ groups: [], setupPending: true, signedIn: !!u });
+  }
 
   const words = (sp.get("q") ?? "").toLowerCase().slice(0, 60).split(/\s+/).filter(Boolean);
   let groups = (data ?? []) as Group[];

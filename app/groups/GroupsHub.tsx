@@ -34,6 +34,11 @@ export default function GroupsHub() {
   const list = data?.key === key ? data.groups : null;
   const mine = (list ?? []).filter((g) => g.my && g.my !== "pending");
   const login = () => router.push(`/login?redirect=${encodeURIComponent("/groups")}`);
+  const startCreate = () => {
+    if (data?.setupPending) return setMsg("Groups are being set up. Creating groups will open very soon.");
+    if (data && !data.signedIn) return login();
+    setCreating(true);
+  };
 
   async function join(g: GroupCardData) {
     if (!data?.signedIn) return login();
@@ -60,7 +65,7 @@ export default function GroupsHub() {
               <label htmlFor="grp-q" className="sr-only">Search groups</label>
               <input id="grp-q" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Try “London”, “techno” or “mixing”" className="flex-1 min-w-0 py-2 text-gray-900 bg-transparent focus:outline-none" />
             </div>
-            <button type="button" onClick={() => (data && !data.signedIn ? login() : setCreating(true))} className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full font-bold bg-white text-emerald-800 hover:bg-emerald-50">
+            <button type="button" onClick={startCreate} className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full font-bold bg-white text-emerald-800 hover:bg-emerald-50">
               <Plus className="w-5 h-5" aria-hidden="true" /> Create a group
             </button>
           </div>
@@ -118,7 +123,7 @@ export default function GroupsHub() {
             <div className="rounded-2xl bg-white dark:bg-zinc-900 border border-gray-200 dark:border-zinc-800 p-8 text-center">
               <p className="font-semibold text-gray-900 dark:text-white">No groups match yet.</p>
               <p className="text-sm text-gray-500 mt-1">Start the first one and invite your scene.</p>
-              <button type="button" onClick={() => (data?.signedIn ? setCreating(true) : login())} className="mt-4 inline-flex items-center gap-2 px-5 py-2.5 rounded-full font-bold text-white bg-emerald-600 hover:bg-emerald-700"><Plus className="w-4 h-4" aria-hidden="true" /> Create a group</button>
+              <button type="button" onClick={startCreate} className="mt-4 inline-flex items-center gap-2 px-5 py-2.5 rounded-full font-bold text-white bg-emerald-600 hover:bg-emerald-700"><Plus className="w-4 h-4" aria-hidden="true" /> Create a group</button>
             </div>
           ) : (
             <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -133,7 +138,7 @@ export default function GroupsHub() {
             <p className="font-bold text-lg">Run a group, grow your name</p>
             <p className="text-white/70 text-sm">Group owners become the go-to person in their scene. Boost your group to the top of Discover from £2.99.</p>
           </div>
-          <button type="button" onClick={() => (data?.signedIn ? setCreating(true) : login())} className="px-5 py-2.5 rounded-full font-bold bg-white text-zinc-900 hover:bg-emerald-50 text-center">Start a group</button>
+          <button type="button" onClick={startCreate} className="px-5 py-2.5 rounded-full font-bold bg-white text-zinc-900 hover:bg-emerald-50 text-center">Start a group</button>
         </aside>
       </div>
       {creating && <CreateGroupModal onClose={() => setCreating(false)} />}
