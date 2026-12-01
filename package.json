@@ -27,7 +27,8 @@
         "test:security": "node --import tsx --test tests/security/*.test.ts",
         "security:typosquat": "node scripts/security/check-typosquat.mjs --online",
         "security:semgrep": "semgrep scan --config .semgrep.yml --metrics=off --exclude tests/security/semgrep",
-        "security:secrets": "gitleaks git --config .gitleaks.toml --redact"
+        "security:secrets": "gitleaks git --config .gitleaks.toml --redact",
+        "test:unit": "node --import tsx --test tests/unit/*.test.ts"
     },
     "dependencies": {
         "@ai-sdk/openai": "^4.0.106",

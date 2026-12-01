@@ -4,6 +4,7 @@
 const LINKS = [
   { href: "/admin/disputes", title: "Service disputes", text: "Settle reported GRID Services orders (refund, release or split)." },
   { href: "/admin/messages", title: "Contact messages", text: "Messages sent from the Contact page." },
+  { href: "/admin/surveys", title: "Surveys", text: "Answers from the GRID Surveys card, with CSV download." },
   { href: "/admin/ads", title: "Ad review", text: "Approve or reject paid ads (rejecting refunds them)." },
   { href: "/admin/withdrawals", title: "Withdrawals", text: "Pay members who asked to withdraw their earnings." },
   { href: "/admin/payouts", title: "Promoter payouts", text: "Promoter commission payouts." },
