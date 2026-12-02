@@ -18,6 +18,8 @@ const PUBLIC_EXACT = new Set([
   "/licensing",
   // GRID Services browsing (buying and selling still require login)
   "/services",
+  // GRID Live: what's on (buying tickets still requires login)
+  "/whats-on",
   // GRID Groups discovery (joining, posting and members still require login)
   "/groups",
 ]);

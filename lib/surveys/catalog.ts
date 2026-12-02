@@ -10,7 +10,7 @@ export type Survey = { id: string; slug: string; title: string; intro: string; q
 export type Answers = Record<string, string | string[] | number>;
 
 /** Pages where the survey card may appear (from the brief). */
-const SHOW_ON = [/^\/home$/, /^\/discover(\/|$)/, /^\/u\/[^/]+$/, /^\/network(\/|$)/, /^\/connections$/, /^\/marketplace(\/|$)/, /^\/services$/, /^\/live$/, /^\/events$/, /^\/djs(\/|$)/, /^\/business(\/|$)/, /^\/my-grid$/];
+const SHOW_ON = [/^\/home$/, /^\/discover(\/|$)/, /^\/u\/[^/]+$/, /^\/network(\/|$)/, /^\/connections$/, /^\/marketplace(\/|$)/, /^\/services$/, /^\/live$/, /^\/whats-on$/, /^\/events$/, /^\/djs(\/|$)/, /^\/business(\/|$)/, /^\/my-grid$/];
 /** Never on sign-in, money or legal pages, even if a rule above would match. */
 const NEVER_ON = /(login|signup|register|password|checkout|payment|billing|wallet|withdraw|confirm|terms|privacy|cookies|refund|admin)/;
 
