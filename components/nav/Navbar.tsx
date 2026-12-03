@@ -215,7 +215,7 @@ export default function Navbar() {
           <div className="h-8 w-px bg-gray-300 dark:bg-zinc-700"></div>
           
           <div className="relative h-full hidden lg:flex" ref={businessRef}>
-            <button onClick={() => setBusinessOpen(!businessOpen)} className={`flex flex-col items-center justify-center h-full group outline-none ${businessOpen || pathname.includes('/business') || pathname.includes('/calendar') || pathname.includes('/epk') ? 'text-emerald-600 dark:text-emerald-400' : 'text-gray-500 hover:text-gray-900 dark:hover:text-white'}`}>
+            <button onClick={() => setBusinessOpen(!businessOpen)} className={`flex flex-col items-center justify-center h-full group outline-none ${businessOpen || pathname.includes('/business') || pathname.startsWith('/workspace') || pathname.includes('/calendar') || pathname.includes('/epk') ? 'text-emerald-600 dark:text-emerald-400' : 'text-gray-500 hover:text-gray-900 dark:hover:text-white'}`}>
               <svg className="w-6 h-6" fill="currentColor" viewBox="0 0 24 24"><path d="M4 4h4v4H4V4zm6 0h4v4h-4V4zm6 0h4v4h-4V4zM4 10h4v4H4v-4zm6 0h4v4h-4v-4zm6 0h4v4h-4v-4zM4 16h4v4H4v-4zm6 0h4v4h-4v-4zm6 0h4v4h-4v-4z"/></svg>
               <span className="text-[10px] mt-1 flex items-center gap-0.5 font-semibold whitespace-nowrap">For Business <svg className={`w-2.5 h-2.5 transition-transform ${businessOpen ? 'rotate-180' : ''}`} fill="currentColor" viewBox="0 0 20 20"><path d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z"/></svg></span>
             </button>
@@ -223,6 +223,10 @@ export default function Navbar() {
             {businessOpen && (
               <div className="absolute top-14 right-0 w-64 bg-white dark:bg-zinc-900 rounded-lg shadow-xl border border-gray-200 dark:border-zinc-800 py-2 z-50">
                 <div className="px-4 py-2 border-b border-gray-100 dark:border-zinc-800 mb-1"><p className="text-xs font-bold text-gray-500 uppercase tracking-wider">GRID Business</p></div>
+                <Link href="/workspace" onClick={() => setBusinessOpen(false)} className="block px-4 py-3 hover:bg-gray-50 dark:hover:bg-zinc-800 transition-colors">
+                  <p className="text-sm font-bold text-gray-900 dark:text-white flex items-center gap-2"><svg className="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" d="M3 21h18M5 21V7l7-4 7 4v14M9 9h1m4 0h1M9 13h1m4 0h1M10 21v-4h4v4" /></svg>Business workspace</p>
+                  <p className="text-xs text-gray-500 mt-0.5">Your organisation and team</p>
+                </Link>
                 <Link href="/business" className="block px-4 py-3 hover:bg-gray-50 dark:hover:bg-zinc-800 transition-colors">
                   <p className="text-sm font-bold text-gray-900 dark:text-white flex items-center gap-2"><svg className="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" /></svg> Venue Dashboard</p>
                   <p className="text-xs text-gray-500 mt-0.5">Find and book artists</p>
