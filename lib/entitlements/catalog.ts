@@ -23,6 +23,7 @@ export const FEATURES = {
   link_ai: { label: "“Ask my AI” on your GRID Link", values: { free: false, pro: true, premium: true } } as Def<boolean>,
   link_hide_badge: { label: "Remove the “Made with GRID” badge from your GRID Link", values: { free: false, pro: true, premium: true } } as Def<boolean>,
   insights_days: { label: "Days of GRID Link and Insights history", values: { free: 28, pro: 730, premium: 730 } } as Def<number>,
+  insights_ai_report: { label: "AI monthly report on your Insights", values: { free: false, pro: true, premium: true } } as Def<boolean>,
   fan_email_export: { label: "Download your fan email list", values: { free: false, pro: false, premium: true } } as Def<boolean>,
 } as const;
 

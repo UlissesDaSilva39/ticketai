@@ -89,6 +89,13 @@ export default function PrivacyPage() {
           ),
         },
         {
+          id: "insights",
+          title: "Insights",
+          body: (
+            <p>If you add your YouTube channel or Spotify artist link to your profile, Insights looks up that channel&apos;s public numbers (subscribers, followers, views) once a day and saves a daily copy so you can see growth. GRID uses YouTube API Services for this, so the <a href="https://www.youtube.com/t/terms" target="_blank" rel="noreferrer">YouTube Terms of Service</a> and <a href="https://policies.google.com/privacy" target="_blank" rel="noreferrer">Google Privacy Policy</a> also apply; Spotify numbers come from the Spotify Web API. We only read public channel data, never your accounts. Remove the link from your profile to stop it, and ask us to delete the saved copies. If you ask for an AI report, your Insights numbers are sent to Anthropic to write it.</p>
+          ),
+        },
+        {
           id: "transfers",
           title: "International transfers",
           body: (

@@ -77,6 +77,7 @@ export default async function LinkEditorPage() {
             <p className="text-sm text-gray-500 mt-1">One link for your Instagram, TikTok and YouTube bio: your music, shows, shop and bookings in one place. Your GRID events and Marketplace items appear automatically.</p>
           </section>
 
+          <p className="-mb-2 flex justify-between text-xs font-bold uppercase tracking-wide text-gray-500"><span>Last 28 days</span><Link href="/insights" className="normal-case tracking-normal text-sm text-emerald-700 dark:text-emerald-400 hover:underline">See full Insights →</Link></p>
           <section className="grid sm:grid-cols-3 gap-3" aria-label="Last 28 days">
             {stats.map(({ label, value, sub, Icon }) => (
               <div key={label} className={`${card} p-4`}>
