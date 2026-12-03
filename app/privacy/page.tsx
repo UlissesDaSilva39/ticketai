@@ -99,8 +99,10 @@ export default function PrivacyPage() {
           id: "royalties",
           title: "Royalties",
           body: (
+            <>
             <p>If you import royalty statements, we store the lines in them (track titles, ISRCs, stores, countries, quantities and amounts) and the exchange rates you confirm, so we can show your totals and spot money you may be missing. Only you can see them. You can remove a statement at any time, which deletes its lines. We also include your own GRID sales and licences. We don&apos;t share this data with anyone.</p>
             <p>If you register songs or recordings in Rights, we store their details, the splits you enter (names, roles, shares and, if you add them, society and IPI numbers) and the evidence you upload or link. Evidence files are kept in private storage: only you, the GRID members you list on that record, and GRID&apos;s team can open them. We keep a permanent history of changes to each record so ownership can be checked later. If two members register the same ISWC or ISRC, GRID reviews both claims and their evidence.</p>
+            </>
           ),
         },
         {
