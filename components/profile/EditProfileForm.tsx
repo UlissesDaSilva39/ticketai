@@ -8,6 +8,7 @@ import { updateProfile } from "@/app/profile/actions";
 import { kindOf, uploadMedia, validateFile } from "@/components/grid/media";
 import { refreshMe } from "@/lib/hooks/useMe";
 import { OPEN_TO } from "@/lib/open-to";
+import { MUSIC_ROLES, MAX_MUSIC_ROLES } from "@/lib/music-roles";
 
 type Profile = {
   id: string;
@@ -28,7 +29,33 @@ type Profile = {
   is_public: boolean | null;
   headline?: string | null;
   open_to?: string[] | null;
+  music_roles?: string[] | null;
 };
+
+/** "Your roles": tick everything you do (up to 6). Shown as badges on your profile. */
+function RolesPicker({ initial }: { initial: string[] }) {
+  const [picked, setPicked] = useState<string[]>(initial);
+  const full = picked.length >= MAX_MUSIC_ROLES;
+  return (
+    <fieldset className="mb-4">
+      <legend className="block text-sm font-medium mb-1">Your roles</legend>
+      <p className="text-xs text-gray-500 dark:text-gray-400 mb-2">Tick everything you do, up to {MAX_MUSIC_ROLES}. They show as badges on your profile so people know everything you do.</p>
+      <input type="hidden" name="music_roles_present" value="1" />
+      <div className="flex flex-wrap gap-2">
+        {MUSIC_ROLES.map((r) => {
+          const on = picked.includes(r.value);
+          return (
+            <label key={r.value} className={`flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm cursor-pointer ${on ? "border-emerald-500 bg-emerald-50 dark:bg-emerald-900/20 text-emerald-800 dark:text-emerald-300 font-semibold" : "border-gray-200 dark:border-gray-800"} ${!on && full ? "opacity-40 cursor-not-allowed" : ""}`}>
+              <input type="checkbox" name="music_roles" value={r.value} checked={on} disabled={!on && full} onChange={() => setPicked((xs) => (on ? xs.filter((x) => x !== r.value) : [...xs, r.value]))} className="sr-only" />
+              {on ? "✓ " : "+ "}{r.label}
+            </label>
+          );
+        })}
+      </div>
+      <p className="text-xs text-gray-500 dark:text-gray-400 mt-1" aria-live="polite">{picked.length} of {MAX_MUSIC_ROLES} chosen</p>
+    </fieldset>
+  );
+}
 
 /** Upload button for profile/cover photos (same secure upload as posts). */
 function PhotoUpload({ label, onUploaded, onError }: { label: string; onUploaded: (url: string) => void; onError: (msg: string) => void }) {
@@ -167,6 +194,8 @@ export default function EditProfileForm({ profile }: { profile: Profile }) {
           className="w-full px-3 py-2 mb-1 border border-gray-200 dark:border-gray-800 rounded-xl text-sm focus:border-black focus:outline-none"
         />
         <p className="text-xs text-gray-500 dark:text-gray-400 mb-4">Shown under your name on cards across GRID. Max 120 characters.</p>
+
+        <RolesPicker initial={profile.music_roles ?? []} />
 
         <fieldset className="mb-4">
           <legend className="block text-sm font-medium mb-1">Open to…</legend>

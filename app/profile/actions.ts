@@ -4,6 +4,7 @@ import { createServerSupabase } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { cleanOpenTo } from "@/lib/open-to";
+import { cleanMusicRoles } from "@/lib/music-roles";
 
 const MAX_LEN = {
   full_name: 80,
@@ -44,6 +45,11 @@ export async function updateProfile(formData: FormData) {
     patch.open_to = cleanOpenTo(formData.getAll("open_to"));
   }
 
+  // Roles (Artist, Producer, Songwriter…). Same marker pattern as "Open to".
+  if (formData.get("music_roles_present") !== null) {
+    patch.music_roles = cleanMusicRoles(formData.getAll("music_roles"));
+  }
+
   const isPublicRaw = formData.get("is_public");
   if (isPublicRaw !== null) patch.is_public = String(isPublicRaw) === "true";
 
@@ -62,7 +68,12 @@ export async function updateProfile(formData: FormData) {
 
   if (Object.keys(patch).length === 0) return { error: "Nothing to update" };
 
-  const { error } = await supabase.from("profiles").update(patch).eq("id", user.id);
+  let { error } = await supabase.from("profiles").update(patch).eq("id", user.id);
+  // Before the music_roles column exists, save everything else.
+  if (error && "music_roles" in patch && /music_roles/.test(error.message)) {
+    delete patch.music_roles;
+    ({ error } = Object.keys(patch).length ? await supabase.from("profiles").update(patch).eq("id", user.id) : { error: null });
+  }
   if (error) return { error: error.message };
 
   revalidatePath("/profile");

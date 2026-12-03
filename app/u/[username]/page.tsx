@@ -6,6 +6,7 @@ import FriendButton from "@/components/FriendButton";
 import MessageButton from "@/components/MessageButton";
 import BlockButton from "@/components/privacy/BlockButton";
 import { blockBetween } from "@/lib/privacy/blocks";
+import { musicRoleLabels } from "@/lib/music-roles";
 import TipButton from "@/components/coins/TipButton";
 import PromoteButton from "@/components/promote/PromoteButton";
 import { Crown } from "lucide-react";
@@ -40,6 +41,9 @@ export default async function PublicProfilePage({
   const displayName = profile.full_name && !profile.full_name.includes("@") ? profile.full_name : profile.username;
 
   const isOwnProfile = user?.id === profile.id;
+  // Role badges (own column; ignored if the migration hasn't run yet).
+  const { data: rolesRow } = await supabase.from("profiles").select("music_roles").eq("id", profile.id).maybeSingle();
+  const roleBadges = musicRoleLabels((rolesRow as { music_roles?: string[] } | null)?.music_roles);
   // Blocks: someone who blocked you is hidden from you; someone you blocked shows an Unblock button.
   const block = user && !isOwnProfile ? await blockBetween(user.id, profile.id) : null;
   if (block === "blocked_me") return notFound();
@@ -118,6 +122,14 @@ export default async function PublicProfilePage({
             <span>{goingIds.length} going</span>
             <span>{interestedIds.length} interested</span>
           </div>
+          {roleBadges.length > 0 && (
+            <ul aria-label="Roles" className="flex flex-wrap gap-2 mb-4">
+              {roleBadges.map((r) => <li key={r.value} className="px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 dark:bg-emerald-900/30 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">{r.label}</li>)}
+            </ul>
+          )}
+          {isOwnProfile && roleBadges.length === 0 && (
+            <p className="mb-4 text-sm"><Link href="/profile/edit" className="font-semibold text-emerald-700 dark:text-emerald-400 hover:underline">+ Add your roles</Link> <span className="text-gray-500">(artist, producer, DJ, songwriter…)</span></p>
+          )}
           {profile.bio && (
             <p className="text-gray-700 dark:text-gray-300 leading-relaxed max-w-2xl mb-6">
               {profile.bio}

@@ -310,6 +310,12 @@ export default function OrganizerEventAnalyticsPage() {
       >
         Manage lineup
       </Link>
+      <Link
+        href={"/organizer/events/" + params.id + "/attendance"}
+        className="inline-block mt-4 ml-2 px-5 py-2.5 bg-black text-white text-sm font-medium rounded-full hover:bg-gray-800"
+      >
+        Attendance report
+      </Link>
 
 
             <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
