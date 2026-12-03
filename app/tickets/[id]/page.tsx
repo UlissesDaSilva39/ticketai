@@ -22,10 +22,13 @@ type TicketRow = {
   event_id: string;
   status: string | null;
   created_at: string;
-  qr_token: string | null;
+  qr_code?: string | null;
+  qr_token?: string | null;
+  ticket_type?: string | null;
+  price?: number | string | null;
   checked_in_at: string | null;
-  tier_name: string | null;
-  price_pence: number | null;
+  tier_name?: string | null;
+  price_pence?: number | null;
 };
 
 type EventRow = {
@@ -47,7 +50,7 @@ type VenueRow = {
 
 export default async function TicketDetailPage({ params }: Props) {
   const { id } = await params;
-  console.log("[ticket-page] UUID test:", UUID_RE.test(id), "for", id); if (!UUID_RE.test(id)) { console.error("[ticket-page] bad UUID:", id); notFound(); }
+  if (!UUID_RE.test(id)) notFound();
 
   const supabase = await createServerSupabase();
   const { data: { user } } = await supabase.auth.getUser();
@@ -59,7 +62,7 @@ export default async function TicketDetailPage({ params }: Props) {
     .eq("id", id)
     .maybeSingle();
 
-  console.log("[ticket-page] id=", id, "ticket=", ticket); if (!ticket) { console.error("[ticket-page] notFound for", id); notFound(); }
+  if (!ticket) notFound();
   const t = ticket as TicketRow;
 
   // Only the owner can view
@@ -107,6 +110,7 @@ export default async function TicketDetailPage({ params }: Props) {
   const start = event?.start_date ? new Date(event.start_date) : null;
   const dateStr = start
     ? start.toLocaleDateString("en-GB", {
+        timeZone: "Europe/London",
         weekday: "long",
         day: "numeric",
         month: "long",
@@ -114,12 +118,17 @@ export default async function TicketDetailPage({ params }: Props) {
       })
     : "";
   const timeStr = start
-    ? start.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })
+    ? start.toLocaleTimeString("en-GB", { timeZone: "Europe/London", hour: "2-digit", minute: "2-digit" })
     : "";
 
-  const isReturned = t.status === "returned";
-  const isCheckedIn = !!t.checked_in_at;
-  const qrValue = "GRID-TICKET:" + t.id + ":" + (t.qr_token || t.id);
+  const isReturned = ["returned", "resold", "refunded", "cancelled"].includes(t.status ?? "");
+  const voidLabel = t.status === "refunded" ? "Refunded" : t.status === "cancelled" ? "Cancelled" : t.status === "resold" ? "Resold" : "Returned";
+  const isCheckedIn = !!t.checked_in_at || t.status === "used";
+  // The door scanner checks this code (the same one as on the email PDF and wallet pass).
+  const code = t.qr_code || t.qr_token || t.id;
+  const qrValue = "GRID-TICKET:" + t.id + ":" + code;
+  const tierName = t.tier_name || t.ticket_type || null;
+  const pricePence = typeof t.price_pence === "number" ? t.price_pence : t.price !== null && t.price !== undefined && t.price !== "" && Number.isFinite(Number(t.price)) ? Math.round(Number(t.price) * 100) : null;
 
   return (
     <div className="bg-gray-50 dark:bg-gray-950 min-h-screen pb-32">
@@ -139,7 +148,7 @@ export default async function TicketDetailPage({ params }: Props) {
               <div className="flex flex-wrap items-start justify-between gap-4">
                 <div className="min-w-0">
                   <p className="text-xs uppercase tracking-[0.3em] text-white/50 mb-2">
-                    {isReturned ? "RETURNED" : isCheckedIn ? "CHECKED IN" : "ADMIT ONE"}
+                    {isReturned ? voidLabel.toUpperCase() : isCheckedIn ? "CHECKED IN" : "ADMIT ONE"}
                   </p>
                   <h1
                     className="text-3xl md:text-4xl font-bold uppercase leading-tight truncate"
@@ -160,7 +169,7 @@ export default async function TicketDetailPage({ params }: Props) {
                 <div className="text-right shrink-0">
                   {isReturned ? (
                     <span className="inline-block rounded-full bg-red-500/20 border border-red-400/40 text-red-200 text-xs font-bold uppercase tracking-wider px-3 py-1.5">
-                      Returned
+                      {voidLabel}
                     </span>
                   ) : isCheckedIn ? (
                     <span className="inline-block rounded-full bg-blue-500/20 border border-blue-400/40 text-blue-200 text-xs font-bold uppercase tracking-wider px-3 py-1.5">
@@ -183,7 +192,7 @@ export default async function TicketDetailPage({ params }: Props) {
                   Show this at the door. Each QR is unique to this ticket.
                 </p>
                 <p className="text-[10px] font-mono text-gray-400 mt-1 break-all text-center max-w-xs">
-                  {t.id.slice(0, 8)} · {t.qr_token ? t.qr_token.slice(0, 12) : "no-token"}
+                  {t.id.slice(0, 8)} · {code.slice(0, 12)}
                 </p>
               </div>
 
@@ -222,17 +231,17 @@ export default async function TicketDetailPage({ params }: Props) {
                       ) : null}
                     </>
                   ) : null}
-                  {t.tier_name ? (
+                  {tierName ? (
                     <div className="flex justify-between py-2.5">
                       <dt className="text-gray-500 dark:text-gray-400">Ticket type</dt>
-                      <dd className="font-semibold text-right">{t.tier_name}</dd>
+                      <dd className="font-semibold text-right">{tierName}</dd>
                     </div>
                   ) : null}
-                  {typeof t.price_pence === "number" ? (
+                  {pricePence !== null ? (
                     <div className="flex justify-between py-2.5">
                       <dt className="text-gray-500 dark:text-gray-400">Paid</dt>
                       <dd className="font-semibold text-right">
-                        £{(t.price_pence / 100).toFixed(2)}
+                        £{(pricePence / 100).toFixed(2)}
                       </dd>
                     </div>
                   ) : null}
@@ -268,14 +277,13 @@ export default async function TicketDetailPage({ params }: Props) {
 
                 {isReturned ? (
                   <div className="mt-6 rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700">
-                    This ticket was returned. It can no longer be used for entry.
+                    This ticket was {voidLabel.toLowerCase()}. It can no longer be used for entry.
                   </div>
                 ) : null}
 
                 {isCheckedIn ? (
                   <div className="mt-6 rounded-lg border border-blue-200 bg-blue-50 p-3 text-xs text-blue-700">
-                    This ticket was already scanned on{" "}
-                    {new Date(t.checked_in_at!).toLocaleString("en-GB")}.
+                    {t.checked_in_at ? `This ticket was already scanned on ${new Date(t.checked_in_at).toLocaleString("en-GB", { timeZone: "Europe/London" })}.` : "This ticket was already scanned at the door."}
                   </div>
                 ) : null}
               </div>
