@@ -61,6 +61,9 @@ const PUBLIC_PATTERNS: RegExp[] = [
   new RegExp(`^/groups/${not("new")}${SEG}$`),
   // Backstage join pages (joining and reading posts still need login)
   new RegExp(`^/backstage/${SEG}$`),
+  // GRID Link: link-in-bio pages, /@username (the editor at /link stays members-only)
+  new RegExp(`^/@${SEG}$`),
+  new RegExp(`^/link/${SEG}$`),
   // other shareable links
   new RegExp(`^/smart/${SEG}$`),
   new RegExp(`^/share/analytics/${SEG}$`),

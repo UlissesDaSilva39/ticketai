@@ -79,6 +79,16 @@ export default function PrivacyPage() {
           ),
         },
         {
+          id: "link",
+          title: "GRID Link pages",
+          body: (
+            <>
+              <p>When you visit a member&apos;s GRID Link page, we count the visit and which links you click so the member can see how their page is doing. We store the website you came from (for example instagram.com) and a daily one-way code made from your connection, never your IP address, and members only see totals. Link previews and the page owner&apos;s own visits aren&apos;t counted.</p>
+              <p>If you join a member&apos;s list (&ldquo;Get new music first&rdquo;), we keep your email so that member and GRID can tell you about their music and shows, based on your consent. Premium members can download their list and must only use it for that purpose. Ask the member or us to remove you at any time. If a member turns on &ldquo;Ask my AI&rdquo;, your question is sent to Anthropic to write an answer from that member&apos;s page; we don&apos;t keep it.</p>
+            </>
+          ),
+        },
+        {
           id: "transfers",
           title: "International transfers",
           body: (

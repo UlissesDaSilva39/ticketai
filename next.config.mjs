@@ -24,6 +24,10 @@ const nextConfig = {
   async headers() {
     return [{ source: "/api/:path*", headers: apiSecurityHeaders }];
   },
+  // GRID Link: grid.../@username shows the member's link-in-bio page.
+  async rewrites() {
+    return [{ source: "/@:username", destination: "/link/:username" }];
+  },
 };
 
 export const gridRedirects = async () => [
