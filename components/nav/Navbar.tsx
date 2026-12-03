@@ -68,6 +68,9 @@ export default function Navbar() {
     { name: "Send demos", path: "/submit", icon: SubmitIcon },
     { name: "Backstage", path: "/backstage", icon: BackstageIcon },
     { name: "Earnings", path: "/earnings", icon: EarningsIcon },
+    { name: "GRID Link", path: "/link", icon: GridLinkIcon },
+    { name: "Insights", path: "/insights", icon: InsightsIcon },
+    { name: "Royalties", path: "/royalties", icon: RoyaltiesIcon },
     { name: "Payments", path: "/payments", icon: PaymentsIcon },
     { name: "Splits", path: "/splits", icon: SplitsIcon },
     { name: "Newsletters", path: "/newsletters", icon: NewslettersIcon },
@@ -324,6 +327,25 @@ const SubmitIcon = ({ isActive }: { isActive: boolean }) => (
 const BackstageIcon = ({ isActive }: { isActive: boolean }) => (
   <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth={isActive ? 2.4 : 1.8} viewBox="0 0 24 24" aria-hidden="true">
     <path strokeLinecap="round" strokeLinejoin="round" d="M2 18h20M3.5 18L2 7l5.5 4L12 4l4.5 7L22 7l-1.5 11" />
+  </svg>
+);
+
+const GridLinkIcon = ({ isActive }: { isActive: boolean }) => (
+  <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth={isActive ? 2.4 : 1.8} viewBox="0 0 24 24" aria-hidden="true">
+    <path strokeLinecap="round" strokeLinejoin="round" d="M9 17H7A5 5 0 017 7h2M15 7h2a5 5 0 010 10h-2M8 12h8" />
+  </svg>
+);
+
+const InsightsIcon = ({ isActive }: { isActive: boolean }) => (
+  <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth={isActive ? 2.4 : 1.8} viewBox="0 0 24 24" aria-hidden="true">
+    <path strokeLinecap="round" strokeLinejoin="round" d="M3 3v18h18M8 17v-5M12 17V8M16 17v-3M20 17V6" />
+  </svg>
+);
+
+const RoyaltiesIcon = ({ isActive }: { isActive: boolean }) => (
+  <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth={isActive ? 2.4 : 1.8} viewBox="0 0 24 24" aria-hidden="true">
+    <circle cx="8" cy="8" r="6" />
+    <path strokeLinecap="round" strokeLinejoin="round" d="M18.09 10.37A6 6 0 1110.34 18M7 6h1v4M16.71 13.88l.7.71-2.82 2.82" />
   </svg>
 );
 
