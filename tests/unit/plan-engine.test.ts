@@ -16,7 +16,7 @@ test("every feature has a value for every plan, of one type", () => {
 test("higher plans never get less than lower plans", () => {
   for (const [key, f] of Object.entries(FEATURES)) {
     const { free, pro, premium } = f.values as Record<string, number | boolean>;
-    if (key === "seller_fee_rate") {
+    if (key === "seller_fee_rate" || key === "gear_fee_rate") {
       assert.ok(free >= pro && pro >= premium, "fees should fall as plans go up");
     } else {
       assert.ok(Number(free) <= Number(pro) && Number(pro) <= Number(premium), `${key} should rise with the plan`);
