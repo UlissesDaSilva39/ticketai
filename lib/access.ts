@@ -64,6 +64,8 @@ const PUBLIC_PATTERNS: RegExp[] = [
   // GRID Link: link-in-bio pages, /@username (the editor at /link stays members-only)
   new RegExp(`^/@${SEG}$`),
   new RegExp(`^/link/${SEG}$`),
+  // Old analytics links: now just forward to the artist's GRID Link page
+  new RegExp(`^/analytics/${SEG}$`),
   // other shareable links
   new RegExp(`^/smart/${SEG}$`),
   new RegExp(`^/share/analytics/${SEG}$`),
