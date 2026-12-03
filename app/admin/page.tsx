@@ -9,7 +9,6 @@ const gbp = (p: number) => `£${(p / 100).toLocaleString("en-GB", { minimumFract
 const LINKS = [
   { href: "/admin/reports", title: "Reports", text: "Posts, profiles and listings members reported. Review, act or dismiss." },
   { href: "/admin/audit", title: "Audit log", text: "Every admin action: who did what, and when. Permanent." },
-  { href: "/admin/rights", title: "Rights", text: "Check evidence and verify songs and recordings; settle disputed claims." },
   { href: "/admin/disputes", title: "Service disputes", text: "Settle reported GRID Services orders (refund, release or split)." },
   { href: "/admin/messages", title: "Contact messages", text: "Messages sent from the Contact page." },
   { href: "/admin/surveys", title: "Surveys", text: "Answers from the GRID Surveys card, with CSV download." },
@@ -22,6 +21,7 @@ const LINKS = [
   { href: "/admin/curators", title: "Curators", text: "Playlist curators." },
   { href: "/admin/claims", title: "Claims", text: "Profile claims." },
   { href: "/admin/waitlist", title: "Waitlist", text: "Waitlist sign-ups." },
+  { href: "/admin/rights", title: "Rights", text: "Check evidence and verify songs and recordings; settle disputed claims." },
 ];
 
 export default async function Page() {
