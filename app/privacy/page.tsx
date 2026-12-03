@@ -96,11 +96,20 @@ export default function PrivacyPage() {
           ),
         },
         {
+          id: "juke",
+          title: "JUKE recommendations",
+          body: (
+            <p>JUKE suggests events, people and marketplace items using only information already on GRID: the genres on your profile and the ones you pick in JUKE, your city, who you follow, which events people you follow are going to, and the feedback you give (&ldquo;more like this&rdquo;, &ldquo;not for me&rdquo;, &ldquo;hide&rdquo;). Every suggestion shows why you&apos;re seeing it. We don&apos;t sell this data or use it for advertising, and you can reset everything JUKE has learned at any time on the JUKE page (legitimate interests: showing you relevant content).</p>
+          ),
+        },
+        {
           id: "royalties",
           title: "Royalties",
           body: (
+            <>
             <p>If you import royalty statements, we store the lines in them (track titles, ISRCs, stores, countries, quantities and amounts) and the exchange rates you confirm, so we can show your totals and spot money you may be missing. Only you can see them. You can remove a statement at any time, which deletes its lines. We also include your own GRID sales and licences. We don&apos;t share this data with anyone.</p>
             <p>If you register songs or recordings in Rights, we store their details, the splits you enter (names, roles, shares and, if you add them, society and IPI numbers) and the evidence you upload or link. Evidence files are kept in private storage: only you, the GRID members you list on that record, and GRID&apos;s team can open them. We keep a permanent history of changes to each record so ownership can be checked later. If two members register the same ISWC or ISRC, GRID reviews both claims and their evidence.</p>
+            </>
           ),
         },
         {
