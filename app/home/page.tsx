@@ -21,7 +21,7 @@ import ProBadge from "@/components/ProBadge";
 import { LiveNowStrip, LiveSidebarLink } from "@/components/home/LiveNow";
 import SponsoredCard from "@/components/ads/SponsoredCard";
 import StartEarning from "@/components/home/StartEarning";
-import { Headphones, Rocket, Wallet } from "lucide-react";
+import { BarChart3, Coins, Headphones, Link2, Rocket, Wallet } from "lucide-react";
 
 const NAV_LINK = "flex items-center gap-3 px-2.5 py-2 rounded-lg hover:bg-emerald-50/70 dark:hover:bg-zinc-800 transition-colors group";
 
@@ -149,6 +149,9 @@ export default function HomePage() {
                 <li><LiveSidebarLink className={NAV_LINK} /></li>
                 <li><Link href="/services" className={NAV_LINK}><Headphones className="w-5 h-5 text-emerald-600" aria-hidden="true" /> <span className="group-hover:text-emerald-700 dark:group-hover:text-emerald-400">Services</span></Link></li>
                 <li><Link href="/earnings" className={NAV_LINK}><Wallet className="w-5 h-5 text-emerald-600" aria-hidden="true" /> <span className="group-hover:text-emerald-700 dark:group-hover:text-emerald-400">Earnings</span></Link></li>
+                <li><Link href="/link" className={NAV_LINK}><Link2 className="w-5 h-5 text-emerald-600" aria-hidden="true" /> <span className="group-hover:text-emerald-700 dark:group-hover:text-emerald-400">GRID Link</span></Link></li>
+                <li><Link href="/insights" className={NAV_LINK}><BarChart3 className="w-5 h-5 text-emerald-600" aria-hidden="true" /> <span className="group-hover:text-emerald-700 dark:group-hover:text-emerald-400">Insights</span></Link></li>
+                <li><Link href="/royalties" className={NAV_LINK}><Coins className="w-5 h-5 text-emerald-600" aria-hidden="true" /> <span className="group-hover:text-emerald-700 dark:group-hover:text-emerald-400">Royalties</span></Link></li>
                 <li><Link href="/boost" className={NAV_LINK}><Rocket className="w-5 h-5 text-emerald-600" aria-hidden="true" /> <span className="group-hover:text-emerald-700 dark:group-hover:text-emerald-400">Boost</span></Link></li>
                 <li><Link href="/marketplace" className={NAV_LINK}><MarketIcon className="w-5 h-5 text-emerald-600" /> <span className="group-hover:text-emerald-700 dark:group-hover:text-emerald-400">Marketplace</span></Link></li>
                 <li><Link href="/saved" className={NAV_LINK}><BookmarkIcon className="w-5 h-5 text-emerald-600" /> <span className="group-hover:text-emerald-700 dark:group-hover:text-emerald-400">Saved Items</span></Link></li>
