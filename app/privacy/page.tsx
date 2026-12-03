@@ -79,6 +79,13 @@ export default function PrivacyPage() {
           ),
         },
         {
+          id: "assistants",
+          title: "AI assistants",
+          body: (
+            <p>When you ask one of GRID&apos;s AI assistants (Career, Booking or Marketing) for a draft, we send what you typed and the public parts of your profile (name, headline, bio, genre, city, roles, links and upcoming events) to Anthropic, who process it for us under a contract and don&apos;t use it to train their models. We keep your requests and drafts, and a note of what you chose to do with them (for example &ldquo;posted&rdquo;), for up to 2 years so you can see your history and we can count your daily allowance. The assistants never post, message anyone or spend money on their own: you always confirm first (legitimate interests: providing the feature you asked for).</p>
+          ),
+        },
+        {
           id: "link",
           title: "GRID Link pages",
           body: (

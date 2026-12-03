@@ -71,6 +71,7 @@ export default function Navbar() {
     { name: "Earnings", path: "/earnings", icon: EarningsIcon },
     { name: "GRID Link", path: "/link", icon: GridLinkIcon },
     { name: "Insights", path: "/insights", icon: InsightsIcon },
+    { name: "AI assistants", path: "/assistant", icon: InsightsIcon },
     { name: "Royalties", path: "/royalties", icon: RoyaltiesIcon },
     { name: "Rights", path: "/rights", icon: RoyaltiesIcon },
     { name: "Payments", path: "/payments", icon: PaymentsIcon },
