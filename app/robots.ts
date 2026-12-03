@@ -14,6 +14,7 @@ export default function robots(): MetadataRoute.Robots {
           "/dashboard/",
           "/settings/",
           "/my-tickets",
+          "/orders",
           "/messages/",
           "/notifications",
           "/checkout/",
