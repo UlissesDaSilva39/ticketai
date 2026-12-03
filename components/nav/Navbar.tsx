@@ -63,6 +63,7 @@ export default function Navbar() {
 
   const moreItems = [
     { name: "Live", path: "/live", icon: LiveIcon },
+    { name: "JUKE: For you", path: "/juke", icon: InsightsIcon },
     { name: "Services", path: "/services", icon: ServicesIcon },
     { name: "Boost", path: "/boost", icon: PromoteIcon },
     { name: "Pitch your track", path: "/submit", icon: SubmitIcon },
