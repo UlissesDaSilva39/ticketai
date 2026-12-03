@@ -1,332 +1,109 @@
-﻿'use client';
+﻿import Link from "next/link";
+import { redirect } from "next/navigation";
+import { CalendarDays, MapPin, Ticket } from "lucide-react";
+import { createServerSupabase } from "@/lib/supabase/server";
+import { Sidebar } from "@/components/sidebar/Sidebar";
 
-import { useState } from 'react';
-import Link from 'next/link';
-import {
-  CalendarIcon, MapPinIcon, TagIcon, XIcon, GiftIcon,
-  TrophyIcon, ChartIcon, DollarIcon,
-} from '@/components/people/Icons';
+export const dynamic = "force-dynamic";
+export const metadata = { title: "My tickets | GRID", description: "Your GRID tickets." };
 
-// ============ MOCK DATA ============
-const TICKETS = [
-  {
-    id: 't1',
-    eventTitle: 'Warehouse Sessions 12',
-    venue: 'Basement 44',
-    city: 'London',
-    date: 'Sat, 15 Nov 2026',
-    time: '22:00',
-    tier: 'General Admission',
-    price: 25.00,
-    status: 'confirmed',
-    banner: 'https://images.unsplash.com/photo-1574154893626-3b6e6f6dc55c?q=80&w=800&auto=format&fit=crop',
-    canResell: true,
-    canUpgrade: true,
-  },
-  {
-    id: 't2',
-    eventTitle: 'Paper Lions Jazz Night',
-    venue: 'The Jazz Cafe',
-    city: 'London',
-    date: 'Tue, 03 Nov 2026',
-    time: '20:00',
-    tier: 'VIP Table',
-    price: 85.00,
-    status: 'confirmed',
-    banner: 'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?q=80&w=800&auto=format&fit=crop',
-    canResell: false,
-    canUpgrade: false,
-  },
-  {
-    id: 't3',
-    eventTitle: 'Pomoer Odyssey Live',
-    venue: 'Village Underground',
-    city: 'London',
-    date: 'Thu, 22 Oct 2026',
-    time: '19:30',
-    tier: 'Early Bird',
-    price: 18.00,
-    status: 'used',
-    banner: 'https://images.unsplash.com/photo-1459749411175-04bf5292ceea?q=80&w=800&auto=format&fit=crop',
-    canResell: false,
-    canUpgrade: false,
-  },
-];
-
-const UPGRADES = [
-  { id: 'u1', name: 'VIP Soundcheck', price: 20, desc: 'Early entry + signed poster' },
-  { id: 'u2', name: 'Tour T-Shirt', price: 25, desc: 'Limited edition 2026 design' },
-];
-
-// ============ STYLES ============
-const s: Record<string, React.CSSProperties> = {
-  page: { background: '#f9fafb', minHeight: '100vh', fontFamily: 'system-ui, sans-serif', paddingBottom: 80 },
-  container: { maxWidth: 1100, margin: '0 auto', padding: '40px 24px' },
-  
-  header: { marginBottom: 32 },
-  h1: { margin: '0 0 8px', fontSize: 36, fontWeight: 800, color: '#111827', letterSpacing: '-0.02em' },
-  subtitle: { margin: 0, fontSize: 16, color: '#6b7280' },
-
-  // Filter tabs
-  tabRow: { display: 'flex', gap: 8, marginBottom: 32, borderBottom: '1px solid #e5e7eb', paddingBottom: 16, overflowX: 'auto' as const },
-  tab: { padding: '8px 16px', borderRadius: 999, fontSize: 14, fontWeight: 600, cursor: 'pointer', background: 'transparent', color: '#6b7280', border: '1px solid #e5e7eb' },
-  tabActive: { padding: '8px 16px', borderRadius: 999, fontSize: 14, fontWeight: 600, cursor: 'pointer', background: '#111827', color: '#ffffff', border: '1px solid #111827' },
-
-  // Ticket Cards
-  ticketGrid: { display: 'grid', gap: 20 },
-  ticketCard: { background: '#ffffff', borderRadius: 16, overflow: 'hidden', border: '1px solid #e5e7eb', display: 'flex', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' },
-  ticketCardUsed: { opacity: 0.6, filter: 'grayscale(0.5)' },
-  ticketBanner: { width: 200, backgroundSize: 'cover', backgroundPosition: 'center', position: 'relative', flexShrink: 0 },
-  ticketBannerOverlay: { position: 'absolute', inset: 0, background: 'linear-gradient(to right, rgba(0,0,0,0.4), transparent)' },
-  ticketBody: { padding: 24, flex: 1 },
-  ticketHeader: { display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 16, flexWrap: 'wrap' as const, gap: 12 },
-  eventTitle: { fontSize: 20, fontWeight: 800, margin: '0 0 4px', color: '#111827' },
-  eventVenue: { fontSize: 14, color: '#6b7280', margin: 0 },
-  
-  statusBadge: { fontSize: 11, fontWeight: 700, padding: '4px 10px', borderRadius: 999, textTransform: 'uppercase' as const, letterSpacing: '0.05em' },
-  statusConfirmed: { background: '#d1fae5', color: '#065f46' },
-  statusUsed: { background: '#e5e7eb', color: '#6b7280' },
-
-  metaGrid: { display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 16, marginBottom: 20 },
-  metaItem: { display: 'flex', alignItems: 'center', gap: 8, fontSize: 14, color: '#374151' },
-  metaLabel: { fontSize: 11, color: '#9ca3af', textTransform: 'uppercase' as const, letterSpacing: '0.05em', marginBottom: 4, fontWeight: 600 },
-
-  actionRow: { display: 'flex', gap: 12, flexWrap: 'wrap' as const },
-  btnPrimary: { padding: '10px 20px', borderRadius: 8, background: '#111827', color: '#ffffff', border: 'none', fontSize: 14, fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6 },
-  btnSecondary: { padding: '10px 20px', borderRadius: 8, background: '#ffffff', color: '#111827', border: '1px solid #d1d5db', fontSize: 14, fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6 },
-  btnDanger: { padding: '10px 20px', borderRadius: 8, background: '#ffffff', color: '#dc2626', border: '1px solid #fca5a5', fontSize: 14, fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6 },
-  btnUpgrade: { padding: '10px 20px', borderRadius: 8, background: 'linear-gradient(135deg, #7c5cff, #ff5c8a)', color: '#ffffff', border: 'none', fontSize: 14, fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6 },
-
-  // Modal
-  overlay: { position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(0,0,0,0.6)', display: 'grid', placeItems: 'center', zIndex: 100, padding: 24 },
-  modal: { background: '#ffffff', borderRadius: 16, padding: 32, width: '100%', maxWidth: 500, position: 'relative' },
-  modalTitle: { margin: '0 0 8px', fontSize: 22, fontWeight: 800 },
-  modalSub: { margin: '0 0 24px', fontSize: 14, color: '#6b7280' },
-  closeBtn: { position: 'absolute', top: 16, right: 16, background: 'none', border: 'none', cursor: 'pointer', color: '#6b7280', padding: 4 },
-
-  // Resale Modal
-  resaleBox: { background: '#eff6ff', border: '1px solid #93c5fd', borderRadius: 12, padding: 16, marginBottom: 20, fontSize: 13, color: '#1e40af', lineHeight: 1.6 },
-  priceRow: { display: 'flex', justifyContent: 'space-between', padding: '12px 0', borderBottom: '1px solid #e5e7eb', fontSize: 14 },
-  priceRowTotal: { display: 'flex', justifyContent: 'space-between', padding: '12px 0', fontSize: 18, fontWeight: 800 },
-
-  // Upsell Modal
-  upgradeCard: { border: '1px solid #e5e7eb', borderRadius: 12, padding: 16, marginBottom: 12, display: 'flex', justifyContent: 'space-between', alignItems: 'center', cursor: 'pointer' },
-  upgradeCardActive: { border: '2px solid #7c5cff', borderRadius: 12, padding: 16, marginBottom: 12, display: 'flex', justifyContent: 'space-between', alignItems: 'center', cursor: 'pointer', background: '#faf9ff' },
-  upgradeName: { fontSize: 15, fontWeight: 700, margin: '0 0 4px' },
-  upgradeDesc: { fontSize: 12, color: '#6b7280', margin: 0 },
-  upgradePrice: { fontSize: 16, fontWeight: 800 },
-
-  submitBtn: { width: '100%', padding: '14px 0', borderRadius: 12, background: 'linear-gradient(135deg, #7c5cff, #ff5c8a)', color: '#ffffff', border: 'none', fontSize: 15, fontWeight: 700, cursor: 'pointer', marginTop: 20 },
-  
-  successBox: { textAlign: 'center' as const, padding: '20px 0' },
-  successIcon: { fontSize: 64, marginBottom: 16 },
-
-  empty: { textAlign: 'center' as const, padding: '80px 24px', color: '#6b7280' },
+type Row = {
+  id: string;
+  status: string | null;
+  tier_name: string | null;
+  price_pence: number | null;
+  checked_in_at: string | null;
+  created_at: string;
+  events: { id: string; title: string; start_date: string; venue_name: string | null; venue_city: string | null; hero_image: string | null } | null;
 };
 
-export default function MyTicketsPage() {
-  const [activeTab, setActiveTab] = useState<'upcoming' | 'past'>('upcoming');
-  const [modal, setModal] = useState<'none' | 'resell' | 'upgrade' | 'success'>('none');
-  const [selectedTicket, setSelectedTicket] = useState<typeof TICKETS[0] | null>(null);
-  const [selectedUpgrades, setSelectedUpgrades] = useState<string[]>([]);
+const when = (iso: string) => new Date(iso).toLocaleString("en-GB", { timeZone: "Europe/London", weekday: "short", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+/** Current time, read outside render helpers for the "upcoming" cut-off. */
+function nowMs() {
+  return Date.now();
+}
+const STATUS: Record<string, string> = { valid: "Valid", active: "Valid", paid: "Valid", used: "Used", checked_in: "Used", refunded: "Refunded", cancelled: "Cancelled", resold: "Resold", transferred: "Transferred" };
 
-  const openResell = (ticket: typeof TICKETS[0]) => {
-    setSelectedTicket(ticket);
-    setModal('resell');
-  };
+// A member's real tickets, newest event first. Each opens the existing ticket page (QR code).
+export default async function MyTicketsPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
+  const supabase = await createServerSupabase();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect("/login?redirect=/my-tickets");
+  const tab = (await searchParams).tab === "past" ? "past" : "upcoming";
 
-  const openUpgrade = (ticket: typeof TICKETS[0]) => {
-    setSelectedTicket(ticket);
-    setSelectedUpgrades([]);
-    setModal('upgrade');
-  };
+  const { data, error } = await supabase
+    .from("tickets")
+    .select("id, status, tier_name, price_pence, checked_in_at, created_at, events(id, title, start_date, venue_name, venue_city, hero_image)")
+    .eq("user_id", user.id)
+    .order("created_at", { ascending: false })
+    .limit(200);
+  const rows = ((data ?? []) as unknown as Row[]).filter((r) => r.events);
+  const now = nowMs();
+  const upcoming = rows.filter((r) => new Date(r.events!.start_date).getTime() >= now - 6 * 3600 * 1000).sort((a, b) => +new Date(a.events!.start_date) - +new Date(b.events!.start_date));
+  const past = rows.filter((r) => !upcoming.includes(r));
+  const list = tab === "past" ? past : upcoming;
 
-  const toggleUpgrade = (id: string) => {
-    setSelectedUpgrades(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]);
-  };
-
-  const upcomingTickets = TICKETS.filter(t => t.status === 'confirmed');
-  const pastTickets = TICKETS.filter(t => t.status === 'used');
-  const visibleTickets = activeTab === 'upcoming' ? upcomingTickets : pastTickets;
+  const chip = (on: boolean) => `px-4 py-2 rounded-full text-sm font-semibold border transition-colors ${on ? "bg-emerald-600 border-emerald-600 text-white" : "bg-white dark:bg-zinc-900 border-gray-200 dark:border-zinc-700 text-gray-700 dark:text-gray-300 hover:border-emerald-400"}`;
+  const card = "bg-white dark:bg-zinc-900 rounded-2xl border border-gray-200 dark:border-zinc-800 shadow-sm";
 
   return (
-    <main style={s.page}>
-      <div style={s.container}>
-        
-        <div style={s.header}>
-          <h1 style={s.h1}>My Tickets</h1>
-          <p style={s.subtitle}>Your upcoming events, resale options, and upgrades.</p>
-        </div>
+    <div className="bg-gray-50 dark:bg-zinc-950 min-h-screen">
+      <div className="mx-auto max-w-[1400px] px-4 sm:px-6 py-6 grid grid-cols-12 gap-6">
+        <aside className="col-span-12 lg:col-span-3 hidden lg:block">
+          <Sidebar />
+        </aside>
+        <main className="col-span-12 lg:col-span-9 space-y-5 min-w-0">
+          <section className={`${card} p-6`}>
+            <h1 className="font-bold text-gray-900 dark:text-white text-2xl flex items-center gap-2"><Ticket className="w-6 h-6 text-emerald-600" aria-hidden="true" /> My tickets</h1>
+            <p className="text-sm text-gray-500 mt-1">Tickets you&apos;ve bought on GRID. Open one to show its QR code at the door.</p>
+            <nav className="mt-4 flex gap-2" aria-label="Tickets">
+              <Link href="/my-tickets" aria-current={tab === "upcoming" ? "page" : undefined} className={chip(tab === "upcoming")}>Upcoming <span className={tab === "upcoming" ? "text-emerald-100" : "text-gray-400"}>{upcoming.length}</span></Link>
+              <Link href="/my-tickets?tab=past" aria-current={tab === "past" ? "page" : undefined} className={chip(tab === "past")}>Past <span className={tab === "past" ? "text-emerald-100" : "text-gray-400"}>{past.length}</span></Link>
+            </nav>
+          </section>
 
-        {/* Filter Tabs */}
-        <div style={s.tabRow}>
-          <button style={activeTab === 'upcoming' ? s.tabActive : s.tab} onClick={() => setActiveTab('upcoming')}>
-            Upcoming ({upcomingTickets.length})
-          </button>
-          <button style={activeTab === 'past' ? s.tabActive : s.tab} onClick={() => setActiveTab('past')}>
-            Past ({pastTickets.length})
-          </button>
-        </div>
-
-        {/* Tickets List */}
-        {visibleTickets.length === 0 ? (
-          <div style={s.empty}>
-            <p style={{ fontSize: 18, fontWeight: 700, color: '#111827', marginBottom: 8 }}>No tickets here yet</p>
-            <p style={{ marginBottom: 24 }}>Browse events to find your next night out.</p>
-            <Link href="/discover/events" style={{ padding: '12px 24px', borderRadius: 8, background: '#111827', color: '#ffffff', fontWeight: 600, textDecoration: 'none' }}>
-              Find Events →
-            </Link>
-          </div>
-        ) : (
-          <div style={s.ticketGrid}>
-            {visibleTickets.map(ticket => (
-              <div key={ticket.id} style={{ ...s.ticketCard, ...(ticket.status === 'used' ? s.ticketCardUsed : {}) }}>
-                <div style={{ ...s.ticketBanner, backgroundImage: `url('${ticket.banner}')` }}>
-                  <div style={s.ticketBannerOverlay} />
-                </div>
-                <div style={s.ticketBody}>
-                  
-                  <div style={s.ticketHeader}>
-                    <div>
-                      <h3 style={s.eventTitle}>{ticket.eventTitle}</h3>
-                      <p style={s.eventVenue}>{ticket.venue} · {ticket.city}</p>
-                    </div>
-                    <span style={{ ...s.statusBadge, ...(ticket.status === 'confirmed' ? s.statusConfirmed : s.statusUsed) }}>
-                      {ticket.status === 'confirmed' ? 'Confirmed' : 'Used'}
-                    </span>
-                  </div>
-
-                  <div style={s.metaGrid}>
-                    <div>
-                      <div style={s.metaLabel}>Date</div>
-                      <div style={s.metaItem}><CalendarIcon width={14} height={14} /> {ticket.date}</div>
-                    </div>
-                    <div>
-                      <div style={s.metaLabel}>Time</div>
-                      <div style={s.metaItem}>{ticket.time}</div>
-                    </div>
-                    <div>
-                      <div style={s.metaLabel}>Tier</div>
-                      <div style={s.metaItem}><TagIcon width={14} height={14} /> {ticket.tier}</div>
-                    </div>
-                  </div>
-
-                  <div style={s.actionRow}>
-                    <Link href="/my-tickets/view" style={s.btnPrimary}>
-                      View Ticket →
+          {error ? (
+            <p className={`${card} p-8 text-center text-gray-600 dark:text-gray-400`}>Your tickets couldn&apos;t be loaded right now. Please try again in a minute.</p>
+          ) : list.length === 0 ? (
+            <section className={`${card} p-8 sm:p-12 text-center`}>
+              <span className="w-12 h-12 mx-auto rounded-xl bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-400 grid place-items-center" aria-hidden="true"><Ticket className="w-6 h-6" /></span>
+              <p className="font-bold text-gray-900 dark:text-white mt-3">{tab === "past" ? "No past tickets" : "No upcoming tickets"}</p>
+              <p className="text-sm text-gray-500 mt-1">Find something to go to and your tickets will appear here.</p>
+              <Link href="/whats-on" className="mt-4 inline-block px-5 py-2.5 rounded-full text-sm font-bold text-white bg-emerald-600 hover:bg-emerald-700">See what&apos;s on</Link>
+            </section>
+          ) : (
+            <ul className="space-y-3">
+              {list.map((t) => {
+                const e = t.events!;
+                const status = STATUS[(t.checked_in_at ? "used" : t.status ?? "valid").toLowerCase()] ?? t.status ?? "Valid";
+                return (
+                  <li key={t.id}>
+                    <Link href={`/tickets/${t.id}`} className={`${card} flex gap-4 p-3 hover:border-emerald-400 transition-colors`}>
+                      {e.hero_image ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={e.hero_image} alt="" className="w-24 h-24 rounded-xl object-cover flex-none" />
+                      ) : (
+                        <span className="w-24 h-24 rounded-xl bg-gradient-to-br from-emerald-700 to-zinc-900 text-white grid place-items-center flex-none" aria-hidden="true"><Ticket className="w-8 h-8" /></span>
+                      )}
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-[11px] font-bold uppercase tracking-wide text-emerald-700 dark:text-emerald-400"><CalendarDays className="inline w-3.5 h-3.5 mr-1" aria-hidden="true" />{when(e.start_date)}</span>
+                        <span className="block font-bold text-gray-900 dark:text-white mt-0.5 truncate">{e.title}</span>
+                        {(e.venue_name || e.venue_city) && <span className="block text-sm text-gray-500 truncate"><MapPin className="inline w-3.5 h-3.5 mr-0.5" aria-hidden="true" />{[e.venue_name, e.venue_city].filter(Boolean).join(", ")}</span>}
+                        <span className="mt-2 flex flex-wrap items-center gap-2 text-xs">
+                          <span className={`px-2 py-0.5 rounded-full font-bold ${status === "Valid" ? "bg-emerald-50 dark:bg-emerald-900/30 text-emerald-800 dark:text-emerald-300" : "bg-gray-100 dark:bg-zinc-800 text-gray-600 dark:text-gray-300"}`}>{status}</span>
+                          {t.tier_name && <span className="text-gray-500">{t.tier_name}</span>}
+                          {t.price_pence != null && <span className="text-gray-500">£{(t.price_pence / 100).toFixed(2)}</span>}
+                        </span>
+                      </span>
+                      <span className="self-center text-sm font-bold text-emerald-700 dark:text-emerald-400 flex-none">View</span>
                     </Link>
-                    {ticket.canUpgrade && (
-                      <button style={s.btnUpgrade} onClick={() => openUpgrade(ticket)}>
-                        <TrophyIcon width={14} height={14} /> Upgrade
-                      </button>
-                    )}
-                    {ticket.canResell && (
-                      <button style={s.btnDanger} onClick={() => openResell(ticket)}>
-                        <DollarIcon width={14} height={14} /> Resell
-                      </button>
-                    )}
-                    <button style={s.btnSecondary}>
-                      <GiftIcon width={14} height={14} /> Buy Merch
-                    </button>
-                  </div>
-
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </main>
       </div>
-
-      {/* ===== RESELL MODAL ===== */}
-      {modal === 'resell' && selectedTicket && (
-        <div style={s.overlay} onClick={() => setModal('none')}>
-          <div style={s.modal} onClick={e => e.stopPropagation()}>
-            <button style={s.closeBtn} onClick={() => setModal('none')}><XIcon width={20} height={20} /></button>
-            <h2 style={s.modalTitle}>Resell your ticket</h2>
-            <p style={s.modalSub}>{selectedTicket.eventTitle} · {selectedTicket.date}</p>
-
-            <div style={s.resaleBox}>
-              <strong>🔒 GRID Verified Resale</strong><br />
-              Tickets with an active instalment plan cannot be resold. Once fully paid, tickets can be listed at face value + up to 10%. (max £{(selectedTicket.price * 1.1).toFixed(2)}). GRID takes a 10% fee from the sale. Once listed, tickets cannot be cancelled.
-            </div>
-
-            <div style={s.priceRow}>
-              <span>Original price</span>
-              <span>£{selectedTicket.price.toFixed(2)}</span>
-            </div>
-            <div style={s.priceRow}>
-              <span>Your listing (capped)</span>
-              <span>£{(selectedTicket.price * 1.1).toFixed(2)}</span>
-            </div>
-            <div style={s.priceRow}>
-              <span>GRID fee (10%)</span>
-              <span>-£{(selectedTicket.price * 0.11).toFixed(2)}</span>
-            </div>
-            <div style={s.priceRowTotal}>
-              <span>You receive</span>
-              <span>£{(selectedTicket.price * 0.99).toFixed(2)}</span>
-            </div>
-
-            <button style={s.submitBtn} onClick={() => setModal('success')}>
-              List for £{(selectedTicket.price * 1.1).toFixed(2)} →
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* ===== UPGRADE MODAL ===== */}
-      {modal === 'upgrade' && selectedTicket && (
-        <div style={s.overlay} onClick={() => setModal('none')}>
-          <div style={s.modal} onClick={e => e.stopPropagation()}>
-            <button style={s.closeBtn} onClick={() => setModal('none')}><XIcon width={20} height={20} /></button>
-            <h2 style={s.modalTitle}>Upgrade your ticket</h2>
-            <p style={s.modalSub}>{selectedTicket.eventTitle} · {selectedTicket.tier}</p>
-
-            {UPGRADES.map(upg => (
-              <div
-                key={upg.id}
-                style={selectedUpgrades.includes(upg.id) ? s.upgradeCardActive : s.upgradeCard}
-                onClick={() => toggleUpgrade(upg.id)}
-              >
-                <div>
-                  <p style={s.upgradeName}>{upg.name}</p>
-                  <p style={s.upgradeDesc}>{upg.desc}</p>
-                </div>
-                <span style={s.upgradePrice}>+£{upg.price}</span>
-              </div>
-            ))}
-
-            <button style={s.submitBtn} onClick={() => setModal('success')}>
-              Add {selectedUpgrades.length} upgrade{selectedUpgrades.length === 1 ? '' : 's'} · £
-              {selectedUpgrades.reduce((sum, id) => {
-                const upg = UPGRADES.find(u => u.id === id);
-                return sum + (upg?.price || 0);
-              }, 0)}
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* ===== SUCCESS MODAL ===== */}
-      {modal === 'success' && (
-        <div style={s.overlay} onClick={() => setModal('none')}>
-          <div style={s.modal} onClick={e => e.stopPropagation()}>
-            <div style={s.successBox}>
-              <div style={s.successIcon}>🎉</div>
-              <h2 style={s.modalTitle}>Done!</h2>
-              <p style={s.modalSub}>
-                {selectedTicket && `Your ticket to ${selectedTicket.eventTitle} has been updated. Check your email for confirmation.`}
-              </p>
-              <button style={{ ...s.submitBtn, width: 'auto', padding: '14px 32px' }} onClick={() => setModal('none')}>
-                Back to My Tickets
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-    </main>
+    </div>
   );
 }
-

@@ -158,7 +158,7 @@ export default function GenericClubPage() {
       {/* 3. SOCIAL PROOF */}
       <section style={{ maxWidth: 900, margin: '40px auto 0', padding: '0 24px', textAlign: 'center' }}>
         <p style={{ fontSize: 14, color: '#6b7280', background: '#f3f4f6', display: 'inline-flex', alignItems: 'center', gap: 6, padding: '6px 16px', borderRadius: 20, fontWeight: 600 }}>
-          <BoltIcon /> Join 12+ members who joined this week
+          <BoltIcon /> Join the members of this community
         </p>
       </section>
 

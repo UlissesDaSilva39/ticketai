@@ -30,7 +30,7 @@ export function BandDualCTA() {
             same day. 3% per sale. No monthly fee.
           </p>
           <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm text-neutral-300">
-            <li>✓ 400+ venues</li>
+            <li>✓ Venues across the UK</li>
             <li>✓ Same-day payouts</li>
             <li>✓ Auto splits</li>
           </ul>

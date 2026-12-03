@@ -132,8 +132,8 @@ export default function SignupPage() {
           
           <ul className="space-y-3">
             {[
-              "Access to 10,000+ artists and venues",
-              "Secure Escrow payments on every deal",
+              "Connect with artists, venues and promoters",
+              "Protected payments on every booking",
               "Verified badges to build trust",
               "Free to start. No credit card required.",
             ].map((benefit, i) => (

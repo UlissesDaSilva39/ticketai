@@ -1,9 +1,10 @@
+// An EXAMPLE of how the board looks (made-up DJs and venues; no real venue names).
 const SAMPLE = [
-  { dj: 'DJ Proxy',        venue: 'Fabric',     city: 'London',     set: '1:00am',  fee: '£800' },
-  { dj: 'Nightshift Nina', venue: 'Hidden',     city: 'Manchester', set: '12:00am', fee: '£700' },
-  { dj: 'Berlin Bass',     venue: 'Kraftwerk',  city: 'Berlin',     set: '2:00am',  fee: 'EUR 1500' },
-  { dj: 'Selecta Jade',    venue: 'Printworks', city: 'London',     set: '1:30am',  fee: '£900' },
-  { dj: 'Techno Nation',   venue: 'Printworks', city: 'London',     set: '2:00am',  fee: '£1,200' },
+  { dj: 'Example DJ A',        venue: 'Warehouse Club', city: 'London',     set: '1:00am',  fee: '£800' },
+  { dj: 'Example DJ B', venue: 'Basement Rooms', city: 'Manchester', set: '12:00am', fee: '£700' },
+  { dj: 'Example DJ C',     venue: 'Old Power Station', city: 'Berlin',     set: '2:00am',  fee: 'EUR 1500' },
+  { dj: 'Example DJ D',    venue: 'Riverside Hall', city: 'London',     set: '1:30am',  fee: '£900' },
+  { dj: 'Example DJ E',   venue: 'Arch 12', city: 'London',     set: '2:00am',  fee: '£1,200' },
 ];
 
 export function LiveSetBoard() {
@@ -12,10 +13,10 @@ export function LiveSetBoard() {
       <div className="grid gap-10 lg:grid-cols-[1.1fr_1fr]">
         <div>
           <p className="text-xs font-semibold uppercase tracking-widest text-neutral-500">
-            Live set board
+            Live set board · example
           </p>
           <h2 className="mt-3 text-4xl font-black tracking-tight md:text-5xl">
-            18 DJs playing tonight across 7 cities.
+            See who&apos;s playing, and book a DJ directly.
           </h2>
           <p className="mt-4 max-w-xl text-lg text-neutral-600">
             Book a DJ directly, pay a deposit, sign the contract, and confirm

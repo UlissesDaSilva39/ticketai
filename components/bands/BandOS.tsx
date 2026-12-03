@@ -1,6 +1,6 @@
 const PILLARS = [
   { tag: '01 · BOOKINGS', title: 'Find venues, festivals, and private events',
-    body: 'Real-time availability across 400+ venues in the UK and EU. Filter by capacity, curfew, tech spec, and fee. Book a venue in three clicks.',
+    body: 'Real-time availability from venues on GRID. Filter by capacity, curfew, tech spec, and fee. Book a venue in three clicks.',
     cta: 'Book a venue →', href: '/venues' },
   { tag: '02 · LINEUP', title: 'Find support slots and touring partners',
     body: 'Search by genre, city, draw size, and availability. Send offers directly and manage the whole lineup in one dashboard.',

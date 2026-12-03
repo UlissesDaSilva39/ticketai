@@ -47,7 +47,7 @@ type VenueRow = {
 
 export default async function TicketDetailPage({ params }: Props) {
   const { id } = await params;
-  console.log("[ticket-page] UUID test:", UUID_RE.test(id), "for", id); if (!UUID_RE.test(id)) { console.error("[ticket-page] bad UUID:", id); notFound(); }
+  if (!UUID_RE.test(id)) notFound();
 
   const supabase = await createServerSupabase();
   const { data: { user } } = await supabase.auth.getUser();
@@ -59,7 +59,8 @@ export default async function TicketDetailPage({ params }: Props) {
     .eq("id", id)
     .maybeSingle();
 
-  console.log("[ticket-page] id=", id, "ticket=", ticket); if (!ticket) { console.error("[ticket-page] notFound for", id); notFound(); }
+  // Never log ticket contents: the QR token lets someone into the event.
+  if (!ticket) notFound();
   const t = ticket as TicketRow;
 
   // Only the owner can view

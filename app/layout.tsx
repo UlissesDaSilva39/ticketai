@@ -10,7 +10,7 @@ import SurveyPrompt from "@/components/surveys/SurveyPrompt";
 
 export const metadata: Metadata = {
   title: "GRID | The Music Industry Network",
-  description: "Get booked. Get paid. Find collabs, book gigs, and get paid via secure Escrow.",
+  description: "Get booked. Get paid. Find collabs, book gigs, and get paid securely.",
 };
 
 export default function RootLayout({

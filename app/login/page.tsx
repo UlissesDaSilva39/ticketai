@@ -67,8 +67,8 @@ function LoginForm() {
           <h2 className="text-4xl font-bold leading-tight">Welcome back to the industry&apos;s #1 music network.</h2>
           <p className="mt-4 text-lg text-emerald-50">Pick up where you left off. Get booked. Get paid.</p>
           <ul className="mt-8 space-y-3 text-emerald-50">
-            <li><span aria-hidden="true" className="text-emerald-200">&#10003;</span> Access to 10,000+ artists and venues</li>
-            <li><span aria-hidden="true" className="text-emerald-200">&#10003;</span> Secure Escrow payments on every deal</li>
+            <li><span aria-hidden="true" className="text-emerald-200">&#10003;</span> Connect with artists, venues and promoters</li>
+            <li><span aria-hidden="true" className="text-emerald-200">&#10003;</span> Protected payments on every booking</li>
             <li><span aria-hidden="true" className="text-emerald-200">&#10003;</span> Verified badges to build trust</li>
             <li><span aria-hidden="true" className="text-emerald-200">&#10003;</span> Licensing, Billboard and royalty splits</li>
           </ul>

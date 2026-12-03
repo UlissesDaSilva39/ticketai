@@ -8,7 +8,7 @@ type Offer = { id: string; text: string; cta: string; href: string };
 // EDIT THESE. Keep every claim true: no fake countdowns, fake scarcity or invented numbers.
 const OFFERS: Offer[] = [
   { id: "pro", text: "Try GRID Pro free for 30 days", cta: "Start free trial", href: "/pro" },
-  { id: "escrow", text: "Get paid safely with Escrow protection", cta: "See how it works", href: "/payments" },
+  { id: "escrow", text: "Get paid safely with protected payments", cta: "See how it works", href: "/services" },
   { id: "licensing", text: "Earn from licensing and royalty splits", cta: "Explore licensing", href: "/licensing" },
   { id: "verified", text: "Get verified and build trust", cta: "Get verified", href: "/verify" },
 ];

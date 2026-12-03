@@ -15,7 +15,7 @@ export function ArtistBookingCTA({
     <div className="bg-gradient-to-br from-gray-50 to-white dark:from-gray-900 dark:to-gray-950 border border-gray-200 dark:border-gray-800 rounded-xl p-6">
       <h2 className="text-lg font-bold text-gray-900 dark:text-gray-100 mb-2">Book this artist</h2>
       <p className="text-sm text-gray-600 dark:text-gray-400 mb-4">
-        Request a booking for your next event. Escrow protected — the artist gets paid after the show.
+        Request a booking for your next event. Payment protected — the artist gets paid after the show.
       </p>
       {isLoggedIn ? (
         <Link

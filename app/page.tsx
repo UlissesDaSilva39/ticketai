@@ -57,7 +57,7 @@ export default function LandingPage() {
               <span className="text-emerald-600">Get paid.</span>
             </h1>
             <p className="text-xl text-gray-600 dark:text-gray-400 mt-6 max-w-2xl mx-auto">
-              The all-in-one platform for artists, producers, and venues. Find collabs, book gigs, and get paid via secure Escrow.
+              The all-in-one platform for artists, producers, and venues. Find collabs, book gigs, and get paid securely.
             </p>
             <div className="flex flex-col sm:flex-row justify-center gap-3 mt-10">
               <Link href="/signup" className="bg-emerald-600 hover:bg-emerald-700 text-white text-base font-bold px-8 py-4 rounded-xl transition-colors shadow-lg shadow-emerald-600/30">
@@ -118,7 +118,7 @@ export default function LandingPage() {
             {[
               { num: "1", title: "Discover", desc: "Find collabs, gigs, and artists matched to your genre, city, and skillset.", icon: <MicIcon className="w-8 h-8" /> },
               { num: "2", title: "Collaborate", desc: "Chat, share tracks, and create split sheets. Everything in one place.", icon: <MusicIcon className="w-8 h-8" /> },
-              { num: "3", title: "Get Paid", desc: "Secure Escrow payments. Funds are held safely until the work is delivered.", icon: <BuildingIcon className="w-8 h-8" /> },
+              { num: "3", title: "Get Paid", desc: "Secure payments. Your money is held by Stripe until the work is delivered.", icon: <BuildingIcon className="w-8 h-8" /> },
             ].map((step) => (
               <div key={step.num} className="text-center">
                 <div className="w-16 h-16 bg-emerald-100 dark:bg-emerald-900/30 text-emerald-600 rounded-2xl flex items-center justify-center mx-auto mb-4">
@@ -141,7 +141,7 @@ export default function LandingPage() {
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {[
-            { title: "Escrow payments", body: "The client pays up front; you're paid when the work is delivered.", href: "/payments" },
+            { title: "Protected payments", body: "The client pays up front; the money is held by Stripe and you're paid when the work is delivered.", href: "/services" },
             { title: "Split sheets", body: "Agree who owns what before release, signed by everyone on the track.", href: "/splits" },
             { title: "Licence deals", body: "License your tracks to creators and brands with a standard agreement.", href: "/licensing" },
             { title: "Release builder", body: "Get your next release store-ready, with checks for artwork and metadata.", href: "/distribution" },

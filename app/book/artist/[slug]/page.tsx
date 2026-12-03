@@ -152,7 +152,7 @@ export default function ArtistBookingPage() {
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
               <ShieldIcon />
-              <span style={{ fontSize: 13 }}>Secure escrow payment</span>
+              <span style={{ fontSize: 13 }}>Secure payment, held until the gig</span>
             </div>
           </div>
         </div>
@@ -233,7 +233,7 @@ export default function ArtistBookingPage() {
               <h3 style={{ fontSize: 14, fontWeight: 800, margin: '0 0 16px', textTransform: 'uppercase', letterSpacing: 0.5, color: '#6b7280' }}>Why book through GRID</h3>
               <ul style={{ listStyle: 'none', padding: 0, margin: 0 }}>
                 {[
-                  'Secure escrow payment',
+                  'Secure payment, held until the gig',
                   'Auto-generated contracts',
                   '30% deposit, 70% after event',
                   'Money-back guarantee',

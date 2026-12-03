@@ -12,7 +12,7 @@ export function DualCTA() {
             FIND YOUR NEXT NIGHT OUT.
           </h2>
           <p className="mt-3 text-base text-neutral-600">
-            Browse 40+ events from verified promoters this weekend.
+            Browse events from verified promoters this weekend.
             Buy directly — no queue, no booking fee surprises.
           </p>
         </div>
@@ -36,7 +36,7 @@ export function DualCTA() {
           </p>
 
           <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm text-neutral-300">
-            <li>✓ 400+ venues</li>
+            <li>✓ Venues across the UK</li>
             <li>✓ Same-day payouts</li>
             <li>✓ Affiliate codes</li>
           </ul>

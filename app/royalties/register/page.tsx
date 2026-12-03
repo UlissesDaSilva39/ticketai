@@ -56,12 +56,12 @@ export default function RoyaltyRegisterPage() {
           </form>
         </div>
         <div className="text-center mt-12">
-          <p className="text-sm text-gray-500 dark:text-gray-400 mb-4">Trusted by independent artists across the UK and Europe</p>
+          <p className="text-sm text-gray-500 dark:text-gray-400 mb-4">Built for independent artists, producers and songwriters</p>
           <div className="flex items-center justify-center gap-8 opacity-60 flex-wrap">
-            <span className="font-semibold text-gray-900 dark:text-gray-100">DJ Poxy</span>
-            <span className="font-semibold text-gray-900 dark:text-gray-100">Paper Lions</span>
-            <span className="font-semibold text-gray-900 dark:text-gray-100">Basement Collective</span>
-            <span className="font-semibold text-gray-900 dark:text-gray-100">Analog Dreams</span>
+            <span className="font-semibold text-gray-900 dark:text-gray-100">Artists</span>
+            <span className="font-semibold text-gray-900 dark:text-gray-100">Producers</span>
+            <span className="font-semibold text-gray-900 dark:text-gray-100">Songwriters</span>
+            <span className="font-semibold text-gray-900 dark:text-gray-100">Labels</span>
           </div>
         </div>
       </div>

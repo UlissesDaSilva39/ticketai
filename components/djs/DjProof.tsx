@@ -1,18 +1,20 @@
-const LOGOS = ['Fabric', 'Printworks', 'Village Underground', 'Motion', 'YES', 'Brudenell'];
+// Genres GRID is built for (no venue or brand logos without their permission).
+const LOGOS = ['House', 'Techno', 'Drum & Bass', 'Garage', 'Afrobeats', 'Disco'];
 
+// What GRID does for DJs (features, not testimonials).
 const TESTIMONIALS = [
-  { quote: 'Sold my last club tour through GRID. No agents, no middlemen.',
-    name: 'DJ Proxy', role: 'House · London', stat: '£42k bookings' },
-  { quote: 'Three festival bookings through GRID. No middlemen.',
-    name: 'Nightshift Nina', role: 'Techno · Manchester', stat: '3 festival slots' },
-  { quote: 'First year where I actually made money. The splits tool saved us.',
-    name: 'Selecta Jade', role: 'DnB · London', stat: '£18k this year' },
+  { quote: 'Venues and promoters book you directly. No agent in the middle taking a cut.',
+    name: 'Direct bookings', role: 'For DJs', stat: 'Payment held until the gig' },
+  { quote: 'Share your mixes, tracks and EPK in one profile that promoters can find.',
+    name: 'One professional profile', role: 'For DJs', stat: 'Free to join' },
+  { quote: 'Split income with collaborators fairly, agreed and signed before release.',
+    name: 'Split sheets', role: 'For DJs and producers', stat: 'Signed by everyone' },
 ];
 
 export function DjProof() {
   return (
     <section className="border-t border-neutral-200 py-20">
-      <p className="text-xs font-semibold uppercase tracking-widest text-neutral-500">Trusted by</p>
+      <p className="text-xs font-semibold uppercase tracking-widest text-neutral-500">Made for every scene</p>
       <div className="mt-6 flex flex-wrap items-center gap-x-10 gap-y-4">
         {LOGOS.map((l) => (
           <span key={l} className="text-xl font-black tracking-tight text-neutral-400">{l}</span>
@@ -22,7 +24,7 @@ export function DjProof() {
         {TESTIMONIALS.map((t) => (
           <figure key={t.name}
             className="flex flex-col justify-between rounded-2xl border border-neutral-200 bg-white dark:bg-gray-900 p-6">
-            <blockquote className="text-base text-neutral-800">&ldquo;{t.quote}&rdquo;</blockquote>
+            <p className="text-base text-neutral-800">{t.quote}</p>
             <figcaption className="mt-6">
               <p className="text-sm font-semibold">{t.name}</p>
               <p className="text-xs text-neutral-500">{t.role}</p>

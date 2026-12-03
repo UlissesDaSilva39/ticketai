@@ -72,7 +72,7 @@ export default function PromoterClient({ id }: { id: string }) {
           <div className="space-y-6">
             <div className="border border-gray-200 dark:border-gray-800 rounded-xl p-6 shadow-sm">
               <h3 className="font-bold text-gray-900 dark:text-gray-100 mb-4">Work with {p.name}</h3>
-              <p className="text-sm text-gray-600 dark:text-gray-400 mb-6">Pitch your next event. Escrow protected.</p>
+              <p className="text-sm text-gray-600 dark:text-gray-400 mb-6">Pitch your next event. Payment protected.</p>
               <Link href="/signup" className="block w-full text-center bg-black text-white font-semibold py-3 rounded-lg hover:bg-gray-800 transition-colors">
                 Sign up
               </Link>

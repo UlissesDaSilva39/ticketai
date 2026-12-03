@@ -52,7 +52,7 @@ const TRENDING_SERVICES = [
 const WHY_GRID = [
   {
     Icon: IconShield,
-    title: 'Escrow payments',
+    title: 'Protected payments',
     desc: 'Money held safely until delivery is approved. No more "I never got paid" emails.',
   },
   {
@@ -70,7 +70,7 @@ const WHY_GRID = [
 const STEPS = [
   { n: '01', Icon: IconBrief,   title: 'Post a brief',   desc: 'What do you need? When? Budget?' },
   { n: '02', Icon: IconMessage, title: 'Get proposals',  desc: 'Vetted pros reply with quotes and timelines.' },
-  { n: '03', Icon: IconCheck,   title: 'Hire + pay',     desc: 'Escrow protects both sides. Deliver. Done.' },
+  { n: '03', Icon: IconCheck,   title: 'Hire + pay',     desc: 'Held payments protect both sides. Deliver. Done.' },
 ];
 
 export default function IndustryPage() {
@@ -128,13 +128,13 @@ export default function IndustryPage() {
 
             {/* SOCIAL PROOF */}
             <div className="mt-8 pt-6 border-t border-gray-100 dark:border-gray-800">
-              <p className="text-sm text-gray-500 dark:text-gray-400 mb-3">Trusted by the scene</p>
+              <p className="text-sm text-gray-500 dark:text-gray-400 mb-3">Built for everyone in music</p>
               <div className="flex flex-wrap justify-center gap-6 text-gray-400 text-sm font-medium">
-                <span>DJ Poxy</span>
-                <span>Basement 44</span>
-                <span>Voice Records</span>
-                <span>Pompeii Odyssey</span>
-                <span>Ulisses Booking</span>
+                <span>Artists</span>
+                <span>Producers</span>
+                <span>DJs</span>
+                <span>Venues</span>
+                <span>Promoters</span>
               </div>
             </div>
           </div>
@@ -290,7 +290,7 @@ export default function IndustryPage() {
             <div>
               <p className="text-5xl font-bold text-gray-300 mb-3">03</p>
               <h3 className="text-xl font-bold text-gray-900 dark:text-gray-100 mb-2">Deliver and get paid</h3>
-              <p className="text-gray-600 dark:text-gray-400">Escrow releases on approval. Weekly payouts via Stripe. Reference published publicly.</p>
+              <p className="text-gray-600 dark:text-gray-400">Payment is released on approval. Weekly payouts via Stripe. Reference published publicly.</p>
             </div>
           </div>
         </div>

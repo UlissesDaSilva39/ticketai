@@ -1,6 +1,6 @@
 const ITEMS: { big: string; small: string }[] = [
-  { big: "10,000+", small: "artists and venues" },
-  { big: "Escrow", small: "payments on every deal" },
+  { big: "Free", small: "to join and get booked" },
+  { big: "Protected", small: "payments held by Stripe" },
   { big: "Verified", small: "badges build trust" },
 ];
 
