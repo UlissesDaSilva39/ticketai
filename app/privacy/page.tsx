@@ -86,6 +86,13 @@ export default function PrivacyPage() {
           ),
         },
         {
+          id: "business",
+          title: "GRID Business",
+          body: (
+            <p>If you use GRID Business, your organisation&apos;s team can add contacts (for example venue bookers, promoters or press), a history of calls, emails and meetings, and tasks. For those contacts the organisation decides what to store and why, and GRID keeps the information on its behalf and only for that organisation&apos;s team. Every team change is kept in a permanent activity log. If you&apos;re listed as a contact by an organisation and want your details removed, contact that organisation or <Link href="/contact">contact us</Link>.</p>
+          ),
+        },
+        {
           id: "link",
           title: "GRID Link pages",
           body: (
