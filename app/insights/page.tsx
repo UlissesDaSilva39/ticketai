@@ -153,7 +153,7 @@ export default async function InsightsPage({ searchParams }: { searchParams: Pro
             <h2 className="font-bold text-gray-900 dark:text-white">Your platforms</h2>
             <p className="text-xs text-gray-500 mt-0.5">Public numbers, updated once a day. Growth is compared with the start of this period.</p>
             <ul className="mt-1 divide-y divide-gray-100 dark:divide-zinc-800">{d.platforms.map((p) => <PlatformRow key={p.platform} p={p} />)}</ul>
-            <p className="mt-2 text-[11px] text-gray-500">Streams and royalties aren&apos;t shared publicly by Spotify or Apple. YouTube numbers come from YouTube API Services (<a href="https://www.youtube.com/t/terms" target="_blank" rel="noreferrer" className="underline">YouTube Terms</a>, <a href="https://policies.google.com/privacy" target="_blank" rel="noreferrer" className="underline">Google Privacy Policy</a>); Spotify numbers come from the Spotify Web API.</p>
+            <p className="mt-2 text-[11px] text-gray-500">Streams and royalty money aren&apos;t shared publicly by Spotify or Apple: import your statements in <Link href="/royalties" className="underline font-semibold">Royalties</Link>. YouTube numbers come from YouTube API Services (<a href="https://www.youtube.com/t/terms" target="_blank" rel="noreferrer" className="underline">YouTube Terms</a>, <a href="https://policies.google.com/privacy" target="_blank" rel="noreferrer" className="underline">Google Privacy Policy</a>); Spotify numbers come from the Spotify Web API.</p>
           </section>
 
           <ReportCard days={days} initial={(d.report?.content as never) ?? null} initialDate={d.report?.created_at ?? null} canAi={!!ent.features.insights_ai_report} />
