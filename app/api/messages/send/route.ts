@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { isBlockedError, BLOCKED_TEXT } from "@/lib/privacy/blocks";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { sendNewMessageEmail } from "@/lib/email";
@@ -48,7 +49,7 @@ export async function POST(req: NextRequest) {
       .select("id, body, sender_id, created_at")
       .single();
 
-    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    if (error) return isBlockedError(error) ? NextResponse.json({ error: BLOCKED_TEXT }, { status: 403 }) : NextResponse.json({ error: error.message }, { status: 500 });
 
     await supabase
       .from("conversations")

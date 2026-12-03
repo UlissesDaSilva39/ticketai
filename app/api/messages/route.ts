@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { isBlockedError, BLOCKED_TEXT } from "@/lib/privacy/blocks";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { notifyServer } from "@/lib/notify-server";
@@ -53,7 +54,7 @@ export async function POST(req: NextRequest) {
 
   const text = `${typeof subject === "string" && subject.trim() ? `${subject.trim().slice(0, 120)}\n\n` : ""}${body.trim()}`;
   const { error: msgErr } = await supabase.from("messages").insert({ conversation_id: conversationId, sender_id: user.id, body: text });
-  if (msgErr) return NextResponse.json({ error: "Could not send the message." }, { status: 500 });
+  if (msgErr) return isBlockedError(msgErr) ? NextResponse.json({ error: BLOCKED_TEXT }, { status: 403 }) : NextResponse.json({ error: "Could not send the message." }, { status: 500 });
   await supabase.from("conversations").update({ last_message_at: new Date().toISOString() }).eq("id", conversationId);
 
   const { data: me } = await admin.from("profiles").select("full_name, username").eq("id", user.id).maybeSingle();

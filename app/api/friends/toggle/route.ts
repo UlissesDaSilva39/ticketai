@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { isBlockedError, BLOCKED_TEXT } from "@/lib/privacy/blocks";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { sendFriendRequestEmail } from "@/lib/email";
@@ -40,7 +41,7 @@ export async function POST(req: NextRequest) {
     });
 
     if (insertError) {
-      return NextResponse.json({ error: insertError.message }, { status: 500 });
+      return isBlockedError(insertError) ? NextResponse.json({ error: BLOCKED_TEXT }, { status: 403 }) : NextResponse.json({ error: insertError.message }, { status: 500 });
     }
 
     // Look up sender profile once, use for both in-app notification and email

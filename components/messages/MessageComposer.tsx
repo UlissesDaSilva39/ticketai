@@ -71,7 +71,8 @@ export default function MessageComposer({
       setBody("");
       router.push("/messages/" + conversationId);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Failed to send");
+      const m = (e as { message?: string } | null)?.message ?? "";
+      setError(m.includes("GRID_BLOCKED") ? "You can't message this account: one of you has blocked the other." : e instanceof Error ? e.message : "Failed to send");
     } finally {
       setBusy(false);
     }

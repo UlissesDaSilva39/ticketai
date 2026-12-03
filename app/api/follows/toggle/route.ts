@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { isBlockedError, BLOCKED_TEXT } from "@/lib/privacy/blocks";
 import { createServerSupabase } from "@/lib/supabase/server";
 
 type Body = {
@@ -50,6 +51,7 @@ export async function POST(req: NextRequest) {
           target_id: targetId,
         });
       if (error) {
+        if (isBlockedError(error)) return NextResponse.json({ error: BLOCKED_TEXT }, { status: 403 });
         return NextResponse.json({ error: error.message }, { status: 500 });
       }
     } else if (!shouldFollow && existing) {

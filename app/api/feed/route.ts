@@ -1,6 +1,7 @@
 ﻿import { NextResponse } from "next/server";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { hiddenUserIds, notInList } from "@/lib/privacy/blocks";
 
 export async function GET(req: Request) {
   const supabase = await createServerSupabase();
@@ -19,9 +20,12 @@ export async function GET(req: Request) {
     const { data: f } = await supabase.from("follows").select("target_id").eq("follower_id", user!.id).eq("target_type", "user").limit(2000);
     authorFilter = [user!.id, ...(f ?? []).map((r) => r.target_id as string)];
   }
+  // People you blocked, or who blocked you, don't appear in your feed.
+  const hidden = await hiddenUserIds(user?.id);
   const query = (cols: string) => {
     let q = supabase.from("posts").select(cols).order("created_at", { ascending: false }).range(offset, offset + limit - 1);
     if (authorFilter) q = q.in("author_id", authorFilter);
+    if (hidden.length) q = q.not("author_id", "in", notInList(hidden));
     return q;
   };
   // edited_at arrives with the 20261208 migration; until then, load without it.
@@ -46,7 +50,7 @@ export async function GET(req: Request) {
     const boostedIds = [...new Set((boosts ?? []).map((b) => b.post_id))];
     if (boostedIds.length) {
       const { data: boostedPosts } = await supabase.from("posts").select(POST_COLUMNS).in("id", boostedIds);
-      const pinned = ((boostedPosts ?? []) as unknown as Row[]).map((p) => ({ ...p, boosted: true }));
+      const pinned = ((boostedPosts ?? []) as unknown as Row[]).filter((p) => !hidden.includes(p.author_id)).map((p) => ({ ...p, boosted: true }));
       list = [...pinned, ...list.filter((p) => !boostedIds.includes(p.id))];
     }
   }
