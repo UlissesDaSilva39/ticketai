@@ -9,6 +9,7 @@ import { categoryLabel, conditionLabel, CONDITIONS, departmentById } from "@/lib
 import { loadGear, sellerName } from "@/lib/gear/server";
 import GearGallery from "./GearGallery";
 import GearBuyBox from "./GearBuyBox";
+import RememberView from "./RememberView";
 
 // A gear listing. Shareable: visitors can see it; buying needs an account.
 export const dynamic = "force-dynamic";
@@ -55,9 +56,10 @@ export default async function GearPage({ params }: { params: Promise<{ id: strin
   return (
     <div className="bg-gray-50 dark:bg-zinc-950 min-h-screen pb-12">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-6">
+        {!soldOut && <RememberView id={g.id} title={g.title} pricePence={g.price_pence} photo={photos[0] ?? null} dept={g.department} />}
         <nav className="text-xs text-gray-500" aria-label="Breadcrumb"><Link href="/marketplace" className="hover:text-emerald-700">Marketplace</Link> › <span>Gear</span> › <span>{dept?.label}</span> › <span>{categoryLabel(g.department, g.category)}</span></nav>
         <div className="mt-3 grid grid-cols-12 gap-6">
-          <div className={`${card} p-3 col-span-12 md:col-span-7 md:row-start-1`}><GearGallery photos={photos} title={g.title} emoji={dept?.emoji ?? "🎛️"} /></div>
+          <div className={`${card} p-3 col-span-12 md:col-span-7 md:row-start-1`}><GearGallery photos={photos} title={g.title} dept={g.department} /></div>
           {/* On phones the price and Buy now come straight after the photos. */}
           <section className="col-span-12 md:col-span-7 space-y-4 order-last md:order-none">
             {specs.length > 0 && (

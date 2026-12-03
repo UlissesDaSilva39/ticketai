@@ -1,7 +1,7 @@
 "use client";
 import HelpLink from "@/components/help/HelpLink";
 import { Suspense, useCallback, useEffect, useState } from "react";
-import { Rocket } from "lucide-react";
+import { BadgeCheck, Download, Lock, Mic2, Rocket, ShieldCheck, Truck, Wallet } from "lucide-react";
 import PromoteButton from "@/components/promote/PromoteButton";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -187,7 +187,7 @@ function Marketplace() {
           <div className="bg-white dark:bg-zinc-900 rounded-xl border border-gray-200 dark:border-zinc-800 p-6 shadow-sm">
             <h1 className="font-bold text-gray-900 dark:text-white text-2xl flex items-center gap-2"><MarketIcon className="w-6 h-6 text-emerald-600" /> GRID Marketplace</h1>
             <p className="text-sm text-gray-500 mt-1">Buy and sell gear (instruments, DJ, studio, live sound and stage), beats, sample packs, merch and studio services.</p>
-            <div className="flex gap-3 mt-4">
+            <div className="flex flex-wrap gap-3 mt-4">
               <Link href="/seller" className="border border-emerald-600 text-emerald-700 dark:text-emerald-400 text-sm font-bold px-5 py-2.5 rounded-lg transition-colors hover:bg-emerald-50 dark:hover:bg-emerald-900/20">Seller Dashboard</Link>
               {gear ? (
                 <Link href={me ? "/marketplace/gear/sell" : "/login?redirect=/marketplace/gear/sell"} className="bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold px-5 py-2.5 rounded-lg transition-colors shadow-sm">+ Sell your gear</Link>
@@ -195,20 +195,21 @@ function Marketplace() {
                 <button type="button" onClick={() => (me ? setSellOpen(true) : router.push("/login?redirect=/marketplace"))} className="bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold px-5 py-2.5 rounded-lg transition-colors shadow-sm">+ Sell on GRID</button>
               )}
               <Link href="/marketplace/orders" className="text-sm font-bold text-emerald-700 dark:text-emerald-400 px-2 py-2.5 hover:underline">My gear orders</Link>
+              <Link href="/submit" className="ml-auto text-sm font-bold text-emerald-700 dark:text-emerald-400 px-2 py-2.5 hover:underline inline-flex items-center gap-1.5"><Mic2 className="w-4 h-4" aria-hidden="true" />Pitch your track</Link>
             </div>
 
             <div className="bg-white dark:bg-zinc-900 rounded-xl border border-gray-200 dark:border-zinc-800 p-3 mt-4 flex flex-wrap gap-4 justify-center text-xs">
-              <span className="flex items-center gap-1.5 text-gray-700 dark:text-zinc-300"><span className="text-emerald-600 font-bold">✓</span>Real GRID members</span>
-              <span className="flex items-center gap-1.5 text-gray-700 dark:text-zinc-300"><span className="text-emerald-600 font-bold">✓</span>Secure checkout by Stripe</span>
+              <span className="flex items-center gap-1.5 text-gray-700 dark:text-zinc-300"><BadgeCheck className="w-4 h-4 text-emerald-600" aria-hidden="true" />Real GRID members</span>
+              <span className="flex items-center gap-1.5 text-gray-700 dark:text-zinc-300"><Lock className="w-4 h-4 text-emerald-600" aria-hidden="true" />Secure checkout by Stripe</span>
               {gear ? (
                 <>
-                  <span className="flex items-center gap-1.5 text-gray-700 dark:text-zinc-300"><span className="text-emerald-600 font-bold">✓</span>Payment held until your gear arrives</span>
-                  <span className="flex items-center gap-1.5 text-gray-700 dark:text-zinc-300"><span className="text-emerald-600 font-bold">✓</span>Delivery or local collection</span>
+                  <span className="flex items-center gap-1.5 text-gray-700 dark:text-zinc-300"><ShieldCheck className="w-4 h-4 text-emerald-600" aria-hidden="true" />Payment held until your gear arrives</span>
+                  <span className="flex items-center gap-1.5 text-gray-700 dark:text-zinc-300"><Truck className="w-4 h-4 text-emerald-600" aria-hidden="true" />Delivery or local collection</span>
                 </>
               ) : (
                 <>
-                  <span className="flex items-center gap-1.5 text-gray-700 dark:text-zinc-300"><span className="text-emerald-600 font-bold">✓</span>Sellers keep 100% of their price</span>
-                  <span className="flex items-center gap-1.5 text-gray-700 dark:text-zinc-300"><span className="text-emerald-600 font-bold">✓</span>Instant download</span>
+                  <span className="flex items-center gap-1.5 text-gray-700 dark:text-zinc-300"><Wallet className="w-4 h-4 text-emerald-600" aria-hidden="true" />Sellers keep 100% of their price</span>
+                  <span className="flex items-center gap-1.5 text-gray-700 dark:text-zinc-300"><Download className="w-4 h-4 text-emerald-600" aria-hidden="true" />Instant download</span>
                 </>
               )}
             </div>

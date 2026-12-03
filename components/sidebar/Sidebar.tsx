@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Bookmark, CalendarDays, Crown, Headphones, Rocket, ShoppingBag, Sparkles, Users, Wallet, Link2, BarChart3, Coins } from "lucide-react";
+import { Bookmark, CalendarDays, Crown, Headphones, Rocket, ShoppingBag, Sparkles, Users, Wallet, Link2, BarChart3, Coins, Mic2 } from "lucide-react";
 import { LiveSidebarLink } from "@/components/home/LiveNow";
 import { useMe, displayName, initials, roleLabel, compactNumber } from "@/lib/hooks/useMe";
 
@@ -14,6 +14,7 @@ const LINKS = [
   { href: "/royalties", label: "Royalties", Icon: Coins },
   { href: "/boost", label: "Boost", Icon: Rocket },
   { href: "/marketplace", label: "Marketplace", Icon: ShoppingBag },
+  { href: "/submit", label: "Pitch your track", Icon: Mic2 },
   { href: "/saved", label: "Saved Items", Icon: Bookmark },
   { href: "/groups", label: "Groups", Icon: Users },
   { href: "/events", label: "Events", Icon: CalendarDays },

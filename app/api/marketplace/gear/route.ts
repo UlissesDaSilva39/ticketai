@@ -35,6 +35,8 @@ export async function GET(req: NextRequest) {
   if (sp.get("delivery") === "1" && !near) query = query.not("shipping_pence", "is", null);
   if (sp.get("shops") === "1") query = query.eq("seller_type", "business");
   if (sp.get("offers") === "1") query = query.eq("accepts_offers", true);
+  if (sp.get("free") === "1") query = query.eq("shipping_pence", 0);
+  if (sp.get("drops") === "1") query = query.not("original_price_pence", "is", null);
   if (q) {
     const like = `%${q.replace(/[%_,()]/g, " ")}%`;
     query = query.or(`title.ilike.${like},brand.ilike.${like},model.ilike.${like}`);
@@ -43,6 +45,7 @@ export async function GET(req: NextRequest) {
   const { data, error } = await query.order(s.col, { ascending: s.asc }).limit(300);
   if (error) return NextResponse.json({ error: "Gear isn't available yet." }, { status: 503 });
   let rows = (data ?? []) as unknown as GearRow[];
+  if (sp.get("drops") === "1") rows = rows.filter((r) => r.original_price_pence !== null && r.original_price_pence > r.price_pence);
 
   // "Delivery, or collection near me": keep delivery items, plus collection items within the radius.
   let origin: { lat: number; lng: number; place: string | null } | null = null;
@@ -93,6 +96,7 @@ export async function GET(req: NextRequest) {
       acceptsOffers: r.accepts_offers, shippingPence: r.shipping_pence, collection: r.collection, location: r.location, postcodeArea: r.postcode_area,
       miles: distance.has(r.id) ? Math.round(distance.get(r.id)!) : null, photo: firstPhoto.get(r.id) ?? null, promoted: boosted.has(r.id),
       returnsDays: r.returns_days, seller: { id: r.seller_id, name: sellerName(sellerById.get(r.seller_id)) }, mine: user?.id === r.seller_id, saved: savedIds.has(r.id),
+      createdAt: r.created_at,
     })),
   });
 }
