@@ -135,7 +135,7 @@ export default function PrivacyPage() {
           title: "Your rights",
           body: (
             <>
-              <p>You have the right to access your data, correct it, delete it, restrict or object to how we use it, receive a copy in a portable format, and withdraw consent at any time. You can update most of your details in <Link href="/settings">Settings</Link>. Marketing emails are only sent if you opted in, and each one has an unsubscribe link.</p>
+              <p>You have the right to access your data, correct it, delete it, restrict or object to how we use it, receive a copy in a portable format, and withdraw consent at any time. You can update most of your details in <Link href="/settings">Settings</Link>. You can download a copy of your data at any time in <Link href="/settings/privacy">Settings → Privacy</Link>, where you can also block accounts. A block stops the other person messaging, connecting with or following you and hides your profile and posts from each other; we keep the block record until you unblock. Marketing emails are only sent if you opted in, and each one has an unsubscribe link.</p>
               <p>To make a request, use the <Link href="/contact">Contact page</Link> (topic: &ldquo;Copyright, privacy or legal request&rdquo;). We&apos;ll reply within one month. If you&apos;re unhappy with how we handle your data, you can complain to the Information Commissioner&apos;s Office at <a href="https://ico.org.uk" target="_blank" rel="noopener noreferrer">ico.org.uk</a>.</p>
             </>
           ),

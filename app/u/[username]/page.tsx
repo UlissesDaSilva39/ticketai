@@ -4,6 +4,8 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { EventCard } from "@/components/EventCard";
 import FriendButton from "@/components/FriendButton";
 import MessageButton from "@/components/MessageButton";
+import BlockButton from "@/components/privacy/BlockButton";
+import { blockBetween } from "@/lib/privacy/blocks";
 import TipButton from "@/components/coins/TipButton";
 import PromoteButton from "@/components/promote/PromoteButton";
 import { Crown } from "lucide-react";
@@ -38,6 +40,9 @@ export default async function PublicProfilePage({
   const displayName = profile.full_name && !profile.full_name.includes("@") ? profile.full_name : profile.username;
 
   const isOwnProfile = user?.id === profile.id;
+  // Blocks: someone who blocked you is hidden from you; someone you blocked shows an Unblock button.
+  const block = user && !isOwnProfile ? await blockBetween(user.id, profile.id) : null;
+  if (block === "blocked_me") return notFound();
 
   // Record the visit for "Who viewed your profile" (logged-in visitors only,
   // once per viewer per day; never blocks the page).
@@ -118,7 +123,13 @@ export default async function PublicProfilePage({
               {profile.bio}
             </p>
           )}
-          {!isOwnProfile && user && (
+          {block === "i_blocked" && (
+            <div className="flex flex-wrap items-center gap-3">
+              <p className="text-sm text-gray-600 dark:text-gray-400">You blocked this account. You can&apos;t message or connect with each other.</p>
+              <BlockButton userId={profile.id} name={displayName ?? "this account"} blocked />
+            </div>
+          )}
+          {!isOwnProfile && user && !block && (
             <div className="flex flex-wrap gap-3">
               <FriendButton
                 friendId={profile.id}
@@ -135,6 +146,7 @@ export default async function PublicProfilePage({
                 </Link>
               )}
               <TipButton targetType="profile" targetId={profile.id} creatorName={displayName ?? "this artist"} className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-sm font-bold border border-emerald-600 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-900/20 transition-colors" />
+              <BlockButton userId={profile.id} name={displayName ?? "this account"} blocked={false} />
             </div>
           )}
           {isOwnProfile && (

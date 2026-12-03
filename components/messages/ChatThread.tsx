@@ -25,7 +25,7 @@ export default function ChatThread({ threadId, currentUserId }: { threadId: stri
     setSending(true);
     const supabase = createClient();
     const { error } = await supabase.from('messages').insert({ thread_id: threadId, sender_id: currentUserId, body: text });
-    if (!error) setInput(''); else alert('Could not send: ' + error.message);
+    if (!error) setInput(''); else alert(error.message.includes('GRID_BLOCKED') ? "You can't message this account: one of you has blocked the other." : 'Could not send: ' + error.message);
     setSending(false);
   }  return (
     <div style={{ display: 'flex', flexDirection: 'column', height: 'calc(100vh - 200px)', maxHeight: '600px' }}>
