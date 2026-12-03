@@ -3,6 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BadgeCheck, ShieldCheck, Store, Truck, MapPin } from "lucide-react";
 import { createServerSupabase } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { offerStatus, type OfferRow } from "@/lib/gear/offers";
 import { categoryLabel, conditionLabel, CONDITIONS, departmentById } from "@/lib/gear/catalog";
 import { loadGear, sellerName } from "@/lib/gear/server";
 import GearGallery from "./GearGallery";
@@ -27,6 +29,19 @@ export default async function GearPage({ params }: { params: Promise<{ id: strin
   const { gear: g, photos, seller, sellerSales } = d;
   const { data: { user } } = await (await createServerSupabase()).auth.getUser();
   const mine = user?.id === g.seller_id;
+  // Has this member saved it, or got an open offer on it?
+  let saved = false;
+  let myOffer: { id: string; status: string; amount: number; counter: number | null; agreed: number | null; expires: string } | null = null;
+  if (user && !mine) {
+    const admin = createAdminClient();
+    const [{ data: s }, { data: offers }] = await Promise.all([
+      admin.from("marketplace_saves").select("listing_id").eq("user_id", user.id).eq("listing_id", g.id).maybeSingle(),
+      admin.from("marketplace_offers").select("id, status, amount_pence, counter_pence, agreed_pence, expires_at").eq("listing_id", g.id).eq("buyer_id", user.id).in("status", ["pending", "countered", "accepted"]).order("created_at", { ascending: false }).limit(1),
+    ]);
+    saved = !!s;
+    const o = offers?.[0] as (OfferRow & { id: string }) | undefined;
+    if (o && offerStatus(o) !== "expired") myOffer = { id: o.id, status: o.status, amount: o.amount_pence, counter: o.counter_pence, agreed: o.agreed_pence, expires: o.expires_at };
+  }
   const dept = departmentById(g.department);
   const cond = CONDITIONS.find((c) => c.id === g.condition);
   const soldOut = g.quantity < 1 || g.status !== "active";
@@ -67,7 +82,7 @@ export default async function GearPage({ params }: { params: Promise<{ id: strin
                 {g.collection && <li className="flex items-center gap-2"><MapPin className="w-4 h-4 text-emerald-600" aria-hidden="true" />Free collection{g.location || g.postcode_area ? ` in ${[g.location, g.postcode_area].filter(Boolean).join(", ")}` : ""}</li>}
               </ul>
               <div className="mt-4">
-                <GearBuyBox id={g.id} sellerId={g.seller_id} title={g.title} mine={mine} signedIn={!!user} soldOut={soldOut} delivery={g.shipping_pence !== null} collection={g.collection} pricePence={g.price_pence} shippingPence={g.shipping_pence ?? 0} quantity={g.quantity} status={g.status} />
+                <GearBuyBox id={g.id} sellerId={g.seller_id} title={g.title} mine={mine} signedIn={!!user} soldOut={soldOut} delivery={g.shipping_pence !== null} collection={g.collection} pricePence={g.price_pence} shippingPence={g.shipping_pence ?? 0} quantity={g.quantity} status={g.status} acceptsOffers={g.accepts_offers} saved={saved} myOffer={myOffer} />
               </div>
             </div>
             <div className="rounded-2xl bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-100 dark:border-emerald-900 p-4 text-sm text-gray-800 dark:text-gray-200">

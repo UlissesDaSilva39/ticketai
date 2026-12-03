@@ -6,6 +6,7 @@ import { CONDITIONS, departmentById, milesBetween, postcodeArea, validateGear } 
 import { locateArea } from "@/lib/gear/geo";
 import { GEAR_COLUMNS, photoPrefix, sellerName, type GearRow } from "@/lib/gear/server";
 import { promotedIds } from "@/lib/promote/server";
+import { alertSavedSearches } from "@/lib/gear/notify";
 
 export const dynamic = "force-dynamic";
 
@@ -78,6 +79,11 @@ export async function GET(req: NextRequest) {
   }
 
   const { data: { user } } = await (await createServerSupabase()).auth.getUser();
+  const savedIds = new Set<string>();
+  if (user && ids.length) {
+    const { data: sv } = await admin.from("marketplace_saves").select("listing_id").eq("user_id", user.id).in("listing_id", ids);
+    for (const x of sv ?? []) savedIds.add(x.listing_id as string);
+  }
   return NextResponse.json({
     near: near && origin ? { area: near, place: origin.place } : near ? { area: near, place: null, unknown: true } : null,
     facets,
@@ -86,7 +92,7 @@ export async function GET(req: NextRequest) {
       department: r.department, category: r.category, brand: r.brand, model: r.model, year: r.year, condition: r.condition, sellerType: r.seller_type,
       acceptsOffers: r.accepts_offers, shippingPence: r.shipping_pence, collection: r.collection, location: r.location, postcodeArea: r.postcode_area,
       miles: distance.has(r.id) ? Math.round(distance.get(r.id)!) : null, photo: firstPhoto.get(r.id) ?? null, promoted: boosted.has(r.id),
-      returnsDays: r.returns_days, seller: { id: r.seller_id, name: sellerName(sellerById.get(r.seller_id)) }, mine: user?.id === r.seller_id,
+      returnsDays: r.returns_days, seller: { id: r.seller_id, name: sellerName(sellerById.get(r.seller_id)) }, mine: user?.id === r.seller_id, saved: savedIds.has(r.id),
     })),
   });
 }
@@ -125,5 +131,7 @@ export async function POST(req: NextRequest) {
     await admin.from("marketplace_listings").delete().eq("id", row.id).eq("seller_id", user.id);
     return NextResponse.json({ error: "Couldn't save the photos. Please try again." }, { status: 500 });
   }
+  // Tell people whose "Alert me" search matches (never blocks the listing).
+  await alertSavedSearches({ id: row.id, seller_id: user.id, department: g.department, category: g.category, title: g.title, brand: g.brand, model: g.model, condition: g.condition, price_pence: g.price_pence, shipping_pence: g.shipping_pence, collection: g.collection, lat: geo?.lat ?? null, lng: geo?.lng ?? null, seller_type: g.seller_type, accepts_offers: g.accepts_offers }).catch((e) => console.error("[gear alerts]", e));
   return NextResponse.json({ ok: true, id: row.id });
 }

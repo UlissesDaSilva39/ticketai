@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { MAX_GEAR_PENCE, MIN_GEAR_PENCE } from "@/lib/gear/catalog";
+import { alertPriceDrop } from "@/lib/gear/notify";
 
 export const dynamic = "force-dynamic";
 
@@ -12,7 +13,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   const { data: { user } } = await (await createServerSupabase()).auth.getUser();
   if (!user) return NextResponse.json({ error: "Please log in." }, { status: 401 });
   const admin = createAdminClient();
-  const { data: g } = await admin.from("marketplace_listings").select("seller_id, price_pence, original_price_pence, status, kind").eq("id", id).maybeSingle();
+  const { data: g } = await admin.from("marketplace_listings").select("seller_id, title, price_pence, original_price_pence, status, kind").eq("id", id).maybeSingle();
   if (!g || g.kind !== "gear" || g.seller_id !== user.id || g.status === "deleted") return NextResponse.json({ error: "Not found." }, { status: 404 });
   const b = await req.json().catch(() => ({}));
   const patch: Record<string, unknown> = { updated_at: new Date().toISOString() };
@@ -33,5 +34,6 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   }
   const { error } = await admin.from("marketplace_listings").update(patch).eq("id", id).eq("seller_id", user.id);
   if (error) return NextResponse.json({ error: "Couldn't save." }, { status: 500 });
+  if (typeof patch.price_pence === "number" && patch.price_pence < g.price_pence) await alertPriceDrop({ id, title: g.title, seller_id: g.seller_id }, g.price_pence, patch.price_pence).catch(() => undefined);
   return NextResponse.json({ ok: true });
 }
