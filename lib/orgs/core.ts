@@ -43,4 +43,5 @@ export const ACTIVITY: Record<string, string> = {
   "org.create": "created the organisation", "org.update": "updated the organisation details",
   "member.invite": "invited", "member.accept": "joined", "member.decline": "declined the invitation",
   "member.role": "changed the role of", "member.remove": "removed", "member.leave": "left the team", "owner.transfer": "made the owner:",
+  "contact.create": "added a contact", "contact.delete": "deleted a contact", "contact.export": "downloaded the contacts", "task.create": "added a task", "task.done": "completed a task",
 };

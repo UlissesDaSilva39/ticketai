@@ -3,7 +3,7 @@ import { Building2 } from "lucide-react";
 import { kindLabel, roleLabel, type Role } from "@/lib/orgs/core";
 import type { Org } from "@/lib/orgs/server";
 
-const TABS = [{ id: "", label: "Overview" }, { id: "team", label: "Team" }];
+const TABS = [{ id: "", label: "Overview" }, { id: "contacts", label: "Contacts" }, { id: "tasks", label: "Tasks" }, { id: "team", label: "Team" }];
 
 /** Header and tabs for one organisation (same look as the rest of GRID). */
 export default function OrgShell({ org, role, tab, children }: { org: Org; role: Role; tab: string; children: React.ReactNode }) {
@@ -18,7 +18,7 @@ export default function OrgShell({ org, role, tab, children }: { org: Org; role:
             <p className="text-sm text-gray-600 dark:text-gray-400">{[kindLabel(org.kind), org.city].filter(Boolean).join(" · ")} · you&apos;re {roleLabel(role)}</p>
           </div>
         </div>
-        <nav aria-label="Organisation" className="flex gap-2 border-b border-gray-200 dark:border-gray-800">
+        <nav aria-label="Organisation" className="flex gap-2 overflow-x-auto border-b border-gray-200 dark:border-gray-800">
           {TABS.map((t) => <Link key={t.id} href={`/workspace/${org.slug}${t.id ? `/${t.id}` : ""}`} aria-current={tab === t.id ? "page" : undefined} className={`px-4 py-2 -mb-px text-sm font-semibold border-b-2 ${tab === t.id ? "border-emerald-600 text-emerald-700 dark:text-emerald-400" : "border-transparent text-gray-600 hover:text-gray-900 dark:text-gray-400"}`}>{t.label}</Link>)}
         </nav>
         {children}
