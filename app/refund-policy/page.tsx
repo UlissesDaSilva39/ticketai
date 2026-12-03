@@ -22,6 +22,7 @@ export default function RefundPolicyPage() {
                 <tr><td>Pro / Premium plan</td><td>Cancel any time; you keep access until the period ends. Charged by mistake or within 14 days of a new paid plan without using it: full refund.</td></tr>
                 <tr><td>Event tickets</td><td>Full refund (including fees) if the event is cancelled, moved and you can&apos;t go, or materially changed.</td></tr>
                 <tr><td>Marketplace digital items (beats, sample packs)</td><td>Refund if faulty, not as described or not delivered. Not once downloaded if you just changed your mind.</td></tr>
+                <tr><td>Marketplace gear (instruments, equipment)</td><td>Payment held until you have it. Refund if it never arrives, isn&apos;t sent within 7 days, or isn&apos;t as described. Shops: 14 days to cancel.</td></tr>
                 <tr><td>Marketplace merch</td><td>14 days to cancel after delivery (unused, in original condition), plus refunds if faulty.</td></tr>
                 <tr><td>Marketplace services</td><td>Refund if the service isn&apos;t provided as agreed.</td></tr>
                 <tr><td>GRID Services (musicians, engineers, DJs)</td><td>Payment is held until you approve. Problem? Report it before release for a refund decision. On-site bookings follow the seller&apos;s cancellation policy.</td></tr>
@@ -73,6 +74,21 @@ export default function RefundPolicyPage() {
                 <li><strong>Services</strong> (mixing, mastering, features and so on): refund if the service isn&apos;t provided as agreed. Partly completed work may be refunded in part.</li>
               </ul>
               <p>If a refund is given, the GRID fee is refunded too. Sellers&apos; earnings for refunded orders are taken back from their balance.</p>
+            </>
+          ),
+        },
+        {
+          id: "gear",
+          title: "Marketplace gear (instruments and equipment)",
+          body: (
+            <>
+              <p>GRID holds your payment and only releases it to the seller when you confirm you have the gear, or automatically 10 days after it was sent with tracking (3 days after collection) if you don&apos;t report a problem. Check it as soon as it arrives.</p>
+              <ul>
+                <li><strong>Not sent within 7 days:</strong> cancel from My gear orders for a full refund, automatically.</li>
+                <li><strong>Never arrived, damaged, or not as described:</strong> choose &ldquo;Report a problem&rdquo; before the payment is released. The payment stays on hold while GRID reviews it, and we may ask you to return the item before refunding.</li>
+                <li><strong>Bought from a shop</strong> (marked &ldquo;Shop&rdquo;): you can also cancel within at least 14 days of receiving it, for any reason, under the Consumer Contracts Regulations; the shop&apos;s listing says how to return it.</li>
+                <li><strong>Bought from a private seller:</strong> the gear must be as described; there&apos;s no right to return it just because you changed your mind, unless the seller offers returns.</li>
+              </ul>
             </>
           ),
         },

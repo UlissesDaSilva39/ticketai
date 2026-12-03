@@ -15,6 +15,7 @@ type Def<T extends number | boolean> = { label: string; values: Record<Tier, T> 
 export const FEATURES = {
   new_chats_per_week: { label: "New conversations you can start each week", values: { free: 5, pro: 30, premium: Infinity } } as Def<number>,
   groups_owned: { label: "Groups you can run", values: { free: 1, pro: 3, premium: 10 } } as Def<number>,
+  gear_fee_rate: { label: "GRID fee on gear sales (paid by the seller)", values: { free: 0.06, pro: 0.06, premium: 0.03 } } as Def<number>,
   seller_fee_rate: { label: "GRID selling fee on Marketplace and Licensing sales", values: { free: 0.1, pro: 0.1, premium: 0.05 } } as Def<number>,
   monthly_post_boosts: { label: "Free post boosts each month (pinned 24h)", values: { free: 0, pro: 0, premium: 1 } } as Def<number>,
   see_profile_viewers: { label: "See who viewed your profile", values: { free: false, pro: false, premium: true } } as Def<boolean>,

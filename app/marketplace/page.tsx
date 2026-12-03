@@ -8,6 +8,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { MarketIcon, BookmarkIcon, UsersIcon, CalendarSVG, NoteIcon } from "@/components/MusicIcons";
 import { useMe, displayName, initials, roleLabel } from "@/lib/hooks/useMe";
 import SellModal, { FEE_RATE, TYPE_LABEL, gbp, type Kind } from "@/components/marketplace/SellModal";
+import GearBrowser from "@/components/marketplace/GearBrowser";
 
 // GRID Marketplace: real listings, Stripe checkout (test mode), downloads after
 // payment, and "Sell on GRID" to create listings. Same layout as before.
@@ -61,6 +62,8 @@ function Marketplace() {
   const myName = displayName(me?.profile, me?.user.email);
 
   const [tab, setTab] = useState<Kind | null>(null);
+  // Gear (instruments, DJ, studio, live and stage) is the first tab and opens by default.
+  const [gear, setGear] = useState(params.get("tab") !== "digital");
   const [listings, setListings] = useState<Listing[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
 
@@ -183,28 +186,44 @@ function Marketplace() {
         <main className="col-span-12 lg:col-span-9 space-y-4">
           <div className="bg-white dark:bg-zinc-900 rounded-xl border border-gray-200 dark:border-zinc-800 p-6 shadow-sm">
             <h1 className="font-bold text-gray-900 dark:text-white text-2xl flex items-center gap-2"><MarketIcon className="w-6 h-6 text-emerald-600" /> GRID Marketplace</h1>
-            <p className="text-sm text-gray-500 mt-1">Buy and sell beats, sample packs, merch, and studio services.</p>
+            <p className="text-sm text-gray-500 mt-1">Buy and sell gear (instruments, DJ, studio, live sound and stage), beats, sample packs, merch and studio services.</p>
             <div className="flex gap-3 mt-4">
               <Link href="/seller" className="border border-emerald-600 text-emerald-700 dark:text-emerald-400 text-sm font-bold px-5 py-2.5 rounded-lg transition-colors hover:bg-emerald-50 dark:hover:bg-emerald-900/20">Seller Dashboard</Link>
-              <button type="button" onClick={() => (me ? setSellOpen(true) : router.push("/login?redirect=/marketplace"))} className="bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold px-5 py-2.5 rounded-lg transition-colors shadow-sm">+ Sell on GRID</button>
+              {gear ? (
+                <Link href={me ? "/marketplace/gear/sell" : "/login?redirect=/marketplace/gear/sell"} className="bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold px-5 py-2.5 rounded-lg transition-colors shadow-sm">+ Sell your gear</Link>
+              ) : (
+                <button type="button" onClick={() => (me ? setSellOpen(true) : router.push("/login?redirect=/marketplace"))} className="bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold px-5 py-2.5 rounded-lg transition-colors shadow-sm">+ Sell on GRID</button>
+              )}
+              <Link href="/marketplace/orders" className="text-sm font-bold text-emerald-700 dark:text-emerald-400 px-2 py-2.5 hover:underline">My gear orders</Link>
             </div>
 
             <div className="bg-white dark:bg-zinc-900 rounded-xl border border-gray-200 dark:border-zinc-800 p-3 mt-4 flex flex-wrap gap-4 justify-center text-xs">
               <span className="flex items-center gap-1.5 text-gray-700 dark:text-zinc-300"><span className="text-emerald-600 font-bold">✓</span>Real GRID members</span>
               <span className="flex items-center gap-1.5 text-gray-700 dark:text-zinc-300"><span className="text-emerald-600 font-bold">✓</span>Secure checkout by Stripe</span>
-              <span className="flex items-center gap-1.5 text-gray-700 dark:text-zinc-300"><span className="text-emerald-600 font-bold">✓</span>Sellers keep 100% of their price</span>
-              <span className="flex items-center gap-1.5 text-gray-700 dark:text-zinc-300"><span className="text-emerald-600 font-bold">✓</span>Instant download</span>
+              {gear ? (
+                <>
+                  <span className="flex items-center gap-1.5 text-gray-700 dark:text-zinc-300"><span className="text-emerald-600 font-bold">✓</span>Payment held until your gear arrives</span>
+                  <span className="flex items-center gap-1.5 text-gray-700 dark:text-zinc-300"><span className="text-emerald-600 font-bold">✓</span>Delivery or local collection</span>
+                </>
+              ) : (
+                <>
+                  <span className="flex items-center gap-1.5 text-gray-700 dark:text-zinc-300"><span className="text-emerald-600 font-bold">✓</span>Sellers keep 100% of their price</span>
+                  <span className="flex items-center gap-1.5 text-gray-700 dark:text-zinc-300"><span className="text-emerald-600 font-bold">✓</span>Instant download</span>
+                </>
+              )}
             </div>
           </div>
 
           <div className="flex gap-2 overflow-x-auto pb-2">
+            <button type="button" onClick={() => setGear(true)} aria-pressed={gear} className={`px-4 py-2 rounded-full text-sm font-semibold transition-colors whitespace-nowrap ${gear ? "bg-emerald-600 text-white" : "bg-white dark:bg-zinc-900 border border-gray-200 dark:border-zinc-800 text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-zinc-800"}`}>Gear</button>
             {TABS.map((t) => (
-              <button key={t.label} type="button" onClick={() => setTab(t.kind)} aria-pressed={tab === t.kind} className={`px-4 py-2 rounded-full text-sm font-semibold transition-colors whitespace-nowrap ${tab === t.kind ? "bg-emerald-600 text-white" : "bg-white dark:bg-zinc-900 border border-gray-200 dark:border-zinc-800 text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-zinc-800"}`}>
+              <button key={t.label} type="button" onClick={() => { setGear(false); setTab(t.kind); }} aria-pressed={!gear && tab === t.kind} className={`px-4 py-2 rounded-full text-sm font-semibold transition-colors whitespace-nowrap ${!gear && tab === t.kind ? "bg-emerald-600 text-white" : "bg-white dark:bg-zinc-900 border border-gray-200 dark:border-zinc-800 text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-zinc-800"}`}>
                 {t.label}
               </button>
             ))}
           </div>
 
+          {gear ? <GearBrowser /> : (<>
           {loadError && <p role="alert" className="text-sm text-red-600">{loadError}</p>}
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -274,6 +293,7 @@ function Marketplace() {
               </div>
             ))}
           </div>
+          </>)}
         </main>
       </div>
 

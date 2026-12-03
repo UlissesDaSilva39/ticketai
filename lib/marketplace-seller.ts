@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { effectiveRelease, type HeldOrder } from "@/lib/gear/catalog";
 
 // Seller balance rules (server-only). Earnings clear HOLD_DAYS after payment
 // (refund/chargeback buffer); requested and paid withdrawals are deducted.
@@ -22,8 +23,8 @@ export type SellerBalance = {
 export type IncomeSource = "marketplace" | "licensing" | "live" | "reviews" | "tips" | "backstage" | "services";
 
 export async function sellerBalance(db: SupabaseClient, sellerId: string): Promise<SellerBalance> {
-  const [{ data: orders }, payoutsRes, licencesRes, giftsRes, repliesRes, tipsRes, backstageRes, servicesRes] = await Promise.all([
-    db.from("marketplace_orders").select("id, listing_id, amount_pence, paid_at").eq("seller_id", sellerId).eq("status", "paid"),
+  const [{ data: ordersFull, error: ordersErr }, payoutsRes, licencesRes, giftsRes, repliesRes, tipsRes, backstageRes, servicesRes] = await Promise.all([
+    db.from("marketplace_orders").select("id, listing_id, amount_pence, paid_at, status, held, delivery_method, shipped_at, received_at, release_at, released_at, problem_at, refunded_at").eq("seller_id", sellerId).eq("status", "paid"),
     db.from("marketplace_payouts").select("id, amount_pence, status, created_at, paid_at").eq("seller_id", sellerId).order("created_at", { ascending: false }),
     // Licence deals earn into the same balance (table may not exist yet: treat as none).
     db.from("licence_deals").select("id, listing_id, amount_pence, paid_at").eq("seller_id", sellerId).eq("status", "active"),
@@ -38,6 +39,10 @@ export async function sellerBalance(db: SupabaseClient, sellerId: string): Promi
     // GRID Services: released once the buyer approves (or it auto-releases).
     db.from("service_orders").select("id, seller_earn_pence, completed_at").eq("seller_id", sellerId).eq("released", true),
   ]);
+  // Before the gear migration has run the new columns don't exist yet: fall back to the old query.
+  const orders = ordersErr
+    ? ((await db.from("marketplace_orders").select("id, listing_id, amount_pence, paid_at, status").eq("seller_id", sellerId).eq("status", "paid")).data ?? []).map((o) => ({ ...o, held: false }))
+    : ordersFull;
   const extra = [
     ...(repliesRes.error ? [] : (repliesRes.data ?? []).map((r) => ({ id: r.id, listing_id: "submission", amount_pence: r.reviewer_earn_pence, paid_at: r.replied_at, source: "reviews" as const }))),
     ...(tipsRes.error ? [] : (tipsRes.data ?? []).map((t) => ({ id: t.id, listing_id: t.target_id, amount_pence: t.creator_earn_pence, paid_at: t.created_at, source: "tips" as const }))),
@@ -48,7 +53,10 @@ export async function sellerBalance(db: SupabaseClient, sellerId: string): Promi
     ? []
     : (giftsRes.data ?? []).map((g) => ({ id: g.id, listing_id: g.stream_id, amount_pence: g.host_earn_pence, paid_at: g.created_at, source: "live" as const }));
   const paid = [
-    ...(orders ?? []).map((o) => ({ ...o, source: "marketplace" as const })),
+    // Gear payments are held until the buyer has the item: they only count once released.
+    ...(orders ?? [])
+      .map((o) => ({ id: o.id, listing_id: o.listing_id, amount_pence: o.amount_pence, paid_at: effectiveRelease({ ...o, held: !!(o as { held?: boolean }).held } as HeldOrder), source: "marketplace" as const }))
+      .filter((o) => o.paid_at !== null),
     ...(licencesRes.error ? [] : licencesRes.data ?? []).map((o) => ({ ...o, source: "licensing" as const })),
     ...gifts,
     ...extra,

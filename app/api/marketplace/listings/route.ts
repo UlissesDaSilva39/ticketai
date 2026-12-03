@@ -27,6 +27,7 @@ export async function GET(req: NextRequest) {
     .order("created_at", { ascending: false })
     .limit(60);
   if (isKind(kind)) q = q.eq("kind", kind);
+  else q = q.neq("kind", "gear"); // gear has its own tab and search
   const { data: newest, error } = await q;
   if (error) {
     // Table not created yet (migration not applied): show an empty marketplace.
@@ -44,6 +45,7 @@ export async function GET(req: NextRequest) {
       .eq("status", "active")
       .in("id", boosted);
     if (isKind(kind)) pq = pq.eq("kind", kind);
+    else pq = pq.neq("kind", "gear");
     promotedRows = (await pq).data ?? [];
   }
   const promotedSet = new Set(promotedRows.map((r) => r.id));

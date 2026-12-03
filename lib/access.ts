@@ -57,6 +57,8 @@ const PUBLIC_PATTERNS: RegExp[] = [
   // GRID LIVE rooms (shared links; chatting and gifting still need login)
   new RegExp(`^/live/[0-9a-f-]{36}$`),
   new RegExp(`^/services/[0-9a-f-]{36}$`),
+  // GRID Marketplace gear listings (buying still requires login)
+  new RegExp(`^/marketplace/gear/[0-9a-f-]{36}$`),
   // Group pages (public groups show a short preview to guests; private ones show nothing)
   new RegExp(`^/groups/${not("new")}${SEG}$`),
   // Backstage join pages (joining and reading posts still need login)
