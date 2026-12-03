@@ -14,6 +14,8 @@ export function ClientLayout({ children }: { children: React.ReactNode }) {
   const { me, loading } = useMe();
 
   const bare = BARE_ROUTES.includes(pathname) || pathname.startsWith("/auth/");
+  // A member's GRID Link page (/@username) is their space: no GRID help bubble on it.
+  const linkPage = /^\/(@|link\/)[^/]+$/.test(pathname);
 
   // Members get the full app menu; logged-out visitors (only ever on public
   // pages, see lib/access.ts) get a simple Log in / Sign up bar.
@@ -25,7 +27,7 @@ export function ClientLayout({ children }: { children: React.ReactNode }) {
       {topBar}
       {children}
       {/* Remi: guide + GRID Support for members; support only for visitors (prospects). */}
-      {!bare && !loading && <GuideAssistant guest={!me} />}
+      {!bare && !linkPage && !loading && <GuideAssistant guest={!me} />}
       {me && <CoinsReturn />}
     </>
   );
