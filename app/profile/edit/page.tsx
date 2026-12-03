@@ -21,6 +21,10 @@ export default async function EditProfilePage() {
     redirect("/profile/edit");
   }
 
+  // Roles live in their own column (added by a later migration): load them separately so the page works before it runs.
+  const { data: rolesRow } = await supabase.from("profiles").select("music_roles").eq("id", user.id).maybeSingle();
+  const music_roles = ((rolesRow as { music_roles?: string[] } | null)?.music_roles ?? []) as string[];
+
   return (
     <div className="bg-gray-50 dark:bg-gray-950 min-h-screen">
       <div className="mx-auto max-w-2xl px-6 py-10">
@@ -33,7 +37,7 @@ export default async function EditProfilePage() {
         >
           Edit profile
         </h1>
-        <EditProfileForm profile={profile} />
+        <EditProfileForm profile={{ ...profile, music_roles }} />
       </div>
     </div>
   );
