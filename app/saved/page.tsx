@@ -4,9 +4,12 @@ import { Bookmark, CalendarDays, MessageCircle, Music2 } from "lucide-react";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { Sidebar } from "@/components/sidebar/Sidebar";
 import UnsaveButton from "./UnsaveButton";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { conditionLabel } from "@/lib/gear/catalog";
+import RemoveAlert from "./RemoveAlert";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Saved items | GRID", description: "Posts and events you saved on GRID." };
+export const metadata = { title: "Saved items | GRID", description: "Posts, events and gear you saved on GRID." };
 
 type Post = { id: string; author_id: string; body: string | null; image_url: string | null; audio_title: string | null; created_at: string };
 type SavedEvent = { event_id: string; created_at: string; events: { id: string; title: string; start_date: string | null; hero_image: string | null } | null };
@@ -17,7 +20,20 @@ export default async function SavedPage({ searchParams }: { searchParams: Promis
   const supabase = await createServerSupabase();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login?redirect=/saved");
-  const tab = (await searchParams).tab === "events" ? "events" : "posts";
+  const sp = await searchParams;
+  const tab = sp.tab === "events" ? "events" : sp.tab === "gear" ? "gear" : "posts";
+  // Saved gear (price-drop alerts) and "Alert me" searches.
+  const admin = createAdminClient();
+  const [savesRes, alertsRes] = await Promise.all([
+    admin.from("marketplace_saves").select("listing_id, saved_price_pence, created_at").eq("user_id", user.id).order("created_at", { ascending: false }).limit(100),
+    admin.from("marketplace_saved_searches").select("id, label, created_at, last_alert_at").eq("user_id", user.id).eq("active", true).order("created_at", { ascending: false }),
+  ]);
+  const saveRows = savesRes.data ?? [];
+  const { data: gearRows } = saveRows.length ? await admin.from("marketplace_listings").select("id, title, price_pence, condition, status, quantity, cover_url").in("id", saveRows.map((r) => r.listing_id)) : { data: [] };
+  const gearById = new Map((gearRows ?? []).map((g) => [g.id as string, g]));
+  const savedGear = saveRows.map((r) => ({ ...r, g: gearById.get(r.listing_id) })).filter((r) => r.g && r.g.status !== "deleted");
+  const alerts = alertsRes.data ?? [];
+  const money = (p: number) => `£${(p / 100).toLocaleString("en-GB", { minimumFractionDigits: p % 100 ? 2 : 0, maximumFractionDigits: 2 })}`;
 
   const [savedPostsRes, eventsRes] = await Promise.all([
     supabase.from("saved_posts").select("post_id, created_at").eq("user_id", user.id).order("created_at", { ascending: false }).limit(100),
@@ -45,14 +61,61 @@ export default async function SavedPage({ searchParams }: { searchParams: Promis
         <main className="col-span-12 lg:col-span-9 space-y-5 min-w-0">
           <section className={`${card} p-6`}>
             <h1 className="font-bold text-gray-900 dark:text-white text-2xl flex items-center gap-2"><Bookmark className="w-6 h-6 text-emerald-600" aria-hidden="true" /> Saved items</h1>
-            <p className="text-sm text-gray-500 mt-1">Posts and events you saved to come back to. Only you can see this list.</p>
+            <p className="text-sm text-gray-500 mt-1">Posts, events and gear you saved to come back to. Only you can see this list.</p>
             <nav className="mt-4 flex gap-2" aria-label="Saved items">
               <Link href="/saved" aria-current={tab === "posts" ? "page" : undefined} className={chip(tab === "posts")}>Posts <span className={tab === "posts" ? "text-emerald-100" : "text-gray-400"}>{posts.length}</span></Link>
               <Link href="/saved?tab=events" aria-current={tab === "events" ? "page" : undefined} className={chip(tab === "events")}>Events <span className={tab === "events" ? "text-emerald-100" : "text-gray-400"}>{events.length}</span></Link>
+              <Link href="/saved?tab=gear" aria-current={tab === "gear" ? "page" : undefined} className={chip(tab === "gear")}>Gear <span className={tab === "gear" ? "text-emerald-100" : "text-gray-400"}>{savedGear.length}</span></Link>
             </nav>
           </section>
 
-          {tab === "posts" ? (
+          {tab === "gear" ? (
+            <>
+              <section className={`${card} p-5`} aria-label="Saved gear">
+                <h2 className="font-bold text-gray-900 dark:text-white">Saved gear</h2>
+                <p className="text-xs text-gray-500">We&apos;ll tell you if the price drops.</p>
+                {savedGear.length === 0 ? (
+                  <p className="mt-3 text-sm text-gray-500">Tap the heart on any gear to save it. <Link href="/marketplace" className="font-semibold text-emerald-700 underline">Browse gear</Link></p>
+                ) : (
+                  <ul className="mt-3 grid sm:grid-cols-2 gap-3">
+                    {savedGear.map(({ g, saved_price_pence }) => {
+                      const sold = !g || g.status !== "active" || (g.quantity ?? 0) < 1;
+                      const dropped = g && saved_price_pence && g.price_pence < saved_price_pence;
+                      return (
+                        <li key={g!.id}>
+                          <Link href={`/marketplace/gear/${g!.id}`} className="flex gap-3 rounded-xl border border-gray-200 dark:border-zinc-800 p-2.5 hover:border-emerald-400">
+                            {g!.cover_url ? (
+                              // eslint-disable-next-line @next/next/no-img-element
+                              <img src={g!.cover_url} alt="" className="w-16 h-16 rounded-lg object-cover flex-none" />
+                            ) : <span className="w-16 h-16 rounded-lg bg-zinc-800 flex-none" aria-hidden="true" />}
+                            <span className="min-w-0">
+                              <span className="block text-sm font-bold text-gray-900 dark:text-white line-clamp-2">{g!.title}</span>
+                              <span className="block text-sm font-bold text-gray-900 dark:text-white">{money(g!.price_pence)} {dropped && <span className="text-xs font-normal line-through text-gray-400">{money(saved_price_pence!)}</span>}</span>
+                              <span className="block text-xs">{sold ? <span className="text-gray-500">Sold or unavailable</span> : dropped ? <span className="font-semibold text-emerald-700 dark:text-emerald-400">Price dropped since you saved it</span> : <span className="text-gray-500">{conditionLabel(g!.condition)}</span>}</span>
+                            </span>
+                          </Link>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </section>
+              <section className={`${card} p-5`} aria-label="Gear alerts">
+                <h2 className="font-bold text-gray-900 dark:text-white">Gear alerts</h2>
+                <p className="text-xs text-gray-500">We email you when new gear matches. Set one up with “Alert me” on the Marketplace.</p>
+                {alerts.length === 0 ? <p className="mt-3 text-sm text-gray-500">No alerts yet.</p> : (
+                  <ul className="mt-3 divide-y divide-gray-100 dark:divide-zinc-800">
+                    {alerts.map((a) => (
+                      <li key={a.id} className="py-2.5 flex items-center gap-3">
+                        <span className="min-w-0 flex-1"><span className="block text-sm font-semibold text-gray-900 dark:text-white">{a.label}</span><span className="block text-xs text-gray-500">{a.last_alert_at ? `Last match ${new Date(a.last_alert_at).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}` : "No matches yet"}</span></span>
+                        <RemoveAlert id={a.id} />
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+            </>
+          ) : tab === "posts" ? (
             !postsReady ? (
               <p className={`${card} p-8 text-center text-gray-600 dark:text-gray-400`}>Saving posts is being set up. Please check back soon.</p>
             ) : posts.length === 0 ? (

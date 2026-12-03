@@ -2,13 +2,15 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { Bell, Heart } from "lucide-react";
 import { CONDITIONS, DEPARTMENTS, conditionLabel, departmentById } from "@/lib/gear/catalog";
 
 // GRID Marketplace: Gear. Sections, search, filters and results.
 type Gear = {
   id: string; title: string; pricePence: number; wasPence: number | null; department: string; category: string; brand: string | null; model: string | null; year: number | null;
   condition: string; sellerType: string; acceptsOffers: boolean; shippingPence: number | null; collection: boolean; location: string | null; postcodeArea: string | null;
-  miles: number | null; photo: string | null; promoted: boolean; returnsDays: number | null; seller: { id: string; name: string }; mine: boolean;
+  miles: number | null; photo: string | null; promoted: boolean; returnsDays: number | null; seller: { id: string; name: string }; mine: boolean; saved?: boolean;
 };
 
 const gbp = (p: number) => `£${(p / 100).toLocaleString("en-GB", { minimumFractionDigits: p % 100 ? 2 : 0, maximumFractionDigits: 2 })}`;
@@ -19,6 +21,26 @@ function deliveryText(g: Gear) {
   if (g.shippingPence !== null) parts.push(g.shippingPence === 0 ? "Free delivery" : `${gbp(g.shippingPence)} delivery`);
   if (g.collection) parts.push(`${parts.length ? "or collect" : "Collection only"}${g.location || g.postcodeArea ? `, ${g.location ?? g.postcodeArea}` : ""}${g.miles !== null ? ` (${g.miles} mi)` : ""}`);
   return parts.join(" · ");
+}
+
+/** Heart on a gear card: save it and get price-drop alerts. */
+function SaveHeart({ id, initial }: { id: string; initial: boolean }) {
+  const router = useRouter();
+  const [saved, setSaved] = useState(initial);
+  const toggle = async (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const next = !saved;
+    setSaved(next);
+    const res = await fetch(`/api/marketplace/gear/${id}/save`, { method: next ? "POST" : "DELETE" }).catch(() => null);
+    if (res?.status === 401) return router.push("/login?redirect=/marketplace");
+    if (!res?.ok) setSaved(!next);
+  };
+  return (
+    <button type="button" onClick={toggle} aria-pressed={saved} aria-label={saved ? "Saved: tap to unsave" : "Save this gear"} className="absolute top-2 right-2 w-8 h-8 rounded-full bg-black/40 backdrop-blur grid place-items-center text-white hover:bg-black/60">
+      <Heart className={`w-4 h-4 ${saved ? "fill-red-500 text-red-500" : ""}`} aria-hidden="true" />
+    </button>
+  );
 }
 
 export function GearCard({ g }: { g: Gear }) {
@@ -34,6 +56,7 @@ export function GearCard({ g }: { g: Gear }) {
           <span className="absolute inset-0 grid place-items-center text-4xl" aria-hidden="true">{dept?.emoji}</span>
         )}
         <span className={`absolute top-2 left-2 px-2 py-0.5 rounded-full text-[11px] font-bold ${g.condition === "brand_new" ? "bg-emerald-600 text-white" : "bg-white text-gray-900"}`}>{conditionLabel(g.condition)}</span>
+        {!g.mine && <SaveHeart id={g.id} initial={!!g.saved} />}
         {g.promoted && <span className="absolute bottom-2 left-2 px-2 py-0.5 rounded-full bg-amber-400 text-[11px] font-bold text-gray-900">Promoted</span>}
       </div>
       <div className="p-3 flex-1 flex flex-col">
@@ -51,6 +74,8 @@ export function GearCard({ g }: { g: Gear }) {
 }
 
 export default function GearBrowser() {
+  const router = useRouter();
+  const [alertNote, setAlertNote] = useState("");
   const [dept, setDept] = useState<string | null>(null);
   const [cat, setCat] = useState<string | null>(null);
   const [q, setQ] = useState("");
@@ -92,6 +117,13 @@ export default function GearBrowser() {
   }, [url]);
 
   const d = departmentById(dept);
+  const alertMe = async () => {
+    setAlertNote("");
+    const res = await fetch("/api/marketplace/alerts", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ dept, cat, q: query, cond: conds, min, max, near: nearApplied, radius, shops, offers }) }).catch(() => null);
+    if (res?.status === 401) return router.push("/login?redirect=/marketplace");
+    const r = await res?.json().catch(() => ({}));
+    setAlertNote(res?.ok ? `Alert on: “${r.label}”. We'll tell you when new gear matches.` : r?.error || "Couldn't save the alert.");
+  };
   const toggle = (c: string) => setConds((xs) => (xs.includes(c) ? xs.filter((x) => x !== c) : [...xs, c]));
   const listings = data?.listings ?? null;
 
@@ -102,7 +134,9 @@ export default function GearBrowser() {
           <input value={q} onChange={(e) => setQ(e.target.value)} maxLength={60} placeholder="Search gear: “CDJ-3000”, “Stratocaster”, “SM7B”, “Prophet”…" className="w-full rounded-xl border border-gray-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-4 py-2.5 text-sm text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500" />
         </label>
         <button type="submit" className="px-4 py-2.5 rounded-xl text-sm font-bold bg-emerald-600 hover:bg-emerald-700 text-white">Search</button>
+        <button type="button" onClick={alertMe} disabled={!dept && !query} title={!dept && !query ? "Pick a section or search first" : "Get told when new gear matches"} className="px-4 py-2.5 rounded-xl text-sm font-bold border-2 border-emerald-600 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-900/20 disabled:opacity-40 inline-flex items-center gap-1.5"><Bell className="w-4 h-4" aria-hidden="true" />Alert me</button>
       </form>
+      {alertNote && <p className="text-sm text-emerald-700 dark:text-emerald-400 -mt-2" role="status">{alertNote} <Link href="/saved?tab=gear" className="underline">Manage alerts</Link></p>}
 
       <nav aria-label="Gear sections" className="grid grid-cols-2 sm:grid-cols-5 gap-2">
         {DEPARTMENTS.map((x) => {

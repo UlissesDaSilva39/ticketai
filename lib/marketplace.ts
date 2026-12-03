@@ -110,6 +110,10 @@ async function fulfilGearOrder(
     if (buyer) await notifyServer({ userId: buyer, type: "marketplace_sale", title: `Sorry, “${listing.title}” just sold out`, body: "Someone bought the last one a moment before you. Your payment has been refunded in full.", href: "/marketplace/orders" }).catch(() => undefined);
     return { orderId: order.id, paid: false };
   }
+  // Paid an agreed offer: close it. Other open offers on a sold-out item lapse.
+  const { data: paidOrder } = await admin.from("marketplace_orders").select("offer_id").eq("id", order.id).maybeSingle();
+  if (paidOrder?.offer_id) await admin.from("marketplace_offers").update({ status: "paid" }).eq("id", paidOrder.offer_id);
+  if (qty - 1 <= 0) await admin.from("marketplace_offers").update({ status: "expired" }).eq("listing_id", order.listing_id).in("status", ["pending", "countered", "accepted"]);
   await notifyServer({
     userId: order.seller_id,
     type: "marketplace_sale",

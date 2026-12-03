@@ -7,6 +7,7 @@ import { effectiveRelease, orderActions, orderStage, type HeldOrder } from "@/li
 import { sellerName } from "@/lib/gear/server";
 import OrderActions from "./OrderActions";
 import ConfirmReturn from "./ConfirmReturn";
+import OffersPanel from "./OffersPanel";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "My gear orders | GRID Marketplace" };
@@ -19,8 +20,9 @@ export default async function GearOrdersPage({ searchParams }: { searchParams: P
   const { data: { user } } = await (await createServerSupabase()).auth.getUser();
   if (!user) redirect("/login?redirect=/marketplace/orders");
   const sp = await searchParams;
-  const tab = sp.tab === "selling" ? "selling" : "buying";
+  const tab = sp.tab === "selling" ? "selling" : sp.tab === "offers" ? "offers" : "buying";
   const admin = createAdminClient();
+  if (tab === "offers") return <OffersPanel userId={user.id} />;
   const { data, error } = await admin
     .from("marketplace_orders")
     .select("id, listing_id, buyer_id, seller_id, status, held, delivery_method, paid_at, shipped_at, received_at, release_at, released_at, problem_at, refunded_at, total_pence, amount_pence, fee_pence, shipping_pence, carrier, tracking, problem, shipping, created_at")
@@ -51,6 +53,7 @@ export default async function GearOrdersPage({ searchParams }: { searchParams: P
           <nav className="mt-4 flex gap-2" aria-label="Orders">
             <Link href="/marketplace/orders" aria-current={tab === "buying" ? "page" : undefined} className={chip(tab === "buying")}>Buying</Link>
             <Link href="/marketplace/orders?tab=selling" aria-current={tab === "selling" ? "page" : undefined} className={chip(tab === "selling")}>Selling</Link>
+            <Link href="/marketplace/orders?tab=offers" className={chip(false)}>Offers</Link>
           </nav>
         </section>
         {error ? (

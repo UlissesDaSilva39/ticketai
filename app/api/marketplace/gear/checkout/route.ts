@@ -26,12 +26,21 @@ export async function POST(req: NextRequest) {
   if (method === "delivery" && g.shipping_pence === null) return NextResponse.json({ error: "This item is collection only." }, { status: 400 });
   if (method === "collection" && !g.collection) return NextResponse.json({ error: "This item can't be collected; choose delivery." }, { status: 400 });
 
+  // Paying an agreed offer: use the agreed price (only the buyer, only before it expires).
+  let price = g.price_pence;
+  let offerId: string | null = null;
+  if (typeof b.offerId === "string" && /^[0-9a-f-]{36}$/i.test(b.offerId)) {
+    const { data: o } = await admin.from("marketplace_offers").select("id, listing_id, buyer_id, status, agreed_pence, expires_at").eq("id", b.offerId).maybeSingle();
+    if (!o || o.buyer_id !== user.id || o.listing_id !== g.id || o.status !== "accepted" || !o.agreed_pence || new Date(o.expires_at).getTime() <= Date.now()) return NextResponse.json({ error: "That offer has expired or isn't agreed yet." }, { status: 409 });
+    price = o.agreed_pence;
+    offerId = o.id;
+  }
   const shipping = method === "delivery" ? g.shipping_pence ?? 0 : 0;
   const rate = await entitlement(g.seller_id, "gear_fee_rate");
-  const m = gearMoney(g.price_pence, shipping, rate);
+  const m = gearMoney(price, shipping, rate);
   const { data: order, error } = await admin
     .from("marketplace_orders")
-    .insert({ listing_id: g.id, buyer_id: user.id, seller_id: g.seller_id, amount_pence: m.sellerGets, fee_pence: m.fee, total_pence: m.buyerPays, delivery_method: method, shipping_pence: shipping, held: true })
+    .insert({ listing_id: g.id, buyer_id: user.id, seller_id: g.seller_id, amount_pence: m.sellerGets, fee_pence: m.fee, total_pence: m.buyerPays, delivery_method: method, shipping_pence: shipping, held: true, ...(offerId ? { offer_id: offerId } : {}) })
     .select("id")
     .single();
   if (error || !order) {
@@ -45,7 +54,7 @@ export async function POST(req: NextRequest) {
       client_reference_id: user.id,
       customer_email: user.email ?? undefined,
       line_items: [
-        { quantity: 1, price_data: { currency: "gbp", unit_amount: g.price_pence, product_data: { name: g.title, ...(g.cover_url ? { images: [g.cover_url] } : {}) } } },
+        { quantity: 1, price_data: { currency: "gbp", unit_amount: price, product_data: { name: offerId ? `${g.title} (agreed offer)` : g.title, ...(g.cover_url ? { images: [g.cover_url] } : {}) } } },
         ...(shipping > 0 ? [{ quantity: 1, price_data: { currency: "gbp", unit_amount: shipping, product_data: { name: "Tracked delivery" } } }] : []),
       ],
       ...(method === "delivery" ? { shipping_address_collection: { allowed_countries: ["GB"] as ["GB"] } } : {}),

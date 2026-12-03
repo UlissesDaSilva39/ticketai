@@ -106,7 +106,7 @@ export default function PrivacyPage() {
           id: "gear",
           title: "Selling and buying gear",
           body: (
-            <p>When you list gear, we show your town or area and the first part of your postcode (for example E8), never your full address. We look up the rough location of that postcode area with postcodes.io (public Office for National Statistics data) so buyers can search nearby. When someone buys gear for delivery, Stripe collects their delivery address and we share it with the seller only so they can send it. Order steps (sent, tracking, received, problems) are kept for our records and to settle disputes.</p>
+            <p>When you list gear, we show your town or area and the first part of your postcode (for example E8), never your full address. We look up the rough location of that postcode area with postcodes.io (public Office for National Statistics data) so buyers can search nearby. When someone buys gear for delivery, Stripe collects their delivery address and we share it with the seller only so they can send it. Order steps (sent, tracking, received, problems) are kept for our records and to settle disputes. If you save gear, make offers or set up &ldquo;Alert me&rdquo; searches, we keep those so we can tell you (in GRID and by email) about price drops, replies to offers and new matching gear; every alert email has a one-click link to stop it.</p>
           ),
         },
         {
