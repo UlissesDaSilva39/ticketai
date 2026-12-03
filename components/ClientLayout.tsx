@@ -24,8 +24,8 @@ export function ClientLayout({ children }: { children: React.ReactNode }) {
     <>
       {topBar}
       {children}
-      {/* In-app guide for logged-in members only */}
-      {!bare && me && <GuideAssistant />}
+      {/* Remi: guide + GRID Support for members; support only for visitors (prospects). */}
+      {!bare && !loading && <GuideAssistant guest={!me} />}
       {me && <CoinsReturn />}
     </>
   );

@@ -34,6 +34,7 @@
         "@ai-sdk/openai": "^4.0.106",
         "@ai-sdk/react": "^4.0.162",
         "@ai-sdk/zai": "^3.0.44",
+        "@anthropic-ai/sdk": "^1.16.0",
         "@google/generative-ai": "^0.24.1",
         "@prisma/client": "^5.22.0",
         "@stripe/stripe-js": "^9.16.0",
