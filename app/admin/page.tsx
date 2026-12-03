@@ -22,6 +22,7 @@ const LINKS = [
   { href: "/admin/curators", title: "Curators", text: "Playlist curators." },
   { href: "/admin/claims", title: "Claims", text: "Profile claims." },
   { href: "/admin/waitlist", title: "Waitlist", text: "Waitlist sign-ups." },
+  { href: "/admin/rights", title: "Rights", text: "Check evidence and verify songs and recordings; settle disputed claims." },
 ];
 
 export default async function Page() {
