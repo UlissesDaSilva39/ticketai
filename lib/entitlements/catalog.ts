@@ -27,6 +27,7 @@ export const FEATURES = {
   insights_ai_report: { label: "AI monthly report on your Insights", values: { free: false, pro: true, premium: true } } as Def<boolean>,
   royalty_statements: { label: "Royalty statements you can import", values: { free: 1, pro: Infinity, premium: Infinity } } as Def<number>,
   fan_email_export: { label: "Download your fan email list", values: { free: false, pro: false, premium: true } } as Def<boolean>,
+  ai_drafts_per_day: { label: "AI assistant drafts per day (Career, Booking, Marketing)", values: { free: 5, pro: 40, premium: 150 } } as Def<number>,
 } as const;
 
 export type FeatureKey = keyof typeof FEATURES;
