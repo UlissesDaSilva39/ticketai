@@ -65,7 +65,7 @@ export default function Navbar() {
     { name: "Live", path: "/live", icon: LiveIcon },
     { name: "Services", path: "/services", icon: ServicesIcon },
     { name: "Boost", path: "/boost", icon: PromoteIcon },
-    { name: "Send demos", path: "/submit", icon: SubmitIcon },
+    { name: "Pitch your track", path: "/submit", icon: SubmitIcon },
     { name: "Backstage", path: "/backstage", icon: BackstageIcon },
     { name: "Earnings", path: "/earnings", icon: EarningsIcon },
     { name: "GRID Link", path: "/link", icon: GridLinkIcon },
