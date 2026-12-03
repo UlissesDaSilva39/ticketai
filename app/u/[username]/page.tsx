@@ -5,6 +5,7 @@ import { EventCard } from "@/components/EventCard";
 import FriendButton from "@/components/FriendButton";
 import MessageButton from "@/components/MessageButton";
 import BlockButton from "@/components/privacy/BlockButton";
+import ReportButton from "@/components/privacy/ReportButton";
 import { blockBetween } from "@/lib/privacy/blocks";
 import { musicRoleLabels } from "@/lib/music-roles";
 import TipButton from "@/components/coins/TipButton";
@@ -159,6 +160,7 @@ export default async function PublicProfilePage({
               )}
               <TipButton targetType="profile" targetId={profile.id} creatorName={displayName ?? "this artist"} className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-sm font-bold border border-emerald-600 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-900/20 transition-colors" />
               <BlockButton userId={profile.id} name={displayName ?? "this account"} blocked={false} />
+              <ReportButton targetType="profile" targetId={profile.id} what="this profile" />
             </div>
           )}
           {isOwnProfile && (

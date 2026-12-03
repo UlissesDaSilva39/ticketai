@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { audit } from "@/lib/admin/audit";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdmin } from "@/lib/auth/require-admin";
 import { buildIcs, slotLabel } from "@/lib/support/schedule";
@@ -31,5 +32,6 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
       ics: buildIcs({ uid: `${bk.id}@grid-support`, start, minutes, summary: "Call with GRID Support", description: "This call was cancelled.", organizerEmail: organiserEmail(), attendeeEmail: bk.email, attendeeName: bk.name, method: "CANCEL" }),
     });
   }
+  await audit(gate.user.id, "support_booking.update", { type: "support_booking", id }, { status: b.status ?? null });
   return NextResponse.json({ ok: true });
 }

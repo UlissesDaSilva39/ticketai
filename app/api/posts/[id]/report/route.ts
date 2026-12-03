@@ -24,6 +24,11 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   if (!post) return NextResponse.json({ error: "Post not found." }, { status: 404 });
   if (post.author_id === user.id) return NextResponse.json({ error: "You can't report your own post." }, { status: 400 });
 
+  // Goes to Admin → Reports. Until that table exists, fall back to Contact messages (as before).
+  const MAP: Record<string, string> = { "Spam or scam": "spam", "Harassment or hate": "harassment", "Nudity or violence": "nudity", "Stolen music or copyright": "copyright", "Fake account": "impersonation", "Something else": "other" };
+  const queued = await admin.from("content_reports").insert({ reporter_id: user.id, target_type: "post", target_id: post.id, target_owner_id: post.author_id, reason: MAP[reason] ?? "other", details: details || null, status: "open" });
+  if (!queued.error || /duplicate|unique/i.test(queued.error.message)) return NextResponse.json({ ok: true });
+
   const { error } = await admin.from("contact_messages").insert({
     name: "Post report",
     email: user.email ?? "unknown@grid.invalid",

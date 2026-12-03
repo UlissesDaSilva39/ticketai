@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { audit } from "@/lib/admin/audit";
 import { stripe } from "@/lib/stripe";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdmin } from "@/lib/auth/require-admin";
@@ -24,6 +25,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       .update({ status: "active", starts_at: now.toISOString(), ends_at: new Date(now.getTime() + c.days * 86400000).toISOString(), review_note: null })
       .eq("id", id)
       .eq("status", "in_review");
+    await audit(gate.user.id, "ad.approve", { type: "ad", id }, { note });
     return NextResponse.json({ ok: true, status: "active" });
   }
   if (action === "reject") {
@@ -41,6 +43,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       .update({ status: "rejected", review_note: typeof note === "string" ? note.slice(0, 300) : null })
       .eq("id", id)
       .eq("status", "in_review");
+    await audit(gate.user.id, "ad.reject", { type: "ad", id }, { note });
     return NextResponse.json({ ok: true, status: "rejected" });
   }
   return NextResponse.json({ error: "Unknown action" }, { status: 400 });

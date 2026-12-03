@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { audit } from "@/lib/admin/audit";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdmin } from "@/lib/auth/require-admin";
 import { addEvent, refundOrder, releaseOrder, type Order } from "@/lib/services/orders";
@@ -26,6 +27,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     await admin.from("service_orders").update({ resolution: summary.slice(0, 1000) }).eq("id", id);
     await releaseOrder(o, "disputed", "resolved", gate.user.id, summary, pct === 100 ? "refunded" : undefined);
     for (const u of [o.buyer_id, o.seller_id]) await notifyServer({ userId: u, type: "messages", title: `Decision on ${o.title}`, body: summary.slice(0, 120), href: `/services/orders/${id}` }).catch(() => undefined);
+    await audit(gate.user.id, `service_order.${action}`, { type: "service_order", id }, { refund_percent: pct, refunded_pence: refunded, note: why });
     return NextResponse.json({ ok: true, refunded });
   } catch (e) {
     await addEvent(id, gate.user.id, "resolved", `Admin action failed: ${e instanceof Error ? e.message : e}`).catch(() => undefined);

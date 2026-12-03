@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { audit } from "@/lib/admin/audit";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdmin } from "@/lib/auth/require-admin";
 import { payWithStripe } from "@/lib/payouts";
@@ -13,6 +14,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   const { action, note } = await req.json().catch(() => ({}));
   if (action === "stripe") {
     const r = await payWithStripe(id);
+    if (r.ok) await audit(gate.user.id, "withdrawal.pay_stripe", { type: "withdrawal", id });
     return r.ok ? NextResponse.json({ ok: true, status: "paid" }) : NextResponse.json({ error: r.error }, { status: 409 });
   }
   if (action !== "manual" && action !== "reject") return NextResponse.json({ error: "Unknown action" }, { status: 400 });
@@ -24,5 +26,6 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     .select("id, status")
     .maybeSingle();
   if (!data) return NextResponse.json({ error: "This withdrawal isn't waiting any more." }, { status: 409 });
+  await audit(gate.user.id, `withdrawal.${action}`, { type: "withdrawal", id }, { note });
   return NextResponse.json({ ok: true, status: data.status });
 }

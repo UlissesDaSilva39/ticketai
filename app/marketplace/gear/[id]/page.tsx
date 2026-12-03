@@ -10,6 +10,7 @@ import { loadGear, sellerName } from "@/lib/gear/server";
 import GearGallery from "./GearGallery";
 import GearBuyBox from "./GearBuyBox";
 import RememberView from "./RememberView";
+import ReportButton from "@/components/privacy/ReportButton";
 
 // A gear listing. Shareable: visitors can see it; buying needs an account.
 export const dynamic = "force-dynamic";
@@ -110,6 +111,7 @@ export default async function GearPage({ params }: { params: Promise<{ id: strin
                 )}
               </div>
             </div>
+            {!mine && <div className="text-right"><ReportButton targetType="gear" targetId={g.id} what="this listing" className="inline-flex items-center gap-1.5 text-xs font-semibold text-gray-500 hover:text-red-600" /></div>}
           </aside>
         </div>
       </div>

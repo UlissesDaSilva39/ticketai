@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { audit } from "@/lib/admin/audit";
 import { createServerSupabase } from "@/lib/supabase/server";
 
 export async function POST(req: NextRequest) {
@@ -37,6 +38,7 @@ export async function POST(req: NextRequest) {
       .single();
 
     if (error) throw error;
+    await audit(user.id, "promoter_payout.update", { type: "promoter_payout", id: payoutId }, { status, reference, method });
     return NextResponse.json({ payout: data });
   } catch (err) {
     const message = err instanceof Error ? err.message : "Update failed";
