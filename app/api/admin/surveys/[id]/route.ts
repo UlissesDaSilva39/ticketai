@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { audit } from "@/lib/admin/audit";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdmin } from "@/lib/auth/require-admin";
 
@@ -16,5 +17,6 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   if (!Object.keys(patch).length) return NextResponse.json({ error: "Nothing to change." }, { status: 400 });
   const { error } = await createAdminClient().from("surveys").update(patch).eq("id", id);
   if (error) return NextResponse.json({ error: "Couldn't save." }, { status: 500 });
+  await audit(gate.user.id, "survey.update", { type: "survey", id }, { active: b.active ?? null });
   return NextResponse.json({ ok: true });
 }

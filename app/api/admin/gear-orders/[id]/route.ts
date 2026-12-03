@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { audit } from "@/lib/admin/audit";
 import { stripe } from "@/lib/stripe";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdmin } from "@/lib/auth/require-admin";
@@ -34,5 +35,6 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     await tell(o.buyer_id, "You've been refunded", "We reviewed your order and refunded you in full.");
     await tell(o.seller_id, "An order was refunded", "We reviewed the buyer's problem and refunded them. Message us if you disagree.");
   } else return NextResponse.json({ error: "Unknown action." }, { status: 400 });
+  await audit(gate.user.id, `gear_order.${b.action}`, { type: "gear_order", id });
   return NextResponse.json({ ok: true });
 }

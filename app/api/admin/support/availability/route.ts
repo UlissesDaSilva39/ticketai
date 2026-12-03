@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { audit } from "@/lib/admin/audit";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdmin } from "@/lib/auth/require-admin";
 
@@ -31,5 +32,6 @@ export async function PUT(req: NextRequest) {
     // Extra rows for the same day (older setups) are switched off, not deleted.
     if (rows.length > 1) await admin.from("support_availability").update({ active: false }).in("id", rows.slice(1).map((r) => r.id));
   }
+  await audit(gate.user.id, "support_hours.update", { type: "support_hours" });
   return NextResponse.json({ ok: true });
 }

@@ -1,0 +1,42 @@
+// What members can report, and why. Values match the checks on content_reports.
+export const REPORT_TARGETS = ["post", "comment", "profile", "listing", "gear", "event", "message"] as const;
+export type ReportTarget = (typeof REPORT_TARGETS)[number];
+
+export const REPORT_REASONS = [
+  { id: "spam", label: "Spam or misleading" },
+  { id: "scam", label: "Scam or fraud" },
+  { id: "harassment", label: "Harassment or bullying" },
+  { id: "hate", label: "Hate speech" },
+  { id: "nudity", label: "Nudity or sexual content" },
+  { id: "violence", label: "Violence or threats" },
+  { id: "copyright", label: "Uses my music or work without permission" },
+  { id: "impersonation", label: "Pretending to be someone else" },
+  { id: "counterfeit", label: "Fake or stolen item" },
+  { id: "other", label: "Something else" },
+] as const;
+export type ReportReason = (typeof REPORT_REASONS)[number]["id"];
+
+export const reasonLabel = (id: string) => REPORT_REASONS.find((r) => r.id === id)?.label ?? id;
+
+export function checkReport(b: { targetType?: unknown; targetId?: unknown; reason?: unknown; details?: unknown }) {
+  const targetType = REPORT_TARGETS.find((t) => t === b.targetType);
+  if (!targetType) return { error: "Pick what you're reporting." } as const;
+  const targetId = typeof b.targetId === "string" ? b.targetId.trim() : "";
+  if (!/^[A-Za-z0-9_-]{1,80}$/.test(targetId)) return { error: "That item can't be reported." } as const;
+  const reason = REPORT_REASONS.find((r) => r.id === b.reason)?.id;
+  if (!reason) return { error: "Pick a reason." } as const;
+  const details = typeof b.details === "string" ? b.details.trim().slice(0, 1000) : "";
+  if (reason === "other" && details.length < 5) return { error: "Tell us a little about the problem." } as const;
+  return { targetType, targetId, reason, details: details || null } as const;
+}
+
+/** Where an admin can see the reported item. */
+export function targetHref(type: string, id: string, extra?: { username?: string | null }) {
+  switch (type) {
+    case "post": return `/post/${id}`;
+    case "profile": return extra?.username ? `/u/${extra.username}` : null;
+    case "gear": return `/marketplace/gear/${id}`;
+    case "event": return `/event/${id}`;
+    default: return null;
+  }
+}
