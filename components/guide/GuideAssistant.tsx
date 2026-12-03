@@ -4,10 +4,14 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { GUIDE_NAME, QUESTIONS, TOUR, WELCOME, type GuideAnswer } from "@/lib/guide/content";
+import { BookView, ChatView, PersonView, type SupportMsg } from "./SupportViews";
 
 // "Remi": GRID's in-app guide. Opens by itself on a member's first visit (and
 // as a gentle reminder every 7 days) unless they tick "Never remind me again".
 // The round button in the bottom-right corner reopens it any time.
+// It is also GRID Support: ask anything (AI answers from GRID's help and
+// policies), pass a question to the team, or book a call. Visitors who aren't
+// signed in (prospects) get the support part only, and it never opens by itself.
 
 const KEY_NEVER = "grid:guide:never";
 const KEY_LAST = "grid:guide:lastShown";
@@ -56,15 +60,18 @@ function RemiAvatar({ size = 72 }: { size?: number }) {
   );
 }
 
-type View = { kind: "home" } | { kind: "answer"; item: GuideAnswer } | { kind: "tour"; step: number };
+type BookPrefill = { name?: string; email?: string; topic?: string; requestId?: string };
+type View = { kind: "home" } | { kind: "answer"; item: GuideAnswer } | { kind: "tour"; step: number } | { kind: "chat" } | { kind: "person" } | { kind: "book"; prefill: BookPrefill };
 
-export default function GuideAssistant() {
+export default function GuideAssistant({ guest = false }: { guest?: boolean }) {
   const router = useRouter();
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [view, setView] = useState<View>({ kind: "home" });
   const [never, setNever] = useState(false);
   const [typed, setTyped] = useState("");
+  const [msgs, setMsgs] = useState<SupportMsg[]>([]);
+  const [ask, setAsk] = useState("");
   const panelRef = useRef<HTMLDivElement>(null);
   const launcherRef = useRef<HTMLButtonElement>(null);
 
@@ -74,7 +81,7 @@ export default function GuideAssistant() {
   useEffect(() => {
     const isNever = store.get(KEY_NEVER) === "1";
     setNever(isNever);
-    if (isNever) return;
+    if (isNever || guest) return;
     if (/^\/(live\/|articles\/[^/]+\/edit|distribution\/releases\/)/.test(window.location.pathname)) return;
     const last = Number(store.get(KEY_LAST) || 0);
     if (!last || Date.now() - last > REMIND_AFTER_MS) {
@@ -84,7 +91,7 @@ export default function GuideAssistant() {
       }, 1200);
       return () => clearTimeout(t);
     }
-  }, []);
+  }, [guest]);
 
   // Typewriter welcome (skipped for people who prefer reduced motion).
   useEffect(() => {
@@ -131,6 +138,15 @@ export default function GuideAssistant() {
     if (step && pathname !== step.href) router.push(step.href);
   };
 
+  const startChat = (e: React.FormEvent) => {
+    e.preventDefault();
+    const q = ask.trim();
+    if (!q) return;
+    setMsgs((m) => [...m, { role: "user", content: q.slice(0, 1500) }]);
+    setAsk("");
+    setView({ kind: "chat" });
+  };
+
   const follow = (href: string) => {
     if (href === "#tour") return goStep(0);
     router.push(href);
@@ -166,14 +182,14 @@ export default function GuideAssistant() {
           role="dialog"
           aria-modal="false"
           aria-labelledby="grid-guide-title"
-          className="fixed z-40 left-4 right-4 bottom-40 sm:left-auto sm:w-[420px] max-h-[70vh] flex flex-col bg-white dark:bg-zinc-900 rounded-2xl shadow-2xl border border-gray-200 dark:border-zinc-800 focus:outline-none"
+          className="fixed z-40 left-4 right-4 bottom-40 sm:left-auto sm:w-[420px] max-h-[min(70vh,calc(100dvh-14rem))] flex flex-col bg-white dark:bg-zinc-900 rounded-2xl shadow-2xl border border-gray-200 dark:border-zinc-800 focus:outline-none"
         >
           {/* Header */}
           <div className="flex items-center gap-3 px-4 py-3 border-b border-gray-100 dark:border-zinc-800">
             <RemiAvatar size={40} />
             <div className="flex-1 min-w-0">
               <p id="grid-guide-title" className="font-bold text-gray-900 dark:text-white leading-tight">
-                {GUIDE_NAME} <span className="font-normal text-gray-500">· GRID guide</span>
+                {GUIDE_NAME} <span className="font-normal text-gray-500">· GRID guide &amp; support</span>
               </p>
               <p className="text-xs text-emerald-600">● Here to help</p>
             </div>
@@ -201,6 +217,7 @@ export default function GuideAssistant() {
                       {q.question}
                     </button>
                   ))}
+                  {!guest && (
                   <button
                     type="button"
                     onClick={() => goStep(0)}
@@ -208,9 +225,54 @@ export default function GuideAssistant() {
                   >
                     ▶ Show me around GRID ({TOUR.length} stops)
                   </button>
+                  )}
                 </div>
+                <form onSubmit={startChat} className="mt-5">
+                  <label htmlFor="grid-guide-ask" className="text-xs font-bold text-gray-500 uppercase tracking-wide">Need help with something else?</label>
+                  <div className="mt-2 flex gap-2">
+                    <input
+                      id="grid-guide-ask"
+                      value={ask}
+                      onChange={(e) => setAsk(e.target.value)}
+                      maxLength={1500}
+                      placeholder="Ask Remi anything about GRID…"
+                      className="flex-1 min-w-0 rounded-xl border border-gray-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 px-3 py-2 text-sm text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    />
+                    <button type="submit" disabled={!ask.trim()} className="px-3.5 py-2 rounded-xl text-sm font-bold bg-emerald-600 hover:bg-emerald-700 text-white disabled:opacity-50">
+                      Ask
+                    </button>
+                  </div>
+                  <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs">
+                    {msgs.length > 0 && (
+                      <button type="button" onClick={() => setView({ kind: "chat" })} className="font-semibold text-emerald-700 dark:text-emerald-400 hover:underline">
+                        Back to your chat
+                      </button>
+                    )}
+                    <button type="button" onClick={() => setView({ kind: "person" })} className="font-semibold text-emerald-700 dark:text-emerald-400 hover:underline">
+                      Talk to a person
+                    </button>
+                    <button type="button" onClick={() => setView({ kind: "book", prefill: {} })} className="font-semibold text-emerald-700 dark:text-emerald-400 hover:underline">
+                      Book a call
+                    </button>
+                  </div>
+                </form>
               </>
             )}
+
+            {view.kind === "chat" && (
+              <ChatView
+                msgs={msgs}
+                setMsgs={setMsgs}
+                onPerson={() => setView({ kind: "person" })}
+                onBook={() => setView({ kind: "book", prefill: { topic: [...msgs].reverse().find((m) => m.role === "user")?.content.slice(0, 200) } })}
+                onFollow={follow}
+                onBack={() => setView({ kind: "home" })}
+              />
+            )}
+
+            {view.kind === "person" && <PersonView msgs={msgs} onBook={(p) => setView({ kind: "book", prefill: p })} onBack={() => setView({ kind: msgs.length ? "chat" : "home" })} />}
+
+            {view.kind === "book" && <BookView prefill={view.prefill} onBack={() => setView({ kind: "home" })} />}
 
             {view.kind === "answer" && (
               <>
@@ -288,10 +350,12 @@ export default function GuideAssistant() {
           </div>
 
           {/* Footer */}
+          {!guest && (
           <label className="flex items-center gap-2 px-4 py-3 border-t border-gray-100 dark:border-zinc-800 text-xs text-gray-500 cursor-pointer">
             <input type="checkbox" checked={never} onChange={(e) => toggleNever(e.target.checked)} className="w-4 h-4 accent-emerald-600" />
             Never remind me again
           </label>
+          )}
         </div>
       )}
     </>

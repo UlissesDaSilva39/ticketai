@@ -19,7 +19,7 @@ export default function PrivacyPage() {
               <li><strong>Profile and content:</strong> photo, bio, genres, links, posts, music, articles, messages, comments, lives, reviews and anything else you choose to share.</li>
               <li><strong>Payments and earnings:</strong> what you buy and sell, amounts, subscription status and payout records. Card and bank details are handled by Stripe; we only see limited details such as the last four digits.</li>
               <li><strong>Usage and device data:</strong> pages and features you use, approximate location from your IP address, browser and device type, and security logs.</li>
-              <li><strong>Messages to us:</strong> what you send through the Contact page or by email.</li>
+              <li><strong>Messages to us:</strong> what you send through the Contact page or by email, questions you ask Remi (our support assistant), requests you pass to the team, and calls you book with us.</li>
             </ul>
           ),
         },
@@ -61,9 +61,20 @@ export default function PrivacyPage() {
                 <li><strong>Vercel</strong>: website hosting;</li>
                 <li><strong>Stripe</strong>: payments, subscriptions and payouts (Stripe is also a controller for some payment data under its own privacy policy);</li>
                 <li><strong>Resend</strong>: sending emails;</li>
+                <li><strong>Anthropic</strong>: the AI (Claude) that powers Remi&apos;s support answers and summarises requests for our team (see <a href="#support">Support assistant</a>);</li>
                 <li><strong>Google</strong>: only if you choose Sign in with Google.</li>
               </ul>
               <p>We also share data with other members when you buy, sell, book or license (for example a buyer&apos;s name on a licence), and with authorities when the law requires it or to protect people&apos;s safety.</p>
+            </>
+          ),
+        },
+        {
+          id: "support",
+          title: "Support assistant",
+          body: (
+            <>
+              <p>Remi, the help button on GRID, can answer questions using an AI model (Claude, made by Anthropic). When you type a question, the text of your chat is sent to Anthropic to write an answer from GRID&apos;s help pages and policies. Remi can&apos;t see your account, orders or messages, and it doesn&apos;t make decisions about you: refunds, disputes and account matters are always handled by a person.</p>
+              <p>Chats with Remi aren&apos;t stored by GRID unless you choose &ldquo;Talk to a person&rdquo;. Then we keep your name, email, question and the chat so far, plus a short AI summary that helps us reply. If you book a call we keep your name, email, topic and the time. We use these only to help you (legitimate interests), keep them for up to 2 years, and you can ask us to delete them sooner. Anthropic processes this data for us under a contract and doesn&apos;t use it to train its models. Please don&apos;t share passwords or card details in the chat.</p>
             </>
           ),
         },
