@@ -30,11 +30,18 @@ export function cleanQuestion(v: unknown): string | null {
   return t.length >= QUESTION_MIN ? t : null;
 }
 
-export type Question = { id: string; body: string; votes: number; answered: boolean; mine: boolean; voted: boolean; name: string; at: string };
+export type Question = { id: string; body: string; votes: number; answered: boolean; mine: boolean; voted: boolean; name: string; at: string; priority?: boolean };
 
-/** Unanswered first (most votes, then oldest), answered ones last (newest answer first is not needed: keep vote order). */
-export function rankQuestions<T extends { votes: number; answered: boolean; at: string }>(qs: T[]): T[] {
-  return [...qs].sort((a, b) => Number(a.answered) - Number(b.answered) || b.votes - a.votes || a.at.localeCompare(b.at));
+/** Unanswered first (paid priority questions on top, oldest first; then most votes, then oldest), answered ones last. */
+export function rankQuestions<T extends { votes: number; answered: boolean; at: string; priority?: boolean }>(qs: T[]): T[] {
+  return [...qs].sort((a, b) => {
+    if (a.answered !== b.answered) return a.answered ? 1 : -1;
+    if (!a.answered) {
+      if (!!a.priority !== !!b.priority) return a.priority ? -1 : 1;
+      if (a.priority) return a.at.localeCompare(b.at); // paid questions: first come, first answered
+    }
+    return b.votes - a.votes || a.at.localeCompare(b.at);
+  });
 }
 
 /** "Tue 18:00", "Today 18:00", "Tomorrow 18:00" in UK time. */

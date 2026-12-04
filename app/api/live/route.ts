@@ -5,6 +5,8 @@ import { isLiveCategory, parseStreamLink } from "@/lib/live/catalog";
 import { UUID, currentUser, displayName } from "@/lib/live/server";
 import { notifyServer } from "@/lib/notify-server";
 import { SESSION_FORMATS, defaultSessionPost, isSessionFormat, sessionWhen } from "@/lib/live/sessions";
+import { DEFAULT_REPLAY_DAYS, PRIVATE_REF, checkPaidExtras } from "@/lib/live/session-money";
+import { canSellTickets } from "@/lib/live/session-pay";
 
 export const dynamic = "force-dynamic";
 
@@ -28,6 +30,17 @@ export async function POST(req: NextRequest) {
   if (format) b.category = SESSION_FORMATS.find((f) => f.id === format)!.category;
   if (!isLiveCategory(b.category)) return NextResponse.json({ error: "Choose what kind of live it is." }, { status: 400 });
   if (!source) return NextResponse.json({ error: "Paste your YouTube Live or Twitch channel link." }, { status: 400 });
+
+  // GRID Sessions part 2: paid extras (all optional, off by default).
+  const paid = format ? checkPaidExtras(b) : null;
+  if (paid && "error" in paid) return NextResponse.json({ error: paid.error }, { status: 400 });
+  const extras = paid && "cols" in paid ? paid.cols : null;
+  const hasExtras = !!extras && (extras.ticket_pence !== null || extras.priority_pence !== null || extras.slot_pence !== null);
+  if (extras?.ticket_pence) {
+    if (!(await canSellTickets(user.id))) return NextResponse.json({ error: "Paid tickets are for GRID Pro and Premium members. Priority questions and feedback slots are open to everyone.", upgrade: "/pro" }, { status: 403 });
+    if (source.provider !== "youtube") return NextResponse.json({ error: "For a paid session, stream on YouTube as Unlisted and paste that link. Twitch channels are public, so they can't be kept for ticket holders." }, { status: 400 });
+    if (extras.replay_days === null && b.replay !== false) extras.replay_days = DEFAULT_REPLAY_DAYS;
+  }
 
   const goLiveNow = b.goLiveNow === true;
   let scheduledFor: string | null = null;
@@ -72,22 +85,31 @@ export async function POST(req: NextRequest) {
       description,
       category: b.category,
       provider: source.provider,
-      provider_ref: source.ref,
+      // Paid sessions: the real link is kept in a private table, shown to ticket holders only.
+      provider_ref: extras?.ticket_pence ? PRIVATE_REF : source.ref,
       status: goLiveNow ? "live" : "scheduled",
       scheduled_for: scheduledFor,
       started_at: goLiveNow ? new Date().toISOString() : null,
       goal_coins: goalCoins,
       goal_label: goalLabel,
       ...(format ? { format, qa_enabled: b.qaEnabled !== false } : {}),
+      ...(hasExtras ? extras : {}),
     })
     .select("id")
     .single();
-  if (format && error && /format|qa_enabled|schema cache/i.test(error.message)) {
-    return NextResponse.json({ error: "GRID Sessions are being switched on. Please try again soon." }, { status: 503 });
+  if (format && error && /format|qa_enabled|ticket_pence|priority_pence|slot_|replay_days|backstage_free|schema cache/i.test(error.message)) {
+    return NextResponse.json({ error: hasExtras ? "Paid sessions are being switched on. Please try again soon, or leave the paid extras off." : "GRID Sessions are being switched on. Please try again soon." }, { status: 503 });
   }
   if (error || !data) {
     console.error("[live POST]", error?.message);
     return NextResponse.json({ error: "GRID LIVE is being set up. Please try again soon." }, { status: 500 });
+  }
+  if (extras?.ticket_pence) {
+    const { error: privErr } = await admin.from("live_stream_private").insert({ stream_id: data.id, provider: source.provider, provider_ref: source.ref });
+    if (privErr) {
+      await admin.from("live_streams").delete().eq("id", data.id); // just created, nothing attached yet
+      return NextResponse.json({ error: "Paid sessions are being switched on. Please try again soon." }, { status: 503 });
+    }
   }
   if (products.length) {
     products[0].pinned = true;

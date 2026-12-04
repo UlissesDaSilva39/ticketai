@@ -2,6 +2,13 @@ import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { rateLimit } from "@/lib/rate-limit";
 import { UUID, currentUser } from "@/lib/live/server";
+import { earnPurchase, refundPurchase } from "@/lib/live/session-pay";
+
+/** A paid priority question's purchase (if any) that is still waiting to be settled. */
+async function paidPurchase(admin: ReturnType<typeof createAdminClient>, qid: string) {
+  const { data } = await admin.from("session_purchases").select("id").eq("question_id", qid).eq("kind", "priority").eq("status", "paid").maybeSingle();
+  return data?.id as string | undefined;
+}
 
 export const dynamic = "force-dynamic";
 type P = { params: Promise<{ id: string; qid: string }> };
@@ -51,10 +58,18 @@ export async function PATCH(req: NextRequest, { params }: P) {
   const b = await req.json().catch(() => ({}));
   if (b.hidden === true) {
     await admin.from("live_questions").update({ hidden: true }).eq("id", qid);
-    return NextResponse.json({ hidden: true });
+    // Hiding a paid priority question gives the asker their money back.
+    const pid = await paidPurchase(admin, qid).catch(() => undefined);
+    if (pid) await refundPurchase(pid, "The host didn't take your priority question, so you've been refunded.");
+    return NextResponse.json({ hidden: true, refunded: !!pid });
   }
   if (typeof b.answered === "boolean") {
     await admin.from("live_questions").update({ answered_at: b.answered ? new Date().toISOString() : null }).eq("id", qid);
+    // Answering a paid priority question pays the host.
+    if (b.answered) {
+      const pid = await paidPurchase(admin, qid).catch(() => undefined);
+      if (pid) await earnPurchase(pid);
+    }
     return NextResponse.json({ answered: b.answered });
   }
   return NextResponse.json({ error: "Unknown action." }, { status: 400 });

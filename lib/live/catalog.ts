@@ -71,7 +71,8 @@ export const watchUrl = (s: StreamSource) =>
  * `bucket` cache-buster keeps it fresh). Returns null when there's no source.
  */
 export function snapshotUrl(s: StreamSource | null, bucket = 0): string | null {
-  if (!s) return null;
+  // Paid GRID Sessions keep their real link private ("private"), so there's no public snapshot.
+  if (!s || s.ref === "private") return null;
   if (s.provider === "youtube") return `https://i.ytimg.com/vi/${encodeURIComponent(s.ref)}/hqdefault_live.jpg`;
   return `https://static-cdn.jtvnw.net/previews-ttv/live_user_${encodeURIComponent(s.ref)}-640x360.jpg${bucket ? `?t=${bucket}` : ""}`;
 }

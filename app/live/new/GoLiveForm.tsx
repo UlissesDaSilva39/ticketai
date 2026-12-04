@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { CalendarClock, CircleCheck, Radio } from "lucide-react";
 import { HOST_SHARE, LIVE_CATEGORIES, formatGbp, parseStreamLink, type LiveCategory } from "@/lib/live/catalog";
 import { SESSION_FORMATS, type SessionFormat } from "@/lib/live/sessions";
+import { DEFAULT_REPLAY_DAYS, HOST_SHARES, gbp, poundsToPence } from "@/lib/live/session-money";
 
 type Listing = { kind: "marketplace" | "licence"; id: string; title: string; sub: string; pence: number };
 type LinkRow = { title: string; url: string; price: string };
@@ -16,13 +17,27 @@ const label = "block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-1
 const card = "bg-white dark:bg-zinc-900 rounded-2xl border border-gray-200 dark:border-zinc-800 p-5 sm:p-6";
 
 // The same form sets up a GRID LIVE or, with `session`, a GRID Session (format, Q&A, feed post).
-export default function GoLiveForm({ listings, session }: { listings: Listing[]; session?: { format: SessionFormat } }) {
+export default function GoLiveForm({ listings, session }: { listings: Listing[]; session?: { format: SessionFormat; canSellTickets?: boolean } }) {
   const router = useRouter();
   const [format, setFormat] = useState<SessionFormat>(session?.format ?? "masterclass");
   const [qa, setQa] = useState(true);
   const [toFeed, setToFeed] = useState(true);
   const [postText, setPostText] = useState("");
   const what = session ? "session" : "live";
+  // Part 2: paid extras (all optional, off by default).
+  const [ticketOn, setTicketOn] = useState(false);
+  const [ticket, setTicket] = useState("12");
+  const [backstageFree, setBackstageFree] = useState(true);
+  const [replay, setReplay] = useState(true);
+  const [priorityOn, setPriorityOn] = useState(false);
+  const [priorityPrice, setPriorityPrice] = useState("3");
+  const [slotsOn, setSlotsOn] = useState(false);
+  const [slotPrice, setSlotPrice] = useState("8");
+  const [slotCount, setSlotCount] = useState("10");
+  const keep = (kind: keyof typeof HOST_SHARES, pounds: string) => {
+    const p = poundsToPence(pounds);
+    return p && !Number.isNaN(p) ? gbp(Math.floor(p * HOST_SHARES[kind])) : null;
+  };
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [category, setCategory] = useState<LiveCategory>("performance");
@@ -61,6 +76,9 @@ export default function GoLiveForm({ listings, session }: { listings: Listing[];
           goalCoins: goal ? goalCoins : null,
           goalLabel,
           ...(session ? { format, qaEnabled: qa, postToFeed: toFeed, postText } : {}),
+          ...(session && ticketOn ? { ticketPounds: ticket, backstageFree, replay, replayDays: replay ? DEFAULT_REPLAY_DAYS : null } : {}),
+          ...(session && priorityOn ? { priorityPounds: priorityPrice } : {}),
+          ...(session && slotsOn ? { slotPounds: slotPrice, slotCount } : {}),
           products: [
             ...listings.filter((l) => picked.has(l.id)).map((l) => ({ kind: l.kind, refId: l.id })),
             ...links.filter((l) => l.title.trim() && l.url.trim()).map((l) => ({ kind: "link", title: l.title, url: l.url, pricePence: l.price ? Math.round(parseFloat(l.price) * 100) : null })),
@@ -169,6 +187,62 @@ export default function GoLiveForm({ listings, session }: { listings: Listing[];
             </div>
           )}
         </section>
+
+        {session && (
+          <section className={card + " space-y-4"}>
+            <h2 className="text-lg font-bold text-gray-900 dark:text-white">Make money (optional)</h2>
+            <p className="text-sm text-gray-600 dark:text-gray-400 -mt-2">Every paid extra is off unless you switch it on. Payments by Stripe; your share goes to your GRID balance.</p>
+
+            <div className="rounded-xl border border-gray-200 dark:border-zinc-700 p-4 space-y-3">
+              <label className="flex items-start gap-3 cursor-pointer">
+                <input type="checkbox" checked={ticketOn} disabled={!session.canSellTickets} onChange={(e) => setTicketOn(e.target.checked)} className="mt-0.5 w-5 h-5 accent-emerald-600" />
+                <span><span className="block text-sm font-semibold text-gray-900 dark:text-white">Paid ticket</span><span className="block text-xs text-gray-500">{session.canSellTickets ? "Only people with a ticket can watch. You keep 90%." : <>Paid tickets are for GRID Pro and Premium members. <Link href="/pro" className="underline">See plans</Link></>}</span></span>
+              </label>
+              {ticketOn && (
+                <div className="pl-8 space-y-3">
+                  <div className="flex items-center gap-2">
+                    <label htmlFor="ticket-price" className="text-sm font-semibold text-gray-700 dark:text-gray-300">Price £</label>
+                    <input id="ticket-price" inputMode="decimal" value={ticket} onChange={(e) => setTicket(e.target.value.replace(/[^0-9.]/g, ""))} className="w-24 px-3 py-2 rounded-xl border border-gray-300 dark:border-zinc-700 bg-white dark:bg-zinc-950" />
+                    {keep("ticket", ticket) && <span className="text-xs text-gray-500">You keep {keep("ticket", ticket)} per ticket</span>}
+                  </div>
+                  <label className="flex items-center gap-2 text-sm text-gray-800 dark:text-gray-200"><input type="checkbox" checked={backstageFree} onChange={(e) => setBackstageFree(e.target.checked)} className="w-4 h-4 accent-emerald-600" />Free for my Backstage members</label>
+                  <label className="flex items-center gap-2 text-sm text-gray-800 dark:text-gray-200"><input type="checkbox" checked={replay} onChange={(e) => setReplay(e.target.checked)} className="w-4 h-4 accent-emerald-600" />Replay for ticket holders ({DEFAULT_REPLAY_DAYS} days)</label>
+                  <p className="text-xs rounded-lg bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-100 dark:border-emerald-900 text-emerald-900 dark:text-emerald-200 p-2">Stream on YouTube as <b>Unlisted</b> and paste that link above: GRID only shows it to people with a ticket. Twitch can&apos;t be used for paid sessions (channels are public).</p>
+                </div>
+              )}
+            </div>
+
+            <div className="rounded-xl border border-gray-200 dark:border-zinc-700 p-4 space-y-3">
+              <label className="flex items-start gap-3 cursor-pointer">
+                <input type="checkbox" checked={priorityOn} onChange={(e) => setPriorityOn(e.target.checked)} className="mt-0.5 w-5 h-5 accent-emerald-600" />
+                <span><span className="block text-sm font-semibold text-gray-900 dark:text-white">Priority questions</span><span className="block text-xs text-gray-500">Viewers pay to go to the top of the Q&amp;A. You keep 70% when you answer; unanswered ones are refunded.</span></span>
+              </label>
+              {priorityOn && (
+                <div className="pl-8 flex items-center gap-2">
+                  <label htmlFor="priority-price" className="text-sm font-semibold text-gray-700 dark:text-gray-300">Price £</label>
+                  <input id="priority-price" inputMode="decimal" value={priorityPrice} onChange={(e) => setPriorityPrice(e.target.value.replace(/[^0-9.]/g, ""))} className="w-24 px-3 py-2 rounded-xl border border-gray-300 dark:border-zinc-700 bg-white dark:bg-zinc-950" />
+                  {keep("priority", priorityPrice) && <span className="text-xs text-gray-500">You keep {keep("priority", priorityPrice)} each</span>}
+                </div>
+              )}
+            </div>
+
+            <div className="rounded-xl border border-gray-200 dark:border-zinc-700 p-4 space-y-3">
+              <label className="flex items-start gap-3 cursor-pointer">
+                <input type="checkbox" checked={slotsOn} onChange={(e) => setSlotsOn(e.target.checked)} className="mt-0.5 w-5 h-5 accent-emerald-600" />
+                <span><span className="block text-sm font-semibold text-gray-900 dark:text-white">A&amp;R feedback slots</span><span className="block text-xs text-gray-500">Artists pay to have their track played and get your feedback live. You keep 85% of each one you play; skipped or unplayed slots are refunded.</span></span>
+              </label>
+              {slotsOn && (
+                <div className="pl-8 flex flex-wrap items-center gap-2">
+                  <label htmlFor="slot-count" className="text-sm font-semibold text-gray-700 dark:text-gray-300">Slots</label>
+                  <input id="slot-count" inputMode="numeric" value={slotCount} onChange={(e) => setSlotCount(e.target.value.replace(/\D/g, ""))} className="w-20 px-3 py-2 rounded-xl border border-gray-300 dark:border-zinc-700 bg-white dark:bg-zinc-950" />
+                  <label htmlFor="slot-price" className="text-sm font-semibold text-gray-700 dark:text-gray-300">Price £</label>
+                  <input id="slot-price" inputMode="decimal" value={slotPrice} onChange={(e) => setSlotPrice(e.target.value.replace(/[^0-9.]/g, ""))} className="w-24 px-3 py-2 rounded-xl border border-gray-300 dark:border-zinc-700 bg-white dark:bg-zinc-950" />
+                  {keep("slot", slotPrice) && <span className="text-xs text-gray-500">You keep {keep("slot", slotPrice)} per track played</span>}
+                </div>
+              )}
+            </div>
+          </section>
+        )}
 
         <section className={card + " space-y-4"}>
           <h2 className="text-lg font-bold text-gray-900 dark:text-white">3. Goal (optional)</h2>

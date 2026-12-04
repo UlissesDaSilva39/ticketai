@@ -5,6 +5,8 @@ import { liveCategoryLabel } from "@/lib/live/catalog";
 import { displayName } from "@/lib/live/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { serviceItem } from "@/lib/posts/shop";
+import { accessFor, loadPaidSession, privateSource, stateOf } from "@/lib/live/session-pay";
+import { replayOpen, ticketOnSale } from "@/lib/live/session-money";
 import LiveRoom from "./LiveRoom";
 
 export const dynamic = "force-dynamic";
@@ -44,6 +46,8 @@ export default async function LivePage({ params }: Props) {
 
   // GRID Sessions: the host's best service (Hire button), follow state and reminders.
   let session = null;
+  let providerRef: string = s.provider_ref;
+  let paid = null;
   if (s.format) {
     const admin = createAdminClient();
     const [{ data: services }, { data: follow }, { count: going }, { data: rsvp }] = await Promise.all([
@@ -64,6 +68,31 @@ export default async function LivePage({ params }: Props) {
       hire: best ? { href: `/services/${best.id}`, fromPence: best.pricePence } : null,
       rating: rating.count ? rating : null,
     };
+
+    // Part 2: paid extras. The real stream/replay link is only given to people with access.
+    const ps = await loadPaidSession(s.id);
+    if (ps) {
+      const access = await accessFor(ps, user?.id ?? null);
+      const priv = ps.ticket_pence || ps.status === "ended" ? await privateSource(s.id) : null;
+      if (access.allowed && priv && ps.ticket_pence) providerRef = priv.provider_ref;
+      // Free sessions keep their replay up; paid ones for the days the host chose.
+      const replayUp = !!priv?.replay_url && (ps.ticket_pence ? replayOpen(stateOf(ps)) : true);
+      const { count: holders } = ps.ticket_pence ? await admin.from("session_purchases").select("id", { count: "exact", head: true }).eq("stream_id", s.id).eq("kind", "ticket").in("status", ["paid", "earned"]) : { count: 0 };
+      paid = {
+        ticketPence: ps.ticket_pence,
+        backstageFree: ps.backstage_free,
+        priorityPence: ps.priority_pence,
+        slotPence: ps.slot_pence,
+        slotCount: ps.slot_count,
+        replayDays: ps.replay_days,
+        access: access.allowed,
+        via: access.via,
+        holders: holders ?? 0,
+        onSale: !!ps.ticket_pence && ticketOnSale(stateOf(ps), !!priv?.replay_url),
+        replay: replayUp ? { url: access.allowed ? priv!.replay_url : null, until: ps.ended_at && ps.replay_days ? new Date(Date.parse(ps.ended_at) + ps.replay_days * 86400000).toISOString() : null } : null,
+        replayUrlForHost: user?.id === s.host_id ? priv?.replay_url ?? null : null,
+      };
+    }
   }
 
   return (
@@ -74,7 +103,7 @@ export default async function LivePage({ params }: Props) {
         description: s.description,
         category: s.category,
         provider: s.provider as "youtube" | "twitch",
-        providerRef: s.provider_ref,
+        providerRef,
         status: s.status as "scheduled" | "live" | "ended",
         scheduledFor: s.scheduled_for,
         goalCoins: s.goal_coins,
@@ -84,6 +113,7 @@ export default async function LivePage({ params }: Props) {
       products={(products ?? []).map((p) => ({ id: p.id, kind: p.kind, refId: p.ref_id, url: p.url, title: p.title, pricePence: p.price_pence, imageUrl: p.image_url, pinned: p.pinned }))}
       viewer={{ signedIn: !!user, isHost: user?.id === s.host_id }}
       session={session}
+      paid={paid}
     />
   );
 }
