@@ -34,7 +34,7 @@ export default function BoostButtons({ eventId, currentFeatured }: { eventId: st
     <div>
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
         {TIERS.map((t) => (
-          <div key={t.id} className={"relative border-2 rounded-2xl bg-white dark:bg-gray-900 p-6 " + (t.popular ? "border-emerald-600" : "border-gray-200 dark:border-gray-800")}>
+          <div key={t.id} className={"relative border-2 rounded-2xl bg-white dark:bg-gray-900 p-6  border-gray-200 dark:border-gray-800" + (t.popular ? "border-emerald-600" : "border-gray-200 dark:border-gray-800")}>
             {t.popular && (
               <span className="absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-1 bg-emerald-600 text-white text-xs font-bold rounded-full">Popular</span>
             )}

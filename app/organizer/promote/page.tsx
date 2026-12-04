@@ -118,7 +118,7 @@ export default function PromotePage() {
           <label className="block text-sm font-medium mb-2">2. Choose Platforms</label>
           <div className="flex flex-wrap gap-3">
             {PLATFORMS.map((p) => (
-              <button key={p} type="button" onClick={() => togglePlatform(p)} className={"px-5 py-2 rounded-full border-2 text-sm font-medium " + (selectedPlatforms.includes(p) ? "border-emerald-600 bg-emerald-600 text-white" : "border-gray-300 dark:border-gray-700 hover:border-emerald-500")}>
+              <button key={p} type="button" onClick={() => togglePlatform(p)} className={"px-5 py-2 rounded-full border-2 text-sm font-medium  border-gray-200 dark:border-gray-800" + (selectedPlatforms.includes(p) ? "border-emerald-600 bg-emerald-600 text-white" : "border-gray-300 dark:border-gray-700 hover:border-emerald-500")}>
                 {p}
               </button>
             ))}

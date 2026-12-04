@@ -284,7 +284,7 @@ function NewCampaignPageContent() {
           onSubmit={handleSubmit}
           className="space-y-6"
         >
-          <section className={"rounded-xl border bg-white dark:bg-gray-900 p-6 transition-colors duration-500 " + (aiApplied ? "border-green-500 ring-2 ring-green-200" : "")}>
+          <section className={"rounded-xl border bg-white dark:bg-gray-900 p-6 transition-colors duration-500  border-gray-200 dark:border-gray-800" + (aiApplied ? "border-green-500 ring-2 ring-green-200" : "")}>
             <h2 className="text-lg font-semibold">
               Campaign Basics
             </h2>
@@ -301,7 +301,7 @@ function NewCampaignPageContent() {
                     setName(e.target.value)
                   }
                   placeholder="October Ticket Sales Campaign"
-                  className="w-full rounded-lg border px-4 py-3 outline-none focus:border-emerald-500 focus:ring-emerald-500"
+                  className="w-full rounded-lg border px-4 py-3 outline-none focus:border-emerald-500 focus:ring-emerald-500 border-gray-200 dark:border-gray-800"
                 />
               </div>
 
@@ -316,7 +316,7 @@ function NewCampaignPageContent() {
                     setEventId(e.target.value)
                   }
                   disabled={loadingEvents}
-                  className="w-full rounded-lg border px-4 py-3 bg-white dark:bg-gray-900"
+                  className="w-full rounded-lg border px-4 py-3 bg-white dark:bg-gray-900 border-gray-200 dark:border-gray-800"
                 >
                   <option value="">
                     {loadingEvents
@@ -347,7 +347,7 @@ function NewCampaignPageContent() {
                   onChange={(e) =>
                     setObjective(e.target.value)
                   }
-                  className="w-full rounded-lg border px-4 py-3 bg-white dark:bg-gray-900"
+                  className="w-full rounded-lg border px-4 py-3 bg-white dark:bg-gray-900 border-gray-200 dark:border-gray-800"
                 >
                   <option value="ticket_sales">
                     Ticket Sales
@@ -369,7 +369,7 @@ function NewCampaignPageContent() {
             </div>
           </section>
 
-          <section className={"rounded-xl border bg-white dark:bg-gray-900 p-6 transition-colors duration-500 " + (aiApplied ? "border-green-500 ring-2 ring-green-200" : "")}>
+          <section className={"rounded-xl border bg-white dark:bg-gray-900 p-6 transition-colors duration-500  border-gray-200 dark:border-gray-800" + (aiApplied ? "border-green-500 ring-2 ring-green-200" : "")}>
             <h2 className="text-lg font-semibold">
               Budget
             </h2>
@@ -388,7 +388,7 @@ function NewCampaignPageContent() {
                   onChange={(e) =>
                     setBudget(e.target.value)
                   }
-                  className="w-full rounded-lg border px-4 py-3"
+                  className="w-full rounded-lg border px-4 py-3 border-gray-200 dark:border-gray-800"
                 />
               </div>
 
@@ -405,13 +405,13 @@ function NewCampaignPageContent() {
                   onChange={(e) =>
                     setDailyBudget(e.target.value)
                   }
-                  className="w-full rounded-lg border px-4 py-3"
+                  className="w-full rounded-lg border px-4 py-3 border-gray-200 dark:border-gray-800"
                 />
               </div>
             </div>
           </section>
 
-          <section className={"rounded-xl border bg-white dark:bg-gray-900 p-6 transition-colors duration-500 " + (aiApplied ? "border-green-500 ring-2 ring-green-200" : "")}>
+          <section className={"rounded-xl border bg-white dark:bg-gray-900 p-6 transition-colors duration-500  border-gray-200 dark:border-gray-800" + (aiApplied ? "border-green-500 ring-2 ring-green-200" : "")}>
             <div className="flex items-center justify-between">
               <h2 className="text-lg font-semibold">Audience</h2>
               <button
@@ -444,7 +444,7 @@ function NewCampaignPageContent() {
                     setLocation(e.target.value)
                   }
                   placeholder="London, UK"
-                  className="w-full rounded-lg border px-4 py-3"
+                  className="w-full rounded-lg border px-4 py-3 border-gray-200 dark:border-gray-800"
                 />
               </div>
 
@@ -462,7 +462,7 @@ function NewCampaignPageContent() {
                     onChange={(e) =>
                       setAgeMin(e.target.value)
                     }
-                    className="w-full rounded-lg border px-4 py-3"
+                    className="w-full rounded-lg border px-4 py-3 border-gray-200 dark:border-gray-800"
                   />
                 </div>
 
@@ -479,7 +479,7 @@ function NewCampaignPageContent() {
                     onChange={(e) =>
                       setAgeMax(e.target.value)
                     }
-                    className="w-full rounded-lg border px-4 py-3"
+                    className="w-full rounded-lg border px-4 py-3 border-gray-200 dark:border-gray-800"
                   />
                 </div>
               </div>
@@ -495,7 +495,7 @@ function NewCampaignPageContent() {
                     setInterests(e.target.value)
                   }
                   placeholder="Afrobeats, concerts, nightlife"
-                  className="w-full rounded-lg border px-4 py-3"
+                  className="w-full rounded-lg border px-4 py-3 border-gray-200 dark:border-gray-800"
                 />
 
                 <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">
@@ -505,7 +505,7 @@ function NewCampaignPageContent() {
             </div>
           </section>
 
-          <section className={"rounded-xl border bg-white dark:bg-gray-900 p-6 transition-colors duration-500 " + (aiApplied ? "border-green-500 ring-2 ring-green-200" : "")}>
+          <section className={"rounded-xl border bg-white dark:bg-gray-900 p-6 transition-colors duration-500  border-gray-200 dark:border-gray-800" + (aiApplied ? "border-green-500 ring-2 ring-green-200" : "")}>
             <h2 className="text-lg font-semibold">
               Channels
             </h2>
@@ -514,7 +514,7 @@ function NewCampaignPageContent() {
               {channelOptions.map((channel) => (
                 <label
                   key={channel}
-                  className="flex cursor-pointer items-center gap-3 rounded-lg border p-4 hover:bg-gray-50 dark:hover:bg-gray-800"
+                  className="flex cursor-pointer items-center gap-3 rounded-lg border p-4 hover:bg-gray-50 dark:hover:bg-gray-800 border-gray-200 dark:border-gray-800"
                 >
                   <input
                     type="checkbox"
@@ -532,7 +532,7 @@ function NewCampaignPageContent() {
             </div>
           </section>
 
-          <section className={"rounded-xl border bg-white dark:bg-gray-900 p-6 transition-colors duration-500 " + (aiApplied ? "border-green-500 ring-2 ring-green-200" : "")}>
+          <section className={"rounded-xl border bg-white dark:bg-gray-900 p-6 transition-colors duration-500  border-gray-200 dark:border-gray-800" + (aiApplied ? "border-green-500 ring-2 ring-green-200" : "")}>
             <h2 className="text-lg font-semibold">
               Campaign Schedule
             </h2>
@@ -549,7 +549,7 @@ function NewCampaignPageContent() {
                   onChange={(e) =>
                     setStartDate(e.target.value)
                   }
-                  className="w-full rounded-lg border px-4 py-3"
+                  className="w-full rounded-lg border px-4 py-3 border-gray-200 dark:border-gray-800"
                 />
               </div>
 
@@ -564,7 +564,7 @@ function NewCampaignPageContent() {
                   onChange={(e) =>
                     setEndDate(e.target.value)
                   }
-                  className="w-full rounded-lg border px-4 py-3"
+                  className="w-full rounded-lg border px-4 py-3 border-gray-200 dark:border-gray-800"
                 />
               </div>
             </div>
@@ -573,7 +573,7 @@ function NewCampaignPageContent() {
           <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
             <Link
               href="/organizer/campaigns"
-              className="rounded-lg border px-5 py-3 text-center text-sm font-semibold"
+              className="rounded-lg border px-5 py-3 text-center text-sm font-semibold border-gray-200 dark:border-gray-800"
             >
               Cancel
             </Link>

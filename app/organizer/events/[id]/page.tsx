@@ -254,7 +254,7 @@ export default function OrganizerEventAnalyticsPage() {
         <div className="mx-auto max-w-7xl">
           <Link
             href="/organizer"
-            className="text-sm text-blue-600 hover:underline"
+            className="text-sm text-emerald-700 dark:text-emerald-400 hover:underline"
           >
             Back to organizer dashboard
           </Link>
@@ -295,7 +295,7 @@ export default function OrganizerEventAnalyticsPage() {
           <div>
             <Link
               href="/organizer"
-              className="text-sm text-blue-600 hover:underline"
+              className="text-sm text-emerald-700 dark:text-emerald-400 hover:underline"
             >
               Back to organizer dashboard
             </Link>
@@ -400,7 +400,7 @@ export default function OrganizerEventAnalyticsPage() {
               {formatDate(countdown.eventDate)}
             </p>
 
-            <div className="mt-5 border-t pt-4">
+            <div className="mt-5 border-t pt-4 border-gray-200 dark:border-gray-800">
               <p className="text-xs uppercase tracking-wide text-gray-400">
                 Tickets remaining
               </p>
@@ -426,7 +426,7 @@ export default function OrganizerEventAnalyticsPage() {
               tickets per day over the last 7 days
             </p>
 
-            <div className="mt-5 border-t pt-4">
+            <div className="mt-5 border-t pt-4 border-gray-200 dark:border-gray-800">
               <p className="text-xs uppercase tracking-wide text-gray-400">
                 Revenue pace
               </p>
@@ -453,7 +453,7 @@ export default function OrganizerEventAnalyticsPage() {
             </p>
 
             {paceRequired ? (
-              <div className="mt-5 border-t pt-4">
+              <div className="mt-5 border-t pt-4 border-gray-200 dark:border-gray-800">
                 <p className="text-xs uppercase tracking-wide text-gray-400">
                   Difference
                 </p>
@@ -533,7 +533,7 @@ export default function OrganizerEventAnalyticsPage() {
           <div className="overflow-hidden rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 shadow-sm">
             <div className="overflow-x-auto">
               <table className="w-full min-w-[760px] text-sm">
-                <thead className="border-b bg-gray-50 dark:bg-gray-950">
+                <thead className="border-b bg-gray-50 dark:bg-gray-950 border-gray-200 dark:border-gray-800">
                   <tr>
                     <th className="px-5 py-3 text-left font-medium text-gray-500 dark:text-gray-400">
                       Ticket Type
@@ -559,7 +559,7 @@ export default function OrganizerEventAnalyticsPage() {
                   </tr>
                 </thead>
 
-                <tbody className="divide-y">
+                <tbody className="divide-y divide-gray-200 dark:divide-gray-800">
                   {ticketTypeStats.map((type) => (
                     <tr key={type.name}>
                       <td className="px-5 py-4 font-medium text-gray-900 dark:text-gray-100">
@@ -616,7 +616,7 @@ export default function OrganizerEventAnalyticsPage() {
           <div className="overflow-hidden rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 shadow-sm">
             <div className="overflow-x-auto">
               <table className="w-full min-w-[700px] text-sm">
-                <thead className="border-b bg-gray-50 dark:bg-gray-950">
+                <thead className="border-b bg-gray-50 dark:bg-gray-950 border-gray-200 dark:border-gray-800">
                   <tr>
                     <th className="px-5 py-3 text-left font-medium text-gray-500 dark:text-gray-400">
                       Date
@@ -636,7 +636,7 @@ export default function OrganizerEventAnalyticsPage() {
                   </tr>
                 </thead>
 
-                <tbody className="divide-y">
+                <tbody className="divide-y divide-gray-200 dark:divide-gray-800">
                   {[...salesTimeline]
                     .reverse()
                     .map((day) => (
@@ -812,7 +812,7 @@ export default function OrganizerEventAnalyticsPage() {
           <div className="overflow-hidden rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 shadow-sm">
             <div className="overflow-x-auto">
               <table className="w-full min-w-[650px] text-sm">
-                <thead className="border-b bg-gray-50 dark:bg-gray-950">
+                <thead className="border-b bg-gray-50 dark:bg-gray-950 border-gray-200 dark:border-gray-800">
                   <tr>
                     <th className="px-5 py-3 text-left font-medium text-gray-500 dark:text-gray-400">
                       Ticket
@@ -832,7 +832,7 @@ export default function OrganizerEventAnalyticsPage() {
                   </tr>
                 </thead>
 
-                <tbody className="divide-y">
+                <tbody className="divide-y divide-gray-200 dark:divide-gray-800">
                   {recentTickets.map((ticket) => (
                     <tr key={ticket.id}>
                       <td className="px-5 py-4 font-mono text-xs text-gray-700 dark:text-gray-300">

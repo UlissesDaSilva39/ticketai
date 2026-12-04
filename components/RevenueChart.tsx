@@ -24,10 +24,9 @@ export default function RevenueChart({
 }) {
   return (
     <div className="space-y-8">
-      <div className="border border-gray-200 dark:border-gray-800 rounded-2xl p-6">
+      <div className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-2xl p-6">
         <h3
-          className="text-2xl font-bold uppercase mb-4"
-          style={{ fontFamily: "var(--font-antonio)" }}
+          className="text-lg font-bold text-gray-900 dark:text-white mb-4"
         >
           Revenue over time
         </h3>
@@ -47,7 +46,7 @@ export default function RevenueChart({
                 <Line
                   type="monotone"
                   dataKey="revenue"
-                  stroke="#000000"
+                  stroke="#059669"
                   strokeWidth={2}
                   dot={false}
                 />
@@ -57,10 +56,9 @@ export default function RevenueChart({
         )}
       </div>
 
-      <div className="border border-gray-200 dark:border-gray-800 rounded-2xl p-6">
+      <div className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-2xl p-6">
         <h3
-          className="text-2xl font-bold uppercase mb-4"
-          style={{ fontFamily: "var(--font-antonio)" }}
+          className="text-lg font-bold text-gray-900 dark:text-white mb-4"
         >
           Tickets sold over time
         </h3>
@@ -79,7 +77,7 @@ export default function RevenueChart({
                 <Line
                   type="monotone"
                   dataKey="tickets"
-                  stroke="#00c853"
+                  stroke="#10b981"
                   strokeWidth={2}
                   dot={false}
                 />
@@ -89,10 +87,9 @@ export default function RevenueChart({
         )}
       </div>
 
-      <div className="border border-gray-200 dark:border-gray-800 rounded-2xl p-6">
+      <div className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-2xl p-6">
         <h3
-          className="text-2xl font-bold uppercase mb-4"
-          style={{ fontFamily: "var(--font-antonio)" }}
+          className="text-lg font-bold text-gray-900 dark:text-white mb-4"
         >
           Top events by revenue
         </h3>
@@ -115,7 +112,7 @@ export default function RevenueChart({
                   contentStyle={{ borderRadius: 8, border: "1px solid #eee" }}
                   formatter={(v: any) => "£" + Number(v).toFixed(2)}
                 />
-                <Bar dataKey="revenue" fill="#000000" radius={[0, 6, 6, 0]} />
+                <Bar dataKey="revenue" fill="#059669" radius={[0, 6, 6, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
