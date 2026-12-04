@@ -58,6 +58,19 @@ export default function SubmitHub() {
   const reviewers = reviewerData && reviewerData.genre === genre ? reviewerData.list : null;
   const items = itemData && itemData.tab === tab ? itemData.list : null;
   const [sendTo, setSendTo] = useState<{ r: Reviewer; kind: SubmissionKind } | null>(null);
+  // Opened from a chat ("Send a demo"): open the send box for that reviewer once the list loads.
+  const preselect = sp.get("to");
+  const preKind: SubmissionKind = sp.get("kind") === "message" ? "message" : "demo";
+  const [preDone, setPreDone] = useState(false);
+  useEffect(() => {
+    if (preDone || !preselect || !reviewers) return;
+    const r = reviewers.find((x) => x.id === preselect);
+    const t = setTimeout(() => {
+      if (r) setSendTo({ r, kind: preKind });
+      setPreDone(true);
+    }, 0);
+    return () => clearTimeout(t);
+  }, [preDone, preselect, preKind, reviewers]);
 
   // Back from Stripe.
   useEffect(() => {
