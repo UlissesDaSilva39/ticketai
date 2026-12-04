@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Bookmark, CalendarDays, Crown, Headphones, Rocket, ShoppingBag, Sparkles, Users, Wallet, Link2, BarChart3, Coins, Mic2 } from "lucide-react";
+import { Bookmark, CalendarDays, Crown, Headphones, Rocket, ShoppingBag, Sparkles, Users, Wallet, Link2, BarChart3, Coins, Mic2, LayoutGrid } from "lucide-react";
 import { LiveSidebarLink } from "@/components/home/LiveNow";
 import { useMe, displayName, initials, roleLabel, compactNumber } from "@/lib/hooks/useMe";
 
@@ -92,6 +92,12 @@ export function Sidebar() {
               </Link>
             </li>
           ))}
+          <li>
+            <Link href="/tools" className={NAV_LINK}>
+              <LayoutGrid className="w-5 h-5 text-emerald-600" aria-hidden="true" />
+              <span className="group-hover:text-emerald-700 dark:group-hover:text-emerald-400">All tools</span>
+            </Link>
+          </li>
         </ul>
       </nav>
     </div>
