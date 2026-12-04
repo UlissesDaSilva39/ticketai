@@ -3,6 +3,8 @@ import { notFound } from "next/navigation";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { liveCategoryLabel } from "@/lib/live/catalog";
 import { displayName } from "@/lib/live/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { serviceItem } from "@/lib/posts/shop";
 import LiveRoom from "./LiveRoom";
 
 export const dynamic = "force-dynamic";
@@ -11,11 +13,12 @@ type Props = { params: Promise<{ id: string }> };
 async function load(id: string) {
   if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
   const supabase = await createServerSupabase();
-  const { data: s } = await supabase
-    .from("live_streams")
-    .select("id, host_id, title, description, category, provider, provider_ref, status, scheduled_for, started_at, goal_coins, goal_label")
-    .eq("id", id)
-    .maybeSingle();
+  const COLS = "id, host_id, title, description, category, provider, provider_ref, status, scheduled_for, started_at, goal_coins, goal_label";
+  // GRID Sessions columns arrive with the 20270102 migration; until then every room is a normal live.
+  const withSession = await supabase.from("live_streams").select(`${COLS}, format, qa_enabled`).eq("id", id).maybeSingle();
+  const s = (withSession.error ? (await supabase.from("live_streams").select(COLS).eq("id", id).maybeSingle()).data : withSession.data) as
+    | (NonNullable<typeof withSession.data> & { format?: string | null; qa_enabled?: boolean | null })
+    | null;
   return s ? { supabase, s } : null;
 }
 
@@ -39,6 +42,30 @@ export default async function LivePage({ params }: Props) {
   ]);
   const user = auth.user;
 
+  // GRID Sessions: the host's best service (Hire button), follow state and reminders.
+  let session = null;
+  if (s.format) {
+    const admin = createAdminClient();
+    const [{ data: services }, { data: follow }, { count: going }, { data: rsvp }] = await Promise.all([
+      admin.from("service_listings").select("id, seller_id, title, specialty, packages, mode, city, cover_url, status, rating_avg, rating_count, orders_completed").eq("seller_id", s.host_id).eq("status", "active").limit(20),
+      user ? admin.from("follows").select("id").eq("follower_id", user.id).eq("target_type", "user").eq("target_id", s.host_id).maybeSingle() : Promise.resolve({ data: null }),
+      admin.from("live_rsvps").select("user_id", { count: "exact", head: true }).eq("stream_id", s.id),
+      user ? admin.from("live_rsvps").select("user_id").eq("stream_id", s.id).eq("user_id", user.id).maybeSingle() : Promise.resolve({ data: null }),
+    ]);
+    const best = (services ?? []).map((r) => serviceItem(r as Record<string, unknown>)).filter((x) => x.available).sort((a, b) => (Number(b.proof !== null) - Number(a.proof !== null)) || (a.pricePence ?? 1e9) - (b.pricePence ?? 1e9))[0];
+    const rating = (services ?? []).reduce<{ avg: number; count: number }>((acc, r) => ((r.rating_count ?? 0) > acc.count ? { avg: Number(r.rating_avg ?? 0), count: r.rating_count ?? 0 } : acc), { avg: 0, count: 0 });
+    session = {
+      format: s.format,
+      qaEnabled: s.qa_enabled !== false,
+      hostId: s.host_id,
+      following: !!follow,
+      going: going ?? 0,
+      remind: !!rsvp,
+      hire: best ? { href: `/services/${best.id}`, fromPence: best.pricePence } : null,
+      rating: rating.count ? rating : null,
+    };
+  }
+
   return (
     <LiveRoom
       stream={{
@@ -56,6 +83,7 @@ export default async function LivePage({ params }: Props) {
       host={{ name: displayName(host), username: host?.username ?? null, avatarUrl: host?.avatar_url ?? null, headline: host?.headline ?? null }}
       products={(products ?? []).map((p) => ({ id: p.id, kind: p.kind, refId: p.ref_id, url: p.url, title: p.title, pricePence: p.price_pence, imageUrl: p.image_url, pinned: p.pinned }))}
       viewer={{ signedIn: !!user, isHost: user?.id === s.host_id }}
+      session={session}
     />
   );
 }

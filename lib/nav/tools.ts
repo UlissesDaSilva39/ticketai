@@ -7,6 +7,7 @@ export const TOOL_GROUPS: ToolGroup[] = [
   {
     id: "create", title: "Create & promote", inMenu: true, tools: [
       { name: "Live", path: "/live", blurb: "Stream a set or session; fans send gifts and buy while you play." },
+      { name: "Sessions", path: "/sessions", blurb: "Live masterclasses, Q&As and A&R feedback from music pros." },
       { name: "GRID Link", path: "/link", blurb: "Your link-in-bio page with click stats and a fan list." },
       { name: "Pitch your track", path: "/submit", blurb: "Send demos to curators, labels and reviewers." },
       { name: "Boost", path: "/boost", blurb: "Put a post or listing in front of more people." },

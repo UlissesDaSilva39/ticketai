@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useState } from "react";
 import PromoteButton from "@/components/promote/PromoteButton";
 import TipButton from "@/components/coins/TipButton";
+import SessionPostCard from "@/components/sessions/SessionPostCard";
+import type { SessionCard } from "@/lib/live/session-cards";
 import Link from "next/link";
 import { Clock, Heart, Lock, MessageCircle, Rocket, Share2, Users } from "lucide-react";
 import PostMenu, { Dialog, REPORT_REASONS } from "./PostMenu";
@@ -639,6 +641,7 @@ function PostCard({
           )}
 
           <PostExtras post={post} />
+          {(post as { session?: SessionCard }).session && <SessionPostCard s={(post as { session?: SessionCard }).session!} signedIn={signedIn} />}
           {post.item_kind && post.item !== undefined && <ShopCard item={post.item} isMine={isMine} signedIn={signedIn} />}
           {post.poll_options && post.poll_options.length > 1 && <PollView post={post} signedIn={signedIn} />}
           {post.looking_roles && post.looking_roles.length > 0 && <LookingView post={post} authorName={name} isMine={isMine} signedIn={signedIn} />}
