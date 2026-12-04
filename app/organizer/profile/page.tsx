@@ -19,9 +19,9 @@ export default async function ProfilePage() {
   return (
     <div className="max-w-3xl mx-auto px-4 py-12">
       <div className="mb-8">
-        <Link href="/organizer" className="text-sm text-gray-500 dark:text-gray-400 hover:text-black dark:hover:text-white">← Back to Dashboard</Link>
+        <Link href="/organizer" className="text-sm text-gray-500 dark:text-gray-400 hover:text-emerald-700 dark:hover:text-white">← Back to Dashboard</Link>
       </div>
-      <h1 className="text-5xl font-bold mb-3" style={{ fontFamily: "var(--font-antonio)" }}>YOUR PROFILE</h1>
+      <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-3">Your profile</h1>
       <p className="text-gray-500 dark:text-gray-400 mb-10">This information appears on your public organizer page.</p>
       <ProfileForm
         userId={user.id}

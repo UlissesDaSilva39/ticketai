@@ -26,7 +26,7 @@ export default async function AttendancePage({ params }: { params: Promise<{ id:
   return (
     <div className="max-w-4xl mx-auto px-4 py-12">
       <Link href={"/organizer/events/" + d.event.id} className="text-sm text-gray-500 hover:underline">← Back to event dashboard</Link>
-      <h1 className="text-5xl font-bold uppercase mt-4 mb-2" style={{ fontFamily: "var(--font-antonio)" }}>Attendance</h1>
+      <h1 className="text-3xl font-bold text-gray-900 dark:text-white mt-4 mb-2">Attendance</h1>
       <p className="text-gray-600 dark:text-gray-400 mb-6">{d.event.title}{d.event.start_date ? ` · ${when(d.event.start_date)}` : ""}{d.event.venue_name ? ` · ${d.event.venue_name}` : ""}</p>
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
@@ -60,7 +60,7 @@ export default async function AttendancePage({ params }: { params: Promise<{ id:
       <section className={`${card} mt-4`} aria-labelledby="type-h">
         <div className="flex items-center justify-between gap-3">
           <h2 id="type-h" className="font-bold text-gray-900 dark:text-white">By ticket type</h2>
-          <a href={`/api/organizer/events/${d.event.id}/attendance`} download className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-sm font-medium bg-black text-white hover:bg-gray-800"><Download className="w-4 h-4" aria-hidden="true" />Download CSV</a>
+          <a href={`/api/organizer/events/${d.event.id}/attendance`} download className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-sm font-bold bg-emerald-600 text-white hover:bg-emerald-700"><Download className="w-4 h-4" aria-hidden="true" />Download CSV</a>
         </div>
         {a.byType.length === 0 ? <p className="mt-3 text-sm text-gray-500">No tickets sold yet.</p> : (
           <table className="mt-3 w-full text-sm">

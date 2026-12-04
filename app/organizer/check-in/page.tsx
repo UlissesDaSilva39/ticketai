@@ -100,29 +100,29 @@ export default function CheckInPage() {
   return (
     <div className="max-w-2xl mx-auto px-4 py-12">
       <div className="mb-8">
-        <Link href="/organizer" className="text-sm text-gray-500 dark:text-gray-400 hover:text-black dark:hover:text-white">
+        <Link href="/organizer" className="text-sm text-gray-500 dark:text-gray-400 hover:text-emerald-700 dark:hover:text-white">
           ← Back to Dashboard
         </Link>
       </div>
 
-      <h1 className="text-5xl font-bold mb-3" style={{ fontFamily: "var(--font-antonio)" }}>
-        CHECK-IN
+      <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-3">
+        Check-in
       </h1>
       <p className="text-gray-500 dark:text-gray-400 mb-10">Scan tickets with your camera, or enter QR codes manually.</p>
 
       {!scanning ? (
         <button
           onClick={startScanning}
-          className="w-full mb-6 py-6 bg-black text-white text-lg font-medium rounded-full hover:bg-gray-800"
+          className="w-full mb-6 py-6 bg-emerald-600 text-white text-lg font-bold rounded-full hover:bg-emerald-700"
         >
           <Camera className="h-4 w-4" /> Scan with Camera
         </button>
       ) : (
         <div className="mb-6">
-          <div id="qr-reader" className="rounded-lg overflow-hidden bg-black min-h-[300px] text-white" />
+          <div id="qr-reader" className="rounded-2xl overflow-hidden bg-black min-h-[300px] text-white" />
           <button
             onClick={stopScanning}
-            className="w-full mt-4 py-3 border-2 border-black font-medium rounded-full hover:bg-gray-50 dark:hover:bg-gray-800"
+            className="w-full mt-4 py-3 border-2 border-gray-300 dark:border-gray-700 font-medium rounded-full hover:bg-gray-50 dark:hover:bg-gray-800"
           >
             Stop Scanning
           </button>
@@ -142,12 +142,12 @@ export default function CheckInPage() {
             onChange={(e) => setCode(e.target.value)}
             onKeyDown={(e) => { if (e.key === "Enter") checkIn(); }}
             placeholder="Paste QR code"
-            className="flex-1 px-4 py-4 border border-gray-300 rounded-lg focus:border-black focus:outline-none font-mono text-sm"
+            className="flex-1 px-4 py-4 border border-gray-300 rounded-lg focus:border-emerald-500 focus:ring-emerald-500 focus:outline-none font-mono text-sm"
           />
           <button
             onClick={() => checkIn()}
             disabled={checking || !code.trim()}
-            className="px-8 py-4 bg-black text-white font-medium rounded-full hover:bg-gray-800 disabled:opacity-50"
+            className="px-8 py-4 bg-emerald-600 text-white font-bold rounded-full hover:bg-emerald-700 disabled:opacity-50"
           >
             {checking ? "..." : "Check In"}
           </button>
@@ -159,19 +159,19 @@ export default function CheckInPage() {
           className={
             "rounded-lg p-6 mb-8 " +
             (result.success
-              ? "bg-[#00FF87] text-black dark:text-white"
+              ? "bg-emerald-600 text-white"
               : "bg-red-50 text-red-800 border border-red-200")
           }
         >
           {result.success ? (
             <>
-              <p className="text-3xl font-bold mb-2" style={{ fontFamily: "var(--font-antonio)" }}>✓ CHECKED IN</p>
+              <p className="text-3xl font-bold mb-2">✓ Checked in</p>
               <p className="font-medium">{result.event_title}</p>
               <p className="text-sm">{result.ticket_type}</p>
             </>
           ) : (
             <>
-              <p className="text-2xl font-bold mb-1" style={{ fontFamily: "var(--font-antonio)" }}>
+              <p className="text-2xl font-bold mb-1">
                 ✗ {result.error || "Invalid ticket"}
               </p>
               {result.checked_in_at && (

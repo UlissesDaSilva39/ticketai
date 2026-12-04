@@ -243,7 +243,7 @@ function NewCampaignPageContent() {
       <div className="mx-auto max-w-4xl">
         <Link
           href="/organizer/campaigns"
-          className="text-sm text-gray-500 dark:text-gray-400 hover:text-black dark:hover:text-white"
+          className="text-sm text-gray-500 dark:text-gray-400 hover:text-emerald-700 dark:hover:text-white"
         >
           Back to Campaigns
         </Link>
@@ -301,7 +301,7 @@ function NewCampaignPageContent() {
                     setName(e.target.value)
                   }
                   placeholder="October Ticket Sales Campaign"
-                  className="w-full rounded-lg border px-4 py-3 outline-none focus:border-black"
+                  className="w-full rounded-lg border px-4 py-3 outline-none focus:border-emerald-500 focus:ring-emerald-500"
                 />
               </div>
 
@@ -418,7 +418,7 @@ function NewCampaignPageContent() {
                 type="button"
                 onClick={suggestAudience}
                 disabled={suggesting}
-                className="rounded-lg border border-black px-4 py-2 text-sm font-medium hover:bg-black hover:text-white disabled:opacity-50"
+                className="rounded-full border border-emerald-600 px-4 py-2 text-sm font-bold hover:border-emerald-500 hover:text-emerald-700 disabled:opacity-50"
               >
                 {suggesting ? "Analysing..." : "Suggest audience"}
               </button>
@@ -581,7 +581,7 @@ function NewCampaignPageContent() {
             <button
               type="submit"
               disabled={saving}
-              className="rounded-lg bg-black px-6 py-3 text-sm font-semibold text-white disabled:opacity-50"
+              className="rounded-full bg-emerald-600 px-6 py-3 text-sm font-semibold text-white disabled:opacity-50"
             >
               {saving
                 ? "Creating..."

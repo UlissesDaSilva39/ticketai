@@ -95,41 +95,41 @@ export default async function OrganizerAnalytics() {
   return (
     <div className="max-w-7xl mx-auto px-4 py-12">
       <div className="mb-8">
-        <Link href="/organizer" className="text-sm text-gray-500 dark:text-gray-400 hover:text-black dark:hover:text-white">
+        <Link href="/organizer" className="text-sm text-gray-500 dark:text-gray-400 hover:text-emerald-700 dark:hover:text-white">
           ← Back to Dashboard
         </Link>
       </div>
 
-      <h1 className="text-5xl font-bold mb-3" style={{ fontFamily: "var(--font-antonio)" }}>
-        ANALYTICS
+      <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-3">
+        Analytics
       </h1>
       <p className="text-gray-500 dark:text-gray-400 mb-10">Performance of your events</p>
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-12">
-        <div className="bg-gray-50 dark:bg-gray-950 rounded-lg p-6">
+        <div className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 p-6">
           <p className="text-xs uppercase tracking-widest text-gray-500 dark:text-gray-400 mb-2">Total Views</p>
-          <p className="text-4xl font-bold" style={{ fontFamily: "var(--font-antonio)" }}>{totalViews}</p>
+          <p className="text-4xl font-bold">{totalViews}</p>
         </div>
-        <div className="bg-gray-50 dark:bg-gray-950 rounded-lg p-6">
+        <div className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 p-6">
           <p className="text-xs uppercase tracking-widest text-gray-500 dark:text-gray-400 mb-2">Tickets Sold</p>
-          <p className="text-4xl font-bold" style={{ fontFamily: "var(--font-antonio)" }}>{totalTickets}</p>
+          <p className="text-4xl font-bold">{totalTickets}</p>
         </div>
-        <div className="bg-gray-50 dark:bg-gray-950 rounded-lg p-6">
+        <div className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 p-6">
           <p className="text-xs uppercase tracking-widest text-gray-500 dark:text-gray-400 mb-2">Conversion</p>
-          <p className="text-4xl font-bold" style={{ fontFamily: "var(--font-antonio)" }}>{conversionRate.toFixed(1)}%</p>
+          <p className="text-4xl font-bold">{conversionRate.toFixed(1)}%</p>
         </div>
-        <div className="bg-black text-white rounded-lg p-6">
+        <div className="bg-emerald-600 text-white rounded-lg p-6">
           <p className="text-xs uppercase tracking-widest text-gray-400 mb-2">Revenue</p>
-          <p className="text-4xl font-bold" style={{ fontFamily: "var(--font-antonio)" }}>£{totalRevenue.toFixed(2)}</p>
+          <p className="text-4xl font-bold">£{totalRevenue.toFixed(2)}</p>
         </div>
       </div>
 
-      <h2 className="text-2xl font-bold mb-6" style={{ fontFamily: "var(--font-antonio)" }}>
-        TOP PERFORMING EVENTS
+      <h2 className="text-2xl font-bold mb-6">
+        Top performing events
       </h2>
 
       {sortedByViews.length === 0 ? (
-        <div className="bg-gray-50 dark:bg-gray-950 rounded-lg p-12 text-center">
+        <div className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 p-12 text-center">
           <p className="text-gray-500 dark:text-gray-400">No events yet.</p>
         </div>
       ) : (
@@ -146,25 +146,25 @@ export default async function OrganizerAnalytics() {
                 <div className="flex gap-6 text-right">
                   <div>
                     <p className="text-xs uppercase tracking-widest text-gray-500 dark:text-gray-400 mb-1">Views</p>
-                    <p className="text-2xl font-bold" style={{ fontFamily: "var(--font-antonio)" }}>{stat.views}</p>
+                    <p className="text-2xl font-bold">{stat.views}</p>
                   </div>
                   <div>
                     <p className="text-xs uppercase tracking-widest text-gray-500 dark:text-gray-400 mb-1">Sold</p>
-                    <p className="text-2xl font-bold" style={{ fontFamily: "var(--font-antonio)" }}>{stat.ticketsSold}</p>
+                    <p className="text-2xl font-bold">{stat.ticketsSold}</p>
                   </div>
                   <div>
                     <p className="text-xs uppercase tracking-widest text-gray-500 dark:text-gray-400 mb-1">Rate</p>
-                    <p className="text-2xl font-bold" style={{ fontFamily: "var(--font-antonio)" }}>{stat.convRate.toFixed(1)}%</p>
+                    <p className="text-2xl font-bold">{stat.convRate.toFixed(1)}%</p>
                   </div>
                   <div>
                     <p className="text-xs uppercase tracking-widest text-gray-500 dark:text-gray-400 mb-1">Revenue</p>
-                    <p className="text-2xl font-bold" style={{ fontFamily: "var(--font-antonio)" }}>£{stat.revenue.toFixed(2)}</p>
+                    <p className="text-2xl font-bold">£{stat.revenue.toFixed(2)}</p>
                   </div>
                 </div>
               </div>
               <div className="bg-gray-100 dark:bg-gray-800 rounded-full h-2 overflow-hidden">
                 <div
-                  className="bg-black h-full rounded-full transition-all text-white"
+                  className="bg-emerald-600 h-full rounded-full transition-all text-white"
                   style={{ width: Math.min(stat.convRate * 4, 100) + "%" }}
                 />
               </div>
@@ -173,7 +173,7 @@ export default async function OrganizerAnalytics() {
         </div>
       )}
           <div className="mb-12">
-        <h2 className="text-3xl font-bold uppercase mb-6" style={{ fontFamily: "var(--font-antonio)" }}>
+        <h2 className="text-3xl font-bold mb-6">
           Charts
         </h2>
         <RevenueChart dailyData={dailyData} topEvents={topEvents} />

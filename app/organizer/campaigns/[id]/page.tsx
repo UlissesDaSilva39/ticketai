@@ -322,7 +322,7 @@ export default function CampaignDetailPage() {
         <div className="mb-6">
           <Link
             href="/organizer/campaigns"
-            className="text-sm text-gray-500 dark:text-gray-400 hover:text-black dark:hover:text-white"
+            className="text-sm text-gray-500 dark:text-gray-400 hover:text-emerald-700 dark:hover:text-white"
           >
             Back to Campaigns
           </Link>
@@ -350,7 +350,7 @@ export default function CampaignDetailPage() {
               type="button"
               onClick={saveCampaign}
               disabled={saving}
-              className="rounded-lg bg-black px-5 py-3 text-sm font-semibold text-white disabled:opacity-50"
+              className="rounded-full bg-emerald-600 px-5 py-3 text-sm font-semibold text-white disabled:opacity-50"
             >
               {saving ? "Saving..." : "Save Changes"}
             </button>

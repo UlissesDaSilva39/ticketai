@@ -131,7 +131,7 @@ export default function CampaignsPage() {
           <div>
             <Link
               href="/organizer"
-              className="mb-3 inline-block text-sm text-gray-500 dark:text-gray-400 hover:text-black dark:hover:text-white"
+              className="mb-3 inline-block text-sm text-gray-500 dark:text-gray-400 hover:text-emerald-700 dark:hover:text-white"
             >
               Back to Organizer Dashboard
             </Link>
@@ -147,7 +147,7 @@ export default function CampaignsPage() {
 
           <Link
             href="/organizer/campaigns/new"
-            className="inline-flex rounded-lg bg-black px-5 py-3 text-sm font-semibold text-white hover:bg-gray-800"
+            className="inline-flex rounded-full bg-emerald-600 px-5 py-3 text-sm font-semibold text-white hover:bg-emerald-700"
           >
             Create Campaign
           </Link>
@@ -210,7 +210,7 @@ export default function CampaignsPage() {
 
             <Link
               href="/organizer/campaigns/new"
-              className="mt-6 inline-flex rounded-lg bg-black px-5 py-3 text-sm font-semibold text-white"
+              className="mt-6 inline-flex rounded-full bg-emerald-600 px-5 py-3 text-sm font-semibold text-white"
             >
               Create Your First Campaign
             </Link>

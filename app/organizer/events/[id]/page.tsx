@@ -306,13 +306,13 @@ export default function OrganizerEventAnalyticsPage() {
 
       <Link
         href={"/organizer/events/" + params.id + "/lineup"}
-        className="inline-block mt-4 px-5 py-2.5 bg-black text-white text-sm font-medium rounded-full hover:bg-gray-800"
+        className="inline-block mt-4 px-5 py-2.5 bg-emerald-600 text-white text-sm font-bold rounded-full hover:bg-emerald-700"
       >
         Manage lineup
       </Link>
       <Link
         href={"/organizer/events/" + params.id + "/attendance"}
-        className="inline-block mt-4 ml-2 px-5 py-2.5 bg-black text-white text-sm font-medium rounded-full hover:bg-gray-800"
+        className="inline-block mt-4 ml-2 px-5 py-2.5 bg-emerald-600 text-white text-sm font-bold rounded-full hover:bg-emerald-700"
       >
         Attendance report
       </Link>
@@ -341,7 +341,7 @@ export default function OrganizerEventAnalyticsPage() {
           </Link>
             <Link
               href={`/organizer/events/${event.id}/growth`}
-              className="rounded-lg bg-black px-4 py-2 text-sm font-medium text-white hover:bg-gray-800"
+              className="rounded-full bg-emerald-600 px-4 py-2 text-sm font-bold text-white hover:bg-emerald-700"
             >
               Event Intelligence
             </Link>
