@@ -154,3 +154,56 @@ export function ctaFor(p: { cta_kind?: string | null; cta_url?: string | null; e
   const e = embedFor(url);
   return { label: kind === "listen" && e ? e.label : label, href: url, external: !url.startsWith("/") };
 }
+
+// ── Looking for (part B) ────────────────────────────────────────────────
+export const LOOKING_ROLES = [
+  { id: "vocalist", label: "Vocalist", service: "musician" },
+  { id: "musician", label: "Musician", service: "musician" },
+  { id: "producer", label: "Producer", service: null },
+  { id: "songwriter", label: "Songwriter", service: null },
+  { id: "dj", label: "DJ", service: "dj" },
+  { id: "engineer", label: "Mix / master engineer", service: "engineer" },
+  { id: "videographer", label: "Videographer", service: null },
+  { id: "venue", label: "Venue", service: null },
+  { id: "promoter", label: "Promoter", service: null },
+  { id: "manager", label: "Manager", service: null },
+] as const;
+export type LookingRole = (typeof LOOKING_ROLES)[number]["id"];
+export const roleLabel = (r: string) => LOOKING_ROLES.find((x) => x.id === r)?.label ?? r;
+/** GRID Services categories that match the roles someone is looking for. */
+export const serviceCategoriesFor = (roles: string[]) => [...new Set(roles.map((r) => LOOKING_ROLES.find((x) => x.id === r)?.service).filter(Boolean))] as string[];
+
+// ── Polls (part B) ──────────────────────────────────────────────────────
+export const POLL_DAYS = [1, 3, 7] as const;
+export const MAX_POLL_OPTIONS = 4;
+
+/** Poll and Looking-for fields. Returns the columns to save, or an error. */
+export function checkPollAndLooking(b: Record<string, unknown>, postType: PostType, now = Date.now()) {
+  if (postType === "poll") {
+    const opts = Array.isArray(b.poll_options) ? b.poll_options.map((o) => s(o, 80)).filter(Boolean) : [];
+    const unique = [...new Set(opts.map((o) => o.toLowerCase()))];
+    if (opts.length < 2) return { error: "A poll needs at least 2 options." } as const;
+    if (opts.length > MAX_POLL_OPTIONS) return { error: `A poll can have up to ${MAX_POLL_OPTIONS} options.` } as const;
+    if (unique.length !== opts.length) return { error: "Each poll option must be different." } as const;
+    const days = POLL_DAYS.includes(Number(b.poll_days) as 1 | 3 | 7) ? Number(b.poll_days) : 3;
+    return { cols: { poll_options: opts, poll_closes_at: new Date(now + days * 86400000).toISOString(), cta_kind: "vote" as CtaKind } } as const;
+  }
+  if (postType === "looking_for") {
+    const roles = Array.isArray(b.looking_roles) ? [...new Set(b.looking_roles.filter((r): r is string => LOOKING_ROLES.some((x) => x.id === r)))].slice(0, 6) : [];
+    if (!roles.length) return { error: "Pick who you're looking for." } as const;
+    return { cols: { looking_roles: roles, looking_where: s(b.looking_where, 80) || null, looking_when: s(b.looking_when, 80) || null, looking_budget: s(b.looking_budget, 80) || null, cta_kind: "interested" as CtaKind } } as const;
+  }
+  return { cols: {} } as const;
+}
+
+/** Poll results: counts per option and percentages that add up to 100. */
+export function pollResults(options: string[], votes: number[]) {
+  const counts = options.map((_, i) => votes.filter((v) => v === i).length);
+  const total = counts.reduce((a, b) => a + b, 0);
+  const pct = counts.map((c) => (total ? Math.floor((c / total) * 100) : 0));
+  // hand out the rounding remainder to the largest remainders
+  let left = total ? 100 - pct.reduce((a, b) => a + b, 0) : 0;
+  const order = counts.map((c, i) => ({ i, r: total ? (c / total) * 100 - pct[i] : 0 })).sort((a, b) => b.r - a.r);
+  for (const o of order) { if (left <= 0) break; pct[o.i]++; left--; }
+  return { counts, total, pct };
+}

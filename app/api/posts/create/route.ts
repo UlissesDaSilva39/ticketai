@@ -5,7 +5,7 @@ import { safeMessage } from "@/lib/security/api-error";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { notifyServer } from "@/lib/notify-server";
 import { hiddenUserIds } from "@/lib/privacy/blocks";
-import { checkExtras, mentionsIn, typeBadge } from "@/lib/posts/kinds";
+import { checkExtras, checkPollAndLooking, mentionsIn, typeBadge } from "@/lib/posts/kinds";
 
 export const dynamic = "force-dynamic";
 
@@ -46,6 +46,11 @@ export async function POST(req: NextRequest) {
   }
   const extras = checkExtras(payload, body);
   if ("error" in extras) return NextResponse.json({ error: extras.error }, { status: 400 });
+  const partB = checkPollAndLooking(payload, extras.cols.post_type);
+  if ("error" in partB) return NextResponse.json({ error: partB.error }, { status: 400 });
+  if ((extras.cols.post_type === "poll" || extras.cols.post_type === "looking_for") && !body) {
+    return NextResponse.json({ error: extras.cols.post_type === "poll" ? "Write your question." : "Describe what you're looking for." }, { status: 400 });
+  }
   if (!body && !eventId && !image_url && !video_url && !audio_url && !extras.cols.link_url) {
     return NextResponse.json({ error: "Post needs text, a photo, a video, audio, or an event" }, { status: 400 });
   }
@@ -116,14 +121,15 @@ export async function POST(req: NextRequest) {
       audio_artist: audio_url ? audio_artist : null,
   };
   const COLS = "id, author_id, author_type, artist_slug, body, event_id, image_url, video_url, audio_url, audio_title, audio_artist, like_count, comment_count, share_count, created_at";
-  const EXTRA_COLS = ", post_type, link_url, cta_kind, cta_url, credits, tags, release_date";
+  const isB = extras.cols.post_type === "poll" || extras.cols.post_type === "looking_for";
+  const EXTRA_COLS = ", post_type, link_url, cta_kind, cta_url, credits, tags, release_date" + (isB ? ", poll_options, poll_closes_at, looking_roles, looking_where, looking_when, looking_budget" : "");
   let { data, error } = await supabase
     .from("posts")
-    .insert({ ...baseRow, ...extras.cols, mentions: mentioned.length ? mentioned.map((m) => m.id) : null })
+    .insert({ ...baseRow, ...extras.cols, ...partB.cols, mentions: mentioned.length ? mentioned.map((m) => m.id) : null })
     .select(COLS + EXTRA_COLS)
     .single();
   // Before the post-types SQL is run, save the post without the new details.
-  if (error && /post_type|link_url|cta_|credits|tags|release_date|mentions|schema cache/i.test(error.message)) {
+  if (error && /post_type|link_url|cta_|credits|tags|release_date|mentions|poll_|looking_|schema cache/i.test(error.message)) {
     if (extras.cols.post_type !== "update" || extras.cols.link_url) {
       return NextResponse.json({ error: "New post types are being switched on. Please post it as an Update for now." }, { status: 503 });
     }

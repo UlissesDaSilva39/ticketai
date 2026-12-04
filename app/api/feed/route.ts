@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { hiddenUserIds, notInList } from "@/lib/privacy/blocks";
+import { pollResults } from "@/lib/posts/kinds";
 
 export async function GET(req: Request) {
   const supabase = await createServerSupabase();
@@ -31,8 +32,13 @@ export async function GET(req: Request) {
   // Newer columns arrive with later migrations (edited_at: 20261208; post types: 20261228).
   // Until they're run, load what exists so the feed always works.
   const EXTRA_COLUMNS = "post_type, link_url, cta_kind, cta_url, credits, tags, release_date";
-  let POST_COLUMNS = `${BASE_COLUMNS}, edited_at, ${EXTRA_COLUMNS}`;
+  const EXTRA_B = "poll_options, poll_closes_at, looking_roles, looking_where, looking_when, looking_budget";
+  let POST_COLUMNS = `${BASE_COLUMNS}, edited_at, ${EXTRA_COLUMNS}, ${EXTRA_B}`;
   let first = await query(POST_COLUMNS);
+  if (first.error && /poll_|looking_/.test(first.error.message)) {
+    POST_COLUMNS = `${BASE_COLUMNS}, edited_at, ${EXTRA_COLUMNS}`;
+    first = await query(POST_COLUMNS);
+  }
   if (first.error && /post_type|link_url|cta_|credits|tags|release_date/.test(first.error.message)) {
     POST_COLUMNS = `${BASE_COLUMNS}, edited_at`;
     first = await query(POST_COLUMNS);
@@ -41,7 +47,7 @@ export async function GET(req: Request) {
     POST_COLUMNS = BASE_COLUMNS;
     first = await query(POST_COLUMNS);
   }
-  const posts = first.data as unknown as { id: string; body: string | null; author_id: string; author_type: string | null; image_url: string | null; video_url: string | null; audio_url: string | null; audio_title: string | null; audio_artist: string | null; event_id: string | null; like_count: number | null; comment_count: number | null; share_count: number | null; created_at: string; edited_at?: string | null; post_type?: string | null; link_url?: string | null; cta_kind?: string | null; cta_url?: string | null; credits?: string | null; tags?: string[] | null; release_date?: string | null }[] | null;
+  const posts = first.data as unknown as { id: string; body: string | null; author_id: string; author_type: string | null; image_url: string | null; video_url: string | null; audio_url: string | null; audio_title: string | null; audio_artist: string | null; event_id: string | null; like_count: number | null; comment_count: number | null; share_count: number | null; created_at: string; edited_at?: string | null; post_type?: string | null; link_url?: string | null; cta_kind?: string | null; cta_url?: string | null; credits?: string | null; tags?: string[] | null; release_date?: string | null; poll_options?: string[] | null; poll_closes_at?: string | null; looking_roles?: string[] | null; looking_where?: string | null; looking_when?: string | null; looking_budget?: string | null }[] | null;
 
   // Boosted posts (Premium perk) are pinned at the top of the first page.
   type Row = NonNullable<typeof posts>[number] & { boosted?: boolean };
@@ -131,5 +137,17 @@ export async function GET(req: Request) {
     for (const row of s || []) saved[row.post_id] = true;
   }
 
-  return NextResponse.json({ posts: postsWithEvents, authors, liked, following, saved, viewerId: user?.id ?? null });
+  // Poll results (and the viewer's own vote) for polls on this page.
+  const pollIds = list.filter((p) => Array.isArray(p.poll_options) && p.poll_options.length).map((p) => p.id);
+  const polls: Record<string, { counts: number[]; total: number; pct: number[]; mine: number | null }> = {};
+  if (pollIds.length) {
+    const { data: votes } = await createAdminClient().from("post_poll_votes").select("post_id, user_id, option_idx").in("post_id", pollIds).limit(50000);
+    for (const p of list) {
+      if (!pollIds.includes(p.id)) continue;
+      const vs = (votes ?? []).filter((v) => v.post_id === p.id);
+      polls[p.id] = { ...pollResults(p.poll_options!, vs.map((v) => v.option_idx as number)), mine: user ? ((vs.find((v) => v.user_id === user.id)?.option_idx as number | undefined) ?? null) : null };
+    }
+  }
+
+  return NextResponse.json({ posts: postsWithEvents.map((p) => (polls[p.id] ? { ...p, poll: polls[p.id] } : p)), authors, liked, following, saved, viewerId: user?.id ?? null });
 }

@@ -44,3 +44,27 @@ test("feed button", () => {
   assert.equal(ctaFor({ cta_kind: "listen", cta_url: "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC" })?.label, "Listen on Spotify");
   assert.equal(ctaFor({}), null);
 });
+
+import { checkPollAndLooking, pollResults, serviceCategoriesFor } from "../../lib/posts/kinds";
+test("polls: 2-4 different options, 1/3/7 days", () => {
+  const now = Date.parse("2026-12-04T12:00:00Z");
+  const ok = checkPollAndLooking({ poll_options: ["A", " B ", "C"], poll_days: 7 }, "poll", now);
+  assert.ok("cols" in ok && ok.cols.poll_options?.join() === "A,B,C" && ok.cols.poll_closes_at === "2026-12-11T12:00:00.000Z");
+  assert.ok("error" in checkPollAndLooking({ poll_options: ["A"] }, "poll"));
+  assert.ok("error" in checkPollAndLooking({ poll_options: ["A", "B", "C", "D", "E"] }, "poll"));
+  assert.ok("error" in checkPollAndLooking({ poll_options: ["Yes", "yes"] }, "poll"));
+  const d = checkPollAndLooking({ poll_options: ["A", "B"], poll_days: 99 }, "poll", now);
+  assert.ok("cols" in d && d.cols.poll_closes_at === "2026-12-07T12:00:00.000Z");
+});
+test("looking for: known roles only", () => {
+  const r = checkPollAndLooking({ looking_roles: ["vocalist", "hacker", "vocalist"], looking_budget: "Paid · £200" }, "looking_for");
+  assert.ok("cols" in r && r.cols.looking_roles?.join() === "vocalist" && r.cols.cta_kind === "interested");
+  assert.ok("error" in checkPollAndLooking({ looking_roles: [] }, "looking_for"));
+  assert.deepEqual(serviceCategoriesFor(["vocalist", "musician", "dj", "venue"]), ["musician", "dj"]);
+});
+test("poll percentages add up to 100", () => {
+  const r = pollResults(["a", "b", "c"], [0, 1, 2]);
+  assert.deepEqual(r.counts, [1, 1, 1]);
+  assert.equal(r.pct.reduce((a, b) => a + b, 0), 100);
+  assert.deepEqual(pollResults(["a", "b"], []).pct, [0, 0]);
+});

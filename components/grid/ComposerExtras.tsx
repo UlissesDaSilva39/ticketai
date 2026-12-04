@@ -6,7 +6,8 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { AtSign, BarChart3, Check, Disc3, Handshake, Hash, Loader2, Rocket, Sparkles, Ticket, X } from "lucide-react";
 import { JUKE_GENRES } from "@/lib/juke/core";
-import { embedFor, MAX_TAGS, RELEASE_CTAS, CTAS, type CtaKind, type PostType } from "@/lib/posts/kinds";
+import { embedFor, LOOKING_ROLES, MAX_POLL_OPTIONS, MAX_TAGS, POLL_DAYS, RELEASE_CTAS, CTAS, serviceCategoriesFor, type CtaKind, type PostType } from "@/lib/posts/kinds";
+import { Plus } from "lucide-react";
 
 const input = "w-full rounded-md border border-gray-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-2.5 py-1.5 text-sm text-gray-900 dark:text-white focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500";
 const label = "block text-[11px] font-bold uppercase tracking-wide text-gray-500";
@@ -254,6 +255,76 @@ export function BoostToggle({ tier, on, onChange }: { tier: "free" | "pro" | "pr
     <button type="button" aria-pressed={on} onClick={() => onChange(!on)} title="Pin to the top of the feed for 24 hours" className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-2 text-xs font-bold transition-colors ${on ? "border-amber-500 bg-amber-500 text-white" : "border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100"}`}>
       <Rocket className="w-3.5 h-3.5" aria-hidden="true" />{on ? "Boost on · 24h" : "Boost 24h"}
     </button>
+  );
+}
+
+export type LookingDetails = { roles: string[]; where: string; when: string; budget: string };
+export const emptyLooking: LookingDetails = { roles: [], where: "", when: "", budget: "" };
+const SERVICE_NAMES: Record<string, string> = { musician: "session musicians", engineer: "sound engineers", dj: "DJs" };
+
+/** Who you need, where, when and the budget. Replies come as messages. */
+export function LookingPanel({ value, onChange }: { value: LookingDetails; onChange: (v: LookingDetails) => void }) {
+  const set = (k: "where" | "when" | "budget") => (e: React.ChangeEvent<HTMLInputElement>) => onChange({ ...value, [k]: e.target.value });
+  const cats = serviceCategoriesFor(value.roles);
+  return (
+    <div className="mt-3 rounded-xl border border-gray-200 dark:border-zinc-700 p-3 space-y-3">
+      <div>
+        <p className={label}>Who are you looking for?</p>
+        <div className="mt-1 flex flex-wrap gap-1.5">
+          {LOOKING_ROLES.map((r) => {
+            const on = value.roles.includes(r.id);
+            return (
+              <button key={r.id} type="button" aria-pressed={on} disabled={!on && value.roles.length >= 6} onClick={() => onChange({ ...value, roles: on ? value.roles.filter((x) => x !== r.id) : [...value.roles, r.id] })}
+                className={`inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-bold border disabled:opacity-40 ${on ? "bg-emerald-600 border-emerald-600 text-white" : "border-gray-200 dark:border-zinc-700 text-gray-700 dark:text-gray-300 hover:border-emerald-500"}`}>
+                {on && <Check className="w-3 h-3" aria-hidden="true" />}{r.label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+      <div className="grid sm:grid-cols-3 gap-2">
+        <div><label className={label} htmlFor="lf-where">Where</label><input id="lf-where" value={value.where} onChange={set("where")} maxLength={80} placeholder="e.g. London or remote" className={`mt-1 ${input}`} /></div>
+        <div><label className={label} htmlFor="lf-when">When</label><input id="lf-when" value={value.when} onChange={set("when")} maxLength={80} placeholder="e.g. March 2027" className={`mt-1 ${input}`} /></div>
+        <div><label className={label} htmlFor="lf-budget">Budget</label><input id="lf-budget" value={value.budget} onChange={set("budget")} maxLength={80} placeholder="e.g. Paid · £200–£400" className={`mt-1 ${input}`} /></div>
+      </div>
+      <p className="text-[11px] text-gray-500">Your post gets an <b className="text-gray-700 dark:text-gray-300">I&apos;m interested</b> button: replies come to your Messages.</p>
+      {cats.length > 0 && (
+        <p className="text-xs text-emerald-900 dark:text-emerald-200 rounded-lg bg-emerald-50/60 dark:bg-emerald-900/20 border border-emerald-100 dark:border-emerald-900 px-3 py-2">
+          Need someone sooner? Book {cats.map((c, i) => <span key={c}>{i ? " or " : ""}<Link href={`/services?category=${c}`} className="font-bold underline">{SERVICE_NAMES[c] ?? c}</Link></span>)} on GRID Services, with payment held until the job&apos;s done.
+        </p>
+      )}
+    </div>
+  );
+}
+
+export type PollDetails = { options: string[]; days: number };
+export const emptyPoll: PollDetails = { options: ["", ""], days: 3 };
+
+/** 2–4 options, open for 1, 3 or 7 days. */
+export function PollPanel({ value, onChange }: { value: PollDetails; onChange: (v: PollDetails) => void }) {
+  const setOpt = (i: number, t: string) => onChange({ ...value, options: value.options.map((o, j) => (j === i ? t : o)) });
+  return (
+    <div className="mt-3 rounded-xl border border-gray-200 dark:border-zinc-700 p-3 space-y-2">
+      {value.options.map((o, i) => (
+        <div key={i} className="flex items-center gap-2">
+          <span className="w-4 text-xs font-bold text-gray-400">{i + 1}</span>
+          <input aria-label={`Option ${i + 1}`} value={o} onChange={(e) => setOpt(i, e.target.value)} maxLength={80} placeholder={i === 0 ? "e.g. Lagos Lights (remix)" : "Another option"} className={input} />
+          {value.options.length > 2 && (
+            <button type="button" aria-label={`Remove option ${i + 1}`} onClick={() => onChange({ ...value, options: value.options.filter((_, j) => j !== i) })} className="text-gray-400 hover:text-red-600"><X className="w-4 h-4" /></button>
+          )}
+        </div>
+      ))}
+      <div className="flex items-center justify-between gap-2 pt-1">
+        {value.options.length < MAX_POLL_OPTIONS ? (
+          <button type="button" onClick={() => onChange({ ...value, options: [...value.options, ""] })} className="inline-flex items-center gap-1 text-xs font-bold text-emerald-700 dark:text-emerald-400"><Plus className="w-3.5 h-3.5" aria-hidden="true" />Add option</button>
+        ) : <span />}
+        <label className="text-xs font-semibold text-gray-600 dark:text-gray-400 flex items-center gap-2">Open for
+          <select value={value.days} onChange={(e) => onChange({ ...value, days: Number(e.target.value) })} className={`${input} !w-auto`}>
+            {POLL_DAYS.map((d) => <option key={d} value={d}>{d === 1 ? "1 day" : d === 7 ? "1 week" : `${d} days`}</option>)}
+          </select>
+        </label>
+      </div>
+    </div>
   );
 }
 
