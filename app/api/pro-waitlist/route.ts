@@ -1,57 +1,36 @@
 import { NextRequest, NextResponse } from "next/server";
-import { promises as fs } from "fs";
-import path from "path";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { tooMany } from "@/lib/security/route-guard";
 
-const DATA_FILE = path.join(process.cwd(), "data", "pro-waitlist.json");
+export const dynamic = "force-dynamic";
 
-type Signup = {
-  email: string;
-  role: string;
-  monthlyRevenue: string;
-  createdAt: string;
-};
-
-async function readSignups(): Promise<Signup[]> {
-  try {
-    const raw = await fs.readFile(DATA_FILE, "utf8");
-    return JSON.parse(raw) as Signup[];
-  } catch {
-    return [];
-  }
-}
-
-async function writeSignups(signups: Signup[]) {
-  await fs.mkdir(path.dirname(DATA_FILE), { recursive: true });
-  await fs.writeFile(DATA_FILE, JSON.stringify(signups, null, 2), "utf8");
-}
-
+// POST /api/pro-waitlist { email, role, monthlyRevenue } : join the Pro waitlist.
+// Saved in the database. The answer is the same whether or not the email was already
+// on the list, so the list can't be used to check who has signed up.
 export async function POST(req: NextRequest) {
+  const limited = await tooMany(req, "pro-waitlist", 5, 60 * 60 * 1000);
+  if (limited) return limited;
   try {
-    const body = await req.json();
-    const email = String(body?.email ?? "").trim().toLowerCase();
-    const role = String(body?.role ?? "artist").trim();
-    const monthlyRevenue = String(body?.monthlyRevenue ?? "unknown").trim();
-
-    if (!email || !email.includes("@")) {
+    const body = await req.json().catch(() => ({}));
+    const email = String(body?.email ?? "").trim().toLowerCase().slice(0, 254);
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       return NextResponse.json({ error: "Valid email required" }, { status: 400 });
     }
-
-    const signups = await readSignups();
-    if (signups.some((s) => s.email === email)) {
-      return NextResponse.json({ ok: true, alreadyOnList: true });
+    const role = String(body?.role ?? "artist").trim().slice(0, 40);
+    const monthlyRevenue = String(body?.monthlyRevenue ?? "unknown").trim().slice(0, 40);
+    const { error } = await createAdminClient().from("pro_waitlist").upsert({ email, role, monthly_revenue: monthlyRevenue }, { onConflict: "email", ignoreDuplicates: true });
+    if (error) {
+      console.error("[pro-waitlist]", error.message);
+      return NextResponse.json({ error: "Couldn't join the waitlist right now. Please try again." }, { status: 503 });
     }
-
-    signups.push({ email, role, monthlyRevenue, createdAt: new Date().toISOString() });
-    await writeSignups(signups);
-
-    return NextResponse.json({ ok: true, position: signups.length });
+    return NextResponse.json({ ok: true });
   } catch (err) {
-    console.error("pro-waitlist POST error", err);
+    console.error("[pro-waitlist]", err instanceof Error ? err.message : err);
     return NextResponse.json({ error: "Server error" }, { status: 500 });
   }
 }
 
 export async function GET() {
-  const signups = await readSignups();
-  return NextResponse.json({ count: signups.length });
+  const { count } = await createAdminClient().from("pro_waitlist").select("id", { count: "exact", head: true });
+  return NextResponse.json({ count: count ?? 0 });
 }

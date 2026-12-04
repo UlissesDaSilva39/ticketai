@@ -1,32 +1,26 @@
-﻿import { NextResponse } from "next/server";
-import fs from "fs";
-import path from "path";
+import { NextRequest, NextResponse } from "next/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { signedInUser, tooMany } from "@/lib/security/route-guard";
+import { cleanShopifyDomain } from "@/lib/security/inputs";
 
-export async function POST(req: Request) {
-  try {
-    const { artistId, shopifyDomain } = await req.json();
-    if (!artistId) return NextResponse.json({ error: "Missing artistId" }, { status: 400 });
+export const dynamic = "force-dynamic";
 
-    const dbPath = path.join(process.cwd(), "data", "artist-stores.json");
-    
-    // Read existing data
-    let db: Record<string, string> = {};
-    if (fs.existsSync(dbPath)) {
-      db = JSON.parse(fs.readFileSync(dbPath, "utf8"));
-    }
-
-    // Update the artist's store
-    if (shopifyDomain) {
-      db[artistId] = shopifyDomain.replace("https://", "").replace("http://", "").replace(/\/$/, "");
-    } else {
-      delete db[artistId]; // Disconnect if empty
-    }
-
-    // Save back to file
-    fs.writeFileSync(dbPath, JSON.stringify(db, null, 2));
-
-    return NextResponse.json({ success: true, shopifyDomain: db[artistId] });
-  } catch (error) {
+// POST /api/shopify/connect { shopifyDomain } : connect (or, with an empty value, disconnect)
+// the logged-in member's own Shopify shop. The shop is always saved on the caller's own
+// profile; any other account named in the request is ignored.
+export async function POST(req: NextRequest) {
+  const user = await signedInUser();
+  if (!user) return NextResponse.json({ error: "Please log in." }, { status: 401 });
+  const limited = await tooMany(req, "shopify-connect", 20, 60 * 60 * 1000, user.id);
+  if (limited) return limited;
+  const body = await req.json().catch(() => ({}));
+  const raw = typeof body.shopifyDomain === "string" ? body.shopifyDomain.trim() : "";
+  const domain = raw ? cleanShopifyDomain(raw) : null;
+  if (raw && !domain) return NextResponse.json({ error: "Enter your shop address, like your-store.myshopify.com" }, { status: 400 });
+  const { error } = await createAdminClient().from("profiles").update({ shopify_domain: domain }).eq("id", user.id);
+  if (error) {
+    console.error("[shopify/connect]", error.message);
     return NextResponse.json({ error: "Failed to save" }, { status: 500 });
   }
+  return NextResponse.json({ success: true, shopifyDomain: domain ?? undefined });
 }

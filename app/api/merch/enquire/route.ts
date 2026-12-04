@@ -1,7 +1,11 @@
 import { NextResponse } from "next/server";
 import { createServerSupabase } from "@/lib/supabase/server";
+import { tooMany } from "@/lib/security/route-guard";
 
 export async function POST(req: Request) {
+  // Stops spam and guessing: 20 per hour per network address.
+  const limited = await tooMany(req, "merch-enquire", 20, 60 * 60 * 1000);
+  if (limited) return limited;
   try {
     const { merchId, artistId } = await req.json();
 

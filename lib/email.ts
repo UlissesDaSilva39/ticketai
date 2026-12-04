@@ -1,5 +1,6 @@
 import { Resend } from "resend";
 import { generateTicketPdf } from "./pdf";
+import { qrImageUrl } from "./tickets/qr";
 
 const resend = new Resend(process.env.RESEND_API_KEY || "re_not_configured"); // placeholder: app builds without email set up; sends fail until RESEND_API_KEY is added
 
@@ -20,7 +21,7 @@ type TicketEmailData = {
 };
 
 export async function sendTicketEmail(data: TicketEmailData) {
-  console.log("Sending GRID email to:", data.toEmail);
+
   console.log("Resend API key configured:", !!process.env.RESEND_API_KEY);
 
   const ticketsHtml = data.tickets
@@ -33,8 +34,8 @@ export async function sendTicketEmail(data: TicketEmailData) {
         '<p style="margin: 4px 0 8px 0; font-size: 13px; color: #666;">£' +
         Number(t.price).toFixed(2) +
         "</p>" +
-        '<img src="https://api.qrserver.com/v1/create-qr-code/?size=140x140&data=' +
-        encodeURIComponent(t.qr_code) +
+        '<img src="' +
+        qrImageUrl(t.qr_code, 140) +
         '" alt="QR" width="140" height="140" style="display: block; background: #f5f5f5; padding: 8px; border-radius: 8px;" />' +
         '<p style="margin: 12px 0 0 0; font-family: monospace; font-size: 11px; color: #999;">' +
         t.qr_code +
@@ -236,7 +237,7 @@ export async function sendFriendRequestEmail(data: FriendRequestEmailData) {
       subject: `${data.fromName} wants to be your friend on GRID`,
       html,
     });
-    console.log("Friend request email sent to", data.toEmail);
+    console.log("Friend request email sent");
   } catch (e) {
     console.error("Friend request email failed:", e);
   }
@@ -276,7 +277,7 @@ export async function sendFriendAcceptedEmail(data: FriendAcceptedEmailData) {
       subject: `${data.accepterName} is now your friend on GRID`,
       html,
     });
-    console.log("Friend accepted email sent to", data.toEmail);
+    console.log("Friend accepted email sent");
   } catch (e) {
     console.error("Friend accepted email failed:", e);
   }
@@ -320,7 +321,7 @@ export async function sendEventReminderEmail(data: EventReminderEmailData) {
       subject: `Tomorrow: ${data.eventTitle}`,
       html,
     });
-    console.log("Reminder sent to", data.toEmail);
+    console.log("Reminder sent");
   } catch (e) {
     console.error("Reminder email failed:", e);
   }
@@ -358,7 +359,7 @@ export async function sendNewMessageEmail(data: NewMessageEmailData) {
       subject: "New message from " + data.fromName,
       html,
     });
-    console.log("New message email sent to", data.toEmail);
+    console.log("New message email sent");
   } catch (e) {
     console.error("New message email failed:", e);
   }

@@ -1,4 +1,5 @@
 import PDFDocument from "pdfkit";
+import { qrPng } from "./tickets/qr";
 
 type TicketData = {
   id: string;
@@ -16,14 +17,8 @@ type PdfData = {
   tickets: TicketData[];
 };
 
-async function fetchQrBuffer(qrCode: string): Promise<Buffer> {
-  const url =
-    "https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=" +
-    encodeURIComponent(qrCode);
-  const res = await fetch(url);
-  const arrayBuffer = await res.arrayBuffer();
-  return Buffer.from(arrayBuffer);
-}
+// Drawn by GRID itself: the door code never leaves GRID.
+const fetchQrBuffer = (qrCode: string): Promise<Buffer> => qrPng(qrCode, 300);
 
 export async function generateTicketPdf(data: PdfData): Promise<Buffer> {
   return new Promise(async (resolve, reject) => {

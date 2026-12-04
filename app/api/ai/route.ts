@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createServerSupabase } from "@/lib/supabase/server";
+import { signedInUser, tooMany } from "@/lib/security/route-guard";
 
 const DEEPSEEK_URL = "https://api.deepseek.com/chat/completions";
 
@@ -54,16 +55,21 @@ type EventRow = {
 
 export async function POST(request: NextRequest) {
   try {
+    // Paid AI: members only, and a daily limit per member.
+    const user = await signedInUser();
+    if (!user) return NextResponse.json({ success: false, error: "Please log in to use the AI search." }, { status: 401 });
+    const limited = await tooMany(request, "ai-search", 30, 24 * 60 * 60 * 1000, user.id);
+    if (limited) return limited;
     const apiKey = process.env.DEEPSEEK_API_KEY;
     if (!apiKey) {
       return NextResponse.json(
-        { success: false, error: "DEEPSEEK_API_KEY is not set in .env.local" },
+        { success: false, error: "AI search isn't set up yet." },
         { status: 500 }
       );
     }
 
     const body = await request.json();
-    const message = typeof body?.message === "string" ? body.message.trim() : "";
+    const message = typeof body?.message === "string" ? body.message.trim().slice(0, 1000) : "";
     if (!message) {
       return NextResponse.json(
         { success: false, error: "Message is required" },

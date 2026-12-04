@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { refundOverdue } from "@/lib/submissions/server";
+import { bearerMatches } from "@/lib/security/route-guard";
 
 export const dynamic = "force-dynamic";
 
@@ -8,8 +9,7 @@ export async function GET(req: NextRequest) {
   if (!process.env.CRON_SECRET && process.env.NODE_ENV === "production") {
     return NextResponse.json({ error: "CRON_SECRET not configured" }, { status: 503 });
   }
-  const auth = req.headers.get("authorization");
-  if (process.env.CRON_SECRET && auth !== `Bearer ${process.env.CRON_SECRET}`) {
+  if (process.env.CRON_SECRET && !bearerMatches(req, process.env.CRON_SECRET)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
   const refunded = await refundOverdue(100);
