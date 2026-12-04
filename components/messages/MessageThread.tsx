@@ -3,7 +3,12 @@
 import { useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { useRouter } from "next/navigation";
-import { Send } from "lucide-react";
+import Link from "next/link";
+import { Plus, Send, ShieldCheck, ShoppingBag, Sparkles, X } from "lucide-react";
+import ChatItemCard from "./ChatItemCard";
+import { DEAL_READY } from "./DealPanel";
+import { itemLinks, mentionsOffPlatformPayment, shareLink } from "@/lib/messages/commerce";
+import { gbp, ITEM_KINDS, type ShopItem } from "@/lib/posts/shop";
 
 type Message = {
   id: string;
@@ -56,6 +61,46 @@ export default function MessageThread({
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const router = useRouter();
   const supa = useRef<ReturnType<typeof createClient> | null>(null);
+  // GRID items linked in this chat (product cards), the + menu, and the pay-on-GRID tip.
+  const [items, setItems] = useState<Record<string, ShopItem | null>>({});
+  const asked = useRef(new Set<string>());
+  const [menu, setMenu] = useState<null | "menu" | "share">(null);
+  const [mine, setMine] = useState<Record<string, ShopItem[]> | null>(null);
+  const [demo, setDemo] = useState<{ pence: number; href: string } | null>(null);
+  const [tipHidden, setTipHidden] = useState(false);
+  const tipKey = `grid:pay-tip:${conversationId}`;
+
+  useEffect(() => {
+    try {
+      setTipHidden(localStorage.getItem(tipKey) === "1");
+    } catch {}
+    const ready = (e: Event) => setDemo((e as CustomEvent<{ demo: { pence: number; href: string } | null }>).detail.demo ?? null);
+    window.addEventListener(DEAL_READY, ready);
+    return () => window.removeEventListener(DEAL_READY, ready);
+  }, [tipKey]);
+
+  useEffect(() => {
+    const refs = messages.flatMap((m) => itemLinks(m.body)).filter((r) => !asked.current.has(`${r.kind}:${r.id}`));
+    if (!refs.length) return;
+    refs.forEach((r) => asked.current.add(`${r.kind}:${r.id}`));
+    fetch("/api/messages/items", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ refs }) })
+      .then((r) => (r.ok ? r.json() : { items: {} }))
+      .then((d) => setItems((x) => ({ ...x, ...Object.fromEntries(refs.map((r) => [`${r.kind}:${r.id}`, (d.items ?? {})[`${r.kind}:${r.id}`] ?? null])) })))
+      .catch(() => undefined);
+  }, [messages]);
+
+  async function openShare() {
+    setMenu("share");
+    if (mine) return;
+    const d = await fetch("/api/posts/sellable", { cache: "no-store" }).then((r) => (r.ok ? r.json() : { items: {} })).catch(() => ({ items: {} }));
+    setMine(d.items ?? {});
+  }
+  function share(i: ShopItem) {
+    const link = shareLink(window.location.origin, { kind: i.kind, id: i.id });
+    setText((t) => (t.trim() ? `${t.trim()}\n${link}` : `${i.title}: ${link}`));
+    setMenu(null);
+  }
+  const tipAt = tipHidden ? -1 : messages.findIndex((m) => mentionsOffPlatformPayment(m.body));
 
   // Scroll to bottom on new messages
   useEffect(() => {
@@ -183,11 +228,19 @@ export default function MessageThread({
                       }
                     >
                       {m.body}
+                      {itemLinks(m.body).map((r) => `${r.kind}:${r.id}`).filter((k) => k in items).map((k) => <ChatItemCard key={k} item={items[k]} currentUserId={currentUserId} />)}
                       <div className={"text-[10px] mt-1 " + (mine ? "text-emerald-100" : "text-gray-500 dark:text-gray-400")}>
                         {timeShort(m.created_at)}
                       </div>
                     </div>
                   </div>
+                  {i === tipAt && (
+                    <div role="note" className="mx-auto mt-2 max-w-[90%] rounded-xl bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-100 dark:border-emerald-900 px-3 py-2 text-xs text-emerald-900 dark:text-emerald-200 flex items-start gap-2" data-testid="pay-tip">
+                      <ShieldCheck className="w-4 h-4 flex-none mt-0.5" aria-hidden="true" />
+                      <span className="flex-1"><b>Tip:</b> pay through GRID. Services are paid only when you approve the work, purchases go through secure checkout, and GRID can help if something goes wrong.</span>
+                      <button type="button" aria-label="Hide tip" onClick={() => { setTipHidden(true); try { localStorage.setItem(tipKey, "1"); } catch {} }} className="text-emerald-700 hover:text-emerald-900"><X className="w-3.5 h-3.5" aria-hidden="true" /></button>
+                    </div>
+                  )}
                 </li>
               );
             })}
@@ -203,8 +256,42 @@ export default function MessageThread({
 
       <form
         onSubmit={submit}
-        className="border-t border-gray-200 dark:border-zinc-800 p-3 flex gap-2 items-end"
+        className="relative border-t border-gray-200 dark:border-zinc-800 p-3 flex gap-2 items-end"
       >
+        <button type="button" onClick={() => setMenu(menu ? null : "menu")} aria-label="Send something from GRID" aria-expanded={!!menu} className="inline-flex items-center justify-center h-10 w-10 flex-none rounded-full border border-gray-300 dark:border-zinc-700 text-emerald-700 dark:text-emerald-400 hover:border-emerald-500" data-testid="plus-menu">
+          <Plus className="h-5 w-5" aria-hidden="true" />
+        </button>
+        {menu && (
+          <div className="absolute bottom-[64px] left-3 z-20 w-80 max-w-[calc(100%-1.5rem)] max-h-80 overflow-y-auto rounded-xl border border-gray-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 shadow-lg p-2 text-sm" role="menu">
+            {menu === "menu" ? (
+              <>
+                <button type="button" role="menuitem" onClick={openShare} className="w-full flex items-start gap-2 rounded-lg p-2 text-left hover:bg-emerald-50 dark:hover:bg-zinc-800">
+                  <ShoppingBag className="w-4 h-4 text-emerald-600 mt-0.5" aria-hidden="true" /><span><b className="block text-gray-900 dark:text-white">Share something you sell</b><span className="text-xs text-gray-500">Beat, licence, service, merch, gear or tickets</span></span>
+                </button>
+                {demo && (
+                  <Link href={demo.href} role="menuitem" className="w-full flex items-start gap-2 rounded-lg p-2 text-left hover:bg-emerald-50 dark:hover:bg-zinc-800">
+                    <Sparkles className="w-4 h-4 text-emerald-600 mt-0.5" aria-hidden="true" /><span><b className="block text-gray-900 dark:text-white">Send a paid demo · {gbp(demo.pence)}</b><span className="text-xs text-gray-500">{otherName.split(" ")[0]} replies within 7 days, or you&apos;re refunded</span></span>
+                  </Link>
+                )}
+              </>
+            ) : mine === null ? (
+              <p className="p-2 text-gray-500">Loading your items…</p>
+            ) : (
+              <>
+                <p className="px-2 pt-1 pb-2 text-xs font-bold uppercase tracking-wide text-gray-500">Share something you sell</p>
+                {ITEM_KINDS.flatMap((k) => (mine[k.id] ?? []).map((i) => (
+                  <button key={`${k.id}-${i.id}`} type="button" onClick={() => share(i)} className="w-full flex items-center gap-2 rounded-lg p-2 text-left hover:bg-emerald-50 dark:hover:bg-zinc-800">
+                    <span className="min-w-0 flex-1"><b className="block truncate text-gray-900 dark:text-white">{i.title}</b><span className="text-xs text-gray-500">{k.label}</span></span>
+                    {i.pricePence !== null && <b className="text-xs">{gbp(i.pricePence)}</b>}
+                  </button>
+                )))}
+                {ITEM_KINDS.every((k) => !(mine[k.id] ?? []).length) && (
+                  <p className="p-2 text-gray-600 dark:text-gray-400">You&apos;re not selling anything yet. <Link href="/services/new" className="font-bold text-emerald-700 hover:underline">Offer a service</Link> or <Link href="/seller" className="font-bold text-emerald-700 hover:underline">sell beats or merch</Link>.</p>
+                )}
+              </>
+            )}
+          </div>
+        )}
         <textarea
           value={text}
           onChange={(e) => setText(e.target.value)}
