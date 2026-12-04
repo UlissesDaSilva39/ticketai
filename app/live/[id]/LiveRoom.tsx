@@ -52,14 +52,14 @@ export default function LiveRoom({
   host,
   products,
   viewer,
-  session = null,
+  gridSession: session = null,
   paid = null,
 }: {
   stream: Stream;
   host: { name: string; username: string | null; avatarUrl: string | null; headline: string | null };
   products: Product[];
   viewer: { signedIn: boolean; isHost: boolean };
-  session?: SessionInfo | null;
+  gridSession?: SessionInfo | null;
   paid?: PaidInfo | null;
 }) {
   const router = useRouter();

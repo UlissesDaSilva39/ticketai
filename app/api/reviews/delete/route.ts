@@ -18,7 +18,7 @@ export async function POST(req: NextRequest) {
       .eq("event_id", eventId)
       .eq("user_id", user.id);
 
-    if (error) { console.error("[reviews/delete] error:", error); return NextResponse.json({ error: error.message }, { status: 500 }); }
+    if (error) { console.error("[reviews/delete] error:", error); return NextResponse.json({ error: safeMessage(error, "Couldn't delete the review.", "/api/reviews/delete") }, { status: 500 }); }
     console.log("[reviews/delete] success");
     return NextResponse.json({ ok: true });
   } catch (err) {

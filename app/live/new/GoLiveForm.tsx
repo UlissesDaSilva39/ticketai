@@ -17,7 +17,7 @@ const label = "block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-1
 const card = "bg-white dark:bg-zinc-900 rounded-2xl border border-gray-200 dark:border-zinc-800 p-5 sm:p-6";
 
 // The same form sets up a GRID LIVE or, with `session`, a GRID Session (format, Q&A, feed post).
-export default function GoLiveForm({ listings, session }: { listings: Listing[]; session?: { format: SessionFormat; canSellTickets?: boolean } }) {
+export default function GoLiveForm({ listings, sessionMode: session }: { listings: Listing[]; sessionMode?: { format: SessionFormat; canSellTickets?: boolean } }) {
   const router = useRouter();
   const [format, setFormat] = useState<SessionFormat>(session?.format ?? "masterclass");
   const [qa, setQa] = useState(true);

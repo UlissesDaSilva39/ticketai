@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { rateLimit } from "@/lib/rate-limit";
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { safeMessage } from "@/lib/security/api-error";
@@ -31,9 +32,19 @@ type AIResult = {
 
 export async function POST(req: NextRequest) {
   try {
+    // Log-in first: never tell logged-out visitors anything about the server's set-up.
+    const supabase = await createServerSupabase();
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) {
+      return NextResponse.json({ error: "Not signed in" }, { status: 401 });
+    }
+    // Each run is a paid AI call: keep it to a sensible number per organizer.
+    if (!rateLimit(`ai-campaign:${user.id}`, 10, 60 * 60 * 1000).ok) {
+      return NextResponse.json({ error: "You've built a lot of campaigns this hour. Try again later." }, { status: 429 });
+    }
     if (!process.env.GEMINI_API_KEY) {
       return NextResponse.json(
-        { error: "GEMINI_API_KEY not configured" },
+        { error: "The AI campaign builder isn't switched on yet." },
         { status: 500 }
       );
     }
@@ -51,19 +62,14 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "eventId required" }, { status: 400 });
     }
 
-    const supabase = await createServerSupabase();
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) {
-      return NextResponse.json({ error: "Not signed in" }, { status: 401 });
-    }
-
     const { data: event } = await supabase
       .from("events")
-      .select("title, description, start_date, ticket_types, venue_id")
+      .select("title, description, start_date, ticket_types, venue_id, organizer_id")
       .eq("id", eventId)
       .single();
 
-    if (!event) {
+    // Only the event's own organizer can build a campaign for it.
+    if (!event || event.organizer_id !== user.id) {
       return NextResponse.json({ error: "Event not found" }, { status: 404 });
     }
 

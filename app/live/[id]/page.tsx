@@ -112,7 +112,7 @@ export default async function LivePage({ params }: Props) {
       host={{ name: displayName(host), username: host?.username ?? null, avatarUrl: host?.avatar_url ?? null, headline: host?.headline ?? null }}
       products={(products ?? []).map((p) => ({ id: p.id, kind: p.kind, refId: p.ref_id, url: p.url, title: p.title, pricePence: p.price_pence, imageUrl: p.image_url, pinned: p.pinned }))}
       viewer={{ signedIn: !!user, isHost: user?.id === s.host_id }}
-      session={session}
+      gridSession={session}
       paid={paid}
     />
   );
