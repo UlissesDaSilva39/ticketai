@@ -308,7 +308,7 @@ export default function CampaignDetailPage() {
     return (
       <main className="min-h-screen bg-gray-50 dark:bg-gray-950 p-8">
         <div className="mx-auto max-w-6xl">
-          <div className="rounded-xl border bg-white dark:bg-gray-900 p-8">
+          <div className="rounded-xl border bg-white dark:bg-gray-900 p-8 border-gray-200 dark:border-gray-800">
             Campaign not found.
           </div>
         </div>
@@ -322,7 +322,7 @@ export default function CampaignDetailPage() {
         <div className="mb-6">
           <Link
             href="/organizer/campaigns"
-            className="text-sm text-gray-500 dark:text-gray-400 hover:text-black dark:hover:text-white"
+            className="text-sm text-gray-500 dark:text-gray-400 hover:text-emerald-700 dark:hover:text-white"
           >
             Back to Campaigns
           </Link>
@@ -350,7 +350,7 @@ export default function CampaignDetailPage() {
               type="button"
               onClick={saveCampaign}
               disabled={saving}
-              className="rounded-lg bg-black px-5 py-3 text-sm font-semibold text-white disabled:opacity-50"
+              className="rounded-full bg-emerald-600 px-5 py-3 text-sm font-semibold text-white disabled:opacity-50"
             >
               {saving ? "Saving..." : "Save Changes"}
             </button>
@@ -370,7 +370,7 @@ export default function CampaignDetailPage() {
         )}
 
         <div className="mb-8 grid gap-4 md:grid-cols-4">
-          <div className="rounded-xl border bg-white dark:bg-gray-900 p-5">
+          <div className="rounded-xl border bg-white dark:bg-gray-900 p-5 border-gray-200 dark:border-gray-800">
             <p className="text-sm text-gray-500 dark:text-gray-400">
               Budget
             </p>
@@ -382,7 +382,7 @@ export default function CampaignDetailPage() {
             </p>
           </div>
 
-          <div className="rounded-xl border bg-white dark:bg-gray-900 p-5">
+          <div className="rounded-xl border bg-white dark:bg-gray-900 p-5 border-gray-200 dark:border-gray-800">
             <p className="text-sm text-gray-500 dark:text-gray-400">
               Clicks
             </p>
@@ -392,7 +392,7 @@ export default function CampaignDetailPage() {
             </p>
           </div>
 
-          <div className="rounded-xl border bg-white dark:bg-gray-900 p-5">
+          <div className="rounded-xl border bg-white dark:bg-gray-900 p-5 border-gray-200 dark:border-gray-800">
             <p className="text-sm text-gray-500 dark:text-gray-400">
               Conversions
             </p>
@@ -402,7 +402,7 @@ export default function CampaignDetailPage() {
             </p>
           </div>
 
-          <div className="rounded-xl border bg-white dark:bg-gray-900 p-5">
+          <div className="rounded-xl border bg-white dark:bg-gray-900 p-5 border-gray-200 dark:border-gray-800">
             <p className="text-sm text-gray-500 dark:text-gray-400">
               Revenue
             </p>
@@ -417,7 +417,7 @@ export default function CampaignDetailPage() {
 
         <div className="grid gap-6 lg:grid-cols-3">
           <div className="space-y-6 lg:col-span-2">
-            <section className="rounded-xl border bg-white dark:bg-gray-900 p-6">
+            <section className="rounded-xl border bg-white dark:bg-gray-900 p-6 border-gray-200 dark:border-gray-800">
               <h2 className="text-lg font-semibold">
                 Campaign Settings
               </h2>
@@ -433,7 +433,7 @@ export default function CampaignDetailPage() {
                     onChange={(e) =>
                       setName(e.target.value)
                     }
-                    className="w-full rounded-lg border px-4 py-3"
+                    className="w-full rounded-lg border px-4 py-3 border-gray-200 dark:border-gray-800"
                   />
                 </div>
 
@@ -448,7 +448,7 @@ export default function CampaignDetailPage() {
                       onChange={(e) =>
                         setObjective(e.target.value)
                       }
-                      className="w-full rounded-lg border bg-white dark:bg-gray-900 px-4 py-3"
+                      className="w-full rounded-lg border bg-white dark:bg-gray-900 px-4 py-3 border-gray-200 dark:border-gray-800"
                     >
                       <option value="ticket_sales">
                         Ticket Sales
@@ -478,7 +478,7 @@ export default function CampaignDetailPage() {
                       onChange={(e) =>
                         setStatus(e.target.value)
                       }
-                      className="w-full rounded-lg border bg-white dark:bg-gray-900 px-4 py-3"
+                      className="w-full rounded-lg border bg-white dark:bg-gray-900 px-4 py-3 border-gray-200 dark:border-gray-800"
                     >
                       <option value="draft">
                         Draft
@@ -517,7 +517,7 @@ export default function CampaignDetailPage() {
                       onChange={(e) =>
                         setBudget(e.target.value)
                       }
-                      className="w-full rounded-lg border px-4 py-3"
+                      className="w-full rounded-lg border px-4 py-3 border-gray-200 dark:border-gray-800"
                     />
                   </div>
 
@@ -534,14 +534,14 @@ export default function CampaignDetailPage() {
                       onChange={(e) =>
                         setDailyBudget(e.target.value)
                       }
-                      className="w-full rounded-lg border px-4 py-3"
+                      className="w-full rounded-lg border px-4 py-3 border-gray-200 dark:border-gray-800"
                     />
                   </div>
                 </div>
               </div>
             </section>
 
-            <section className="rounded-xl border bg-white dark:bg-gray-900 p-6">
+            <section className="rounded-xl border bg-white dark:bg-gray-900 p-6 border-gray-200 dark:border-gray-800">
               <h2 className="text-lg font-semibold">
                 Audience
               </h2>
@@ -557,7 +557,7 @@ export default function CampaignDetailPage() {
                     onChange={(e) =>
                       setLocation(e.target.value)
                     }
-                    className="w-full rounded-lg border px-4 py-3"
+                    className="w-full rounded-lg border px-4 py-3 border-gray-200 dark:border-gray-800"
                   />
                 </div>
 
@@ -573,7 +573,7 @@ export default function CampaignDetailPage() {
                       onChange={(e) =>
                         setAgeMin(e.target.value)
                       }
-                      className="w-full rounded-lg border px-4 py-3"
+                      className="w-full rounded-lg border px-4 py-3 border-gray-200 dark:border-gray-800"
                     />
                   </div>
 
@@ -588,7 +588,7 @@ export default function CampaignDetailPage() {
                       onChange={(e) =>
                         setAgeMax(e.target.value)
                       }
-                      className="w-full rounded-lg border px-4 py-3"
+                      className="w-full rounded-lg border px-4 py-3 border-gray-200 dark:border-gray-800"
                     />
                   </div>
                 </div>
@@ -603,13 +603,13 @@ export default function CampaignDetailPage() {
                     onChange={(e) =>
                       setInterests(e.target.value)
                     }
-                    className="w-full rounded-lg border px-4 py-3"
+                    className="w-full rounded-lg border px-4 py-3 border-gray-200 dark:border-gray-800"
                   />
                 </div>
               </div>
             </section>
 
-            <section className="rounded-xl border bg-white dark:bg-gray-900 p-6">
+            <section className="rounded-xl border bg-white dark:bg-gray-900 p-6 border-gray-200 dark:border-gray-800">
               <h2 className="text-lg font-semibold">
                 Channels
               </h2>
@@ -618,7 +618,7 @@ export default function CampaignDetailPage() {
                 {channelOptions.map((channel) => (
                   <label
                     key={channel}
-                    className="flex cursor-pointer items-center gap-3 rounded-lg border p-4"
+                    className="flex cursor-pointer items-center gap-3 rounded-lg border p-4 border-gray-200 dark:border-gray-800"
                   >
                     <input
                       type="checkbox"
@@ -636,7 +636,7 @@ export default function CampaignDetailPage() {
               </div>
             </section>
 
-            <section className="rounded-xl border bg-white dark:bg-gray-900 p-6">
+            <section className="rounded-xl border bg-white dark:bg-gray-900 p-6 border-gray-200 dark:border-gray-800">
               <h2 className="text-lg font-semibold">
                 Schedule
               </h2>
@@ -653,7 +653,7 @@ export default function CampaignDetailPage() {
                     onChange={(e) =>
                       setStartDate(e.target.value)
                     }
-                    className="w-full rounded-lg border px-4 py-3"
+                    className="w-full rounded-lg border px-4 py-3 border-gray-200 dark:border-gray-800"
                   />
                 </div>
 
@@ -668,7 +668,7 @@ export default function CampaignDetailPage() {
                     onChange={(e) =>
                       setEndDate(e.target.value)
                     }
-                    className="w-full rounded-lg border px-4 py-3"
+                    className="w-full rounded-lg border px-4 py-3 border-gray-200 dark:border-gray-800"
                   />
                 </div>
               </div>
@@ -676,7 +676,7 @@ export default function CampaignDetailPage() {
           </div>
 
           <div className="space-y-6">
-            <section className="rounded-xl border bg-white dark:bg-gray-900 p-6">
+            <section className="rounded-xl border bg-white dark:bg-gray-900 p-6 border-gray-200 dark:border-gray-800">
               <h2 className="text-lg font-semibold">
                 Campaign Tracking
               </h2>
@@ -704,7 +704,7 @@ export default function CampaignDetailPage() {
               </p>
             </section>
 
-            <section className="rounded-xl border bg-white dark:bg-gray-900 p-6">
+            <section className="rounded-xl border bg-white dark:bg-gray-900 p-6 border-gray-200 dark:border-gray-800">
               <h2 className="text-lg font-semibold">
                 Campaign Dates
               </h2>

@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import { createServerSupabase } from "@/lib/supabase/server";
 import MessageThread from "@/components/messages/MessageThread";
 import RefreshUnread from "@/components/messages/RefreshUnread";
+import DealPanel, { DealToggle } from "@/components/messages/DealPanel";
 import { initials, roleLabel } from "@/lib/display";
 
 // Right-hand panel: one conversation (the list on the left comes from ../layout.tsx).
@@ -54,7 +55,8 @@ export default async function ConversationPage({ params, searchParams }: Props) 
   const profileHref = other?.username ? `/u/${other.username}` : null;
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
+    <div className="flex min-h-0 flex-1">
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col">
       <header className="flex items-center gap-3 border-b border-gray-200 dark:border-zinc-800 px-4 py-3">
         <Link href="/messages" aria-label="Back to messages" className="md:hidden -ml-1 grid h-8 w-8 place-items-center rounded-full text-gray-600 hover:bg-gray-100 dark:hover:bg-zinc-800">
           &larr;
@@ -78,6 +80,7 @@ export default async function ConversationPage({ params, searchParams }: Props) 
             {other?.city ? ` · ${other.city}` : ""}
           </p>
         </div>
+        <DealToggle otherName={otherName} />
         {profileHref && (
           <Link href={profileHref} className="hidden sm:inline-block rounded-full border border-gray-300 dark:border-zinc-700 px-3 py-1 text-xs font-semibold text-gray-700 dark:text-gray-200 hover:border-gray-800">
             View profile
@@ -87,6 +90,9 @@ export default async function ConversationPage({ params, searchParams }: Props) 
 
       <MessageThread conversationId={id} currentUserId={user.id} otherName={otherName} initialMessages={messages ?? []} initialDraft={initialDraft} />
       <RefreshUnread conversationId={id} />
+    </div>
+      {/* What the other person sells on GRID (hire, shop, tickets, Backstage, demos). */}
+      <DealPanel otherId={otherId} otherName={otherName} currentUserId={user.id} />
     </div>
   );
 }

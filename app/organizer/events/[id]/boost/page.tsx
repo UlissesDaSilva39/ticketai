@@ -34,18 +34,18 @@ export default async function BoostPage({
   return (
     <div className="max-w-4xl mx-auto px-4 py-12">
       <div className="mb-8">
-        <Link href="/organizer" className="text-sm text-gray-500 dark:text-gray-400 hover:text-black dark:hover:text-white">Back to Dashboard</Link>
+        <Link href="/organizer" className="text-sm text-gray-500 dark:text-gray-400 hover:text-emerald-700 dark:hover:text-white">Back to Dashboard</Link>
       </div>
-      <h1 className="text-5xl font-bold mb-3" style={{ fontFamily: "var(--font-antonio)" }}>BOOST EVENT</h1>
+      <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-3">Boost event</h1>
       <p className="text-gray-500 dark:text-gray-400 mb-10">Feature {event.title} at the top of the home page.</p>
       {isFeatured && (
-        <div className="bg-[#00FF87] rounded-lg p-6 mb-8">
-          <p className="font-bold text-xl mb-1" style={{ fontFamily: "var(--font-antonio)" }}>CURRENTLY FEATURED</p>
+        <div className="bg-emerald-50 dark:bg-emerald-900/30 border border-emerald-200 dark:border-emerald-900 text-emerald-900 dark:text-emerald-100 rounded-2xl p-6 mb-8">
+          <p className="font-bold text-xl mb-1">Currently featured</p>
           <p className="text-sm">Boosted until {featuredUntil}</p>
         </div>
       )}
-      <div className="bg-gray-50 dark:bg-gray-950 rounded-lg p-6 mb-8">
-        <h2 className="text-xl font-bold mb-3" style={{ fontFamily: "var(--font-antonio)" }}>Why Boost?</h2>
+      <div className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 p-6 mb-8">
+        <h2 className="text-xl font-bold mb-3">Why Boost?</h2>
         <ul className="space-y-2 text-sm text-gray-700 dark:text-gray-300">
           <li>Top placement on the home page</li>
           <li>Yellow FEATURED badge on your event card</li>

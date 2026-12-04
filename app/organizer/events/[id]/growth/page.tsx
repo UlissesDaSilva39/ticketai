@@ -131,7 +131,7 @@ export default function CampaignsPage() {
           <div>
             <Link
               href="/organizer"
-              className="mb-3 inline-block text-sm text-gray-500 dark:text-gray-400 hover:text-black dark:hover:text-white"
+              className="mb-3 inline-block text-sm text-gray-500 dark:text-gray-400 hover:text-emerald-700 dark:hover:text-white"
             >
               Back to Organizer Dashboard
             </Link>
@@ -147,7 +147,7 @@ export default function CampaignsPage() {
 
           <Link
             href="/organizer/campaigns/new"
-            className="inline-flex rounded-lg bg-black px-5 py-3 text-sm font-semibold text-white hover:bg-gray-800"
+            className="inline-flex rounded-full bg-emerald-600 px-5 py-3 text-sm font-semibold text-white hover:bg-emerald-700"
           >
             Create Campaign
           </Link>
@@ -160,7 +160,7 @@ export default function CampaignsPage() {
         )}
 
         <div className="mb-8 grid gap-4 md:grid-cols-4">
-          <div className="rounded-xl border bg-white dark:bg-gray-900 p-5">
+          <div className="rounded-xl border bg-white dark:bg-gray-900 p-5 border-gray-200 dark:border-gray-800">
             <p className="text-sm text-gray-500 dark:text-gray-400">
               Total Campaigns
             </p>
@@ -169,7 +169,7 @@ export default function CampaignsPage() {
             </p>
           </div>
 
-          <div className="rounded-xl border bg-white dark:bg-gray-900 p-5">
+          <div className="rounded-xl border bg-white dark:bg-gray-900 p-5 border-gray-200 dark:border-gray-800">
             <p className="text-sm text-gray-500 dark:text-gray-400">
               Active
             </p>
@@ -178,7 +178,7 @@ export default function CampaignsPage() {
             </p>
           </div>
 
-          <div className="rounded-xl border bg-white dark:bg-gray-900 p-5">
+          <div className="rounded-xl border bg-white dark:bg-gray-900 p-5 border-gray-200 dark:border-gray-800">
             <p className="text-sm text-gray-500 dark:text-gray-400">
               Drafts
             </p>
@@ -187,7 +187,7 @@ export default function CampaignsPage() {
             </p>
           </div>
 
-          <div className="rounded-xl border bg-white dark:bg-gray-900 p-5">
+          <div className="rounded-xl border bg-white dark:bg-gray-900 p-5 border-gray-200 dark:border-gray-800">
             <p className="text-sm text-gray-500 dark:text-gray-400">
               Planned Budget
             </p>
@@ -198,7 +198,7 @@ export default function CampaignsPage() {
         </div>
 
         {campaigns.length === 0 ? (
-          <div className="rounded-xl border bg-white dark:bg-gray-900 p-12 text-center">
+          <div className="rounded-xl border bg-white dark:bg-gray-900 p-12 text-center border-gray-200 dark:border-gray-800">
             <h2 className="text-xl font-semibold">
               No campaigns yet
             </h2>
@@ -210,16 +210,16 @@ export default function CampaignsPage() {
 
             <Link
               href="/organizer/campaigns/new"
-              className="mt-6 inline-flex rounded-lg bg-black px-5 py-3 text-sm font-semibold text-white"
+              className="mt-6 inline-flex rounded-full bg-emerald-600 px-5 py-3 text-sm font-semibold text-white"
             >
               Create Your First Campaign
             </Link>
           </div>
         ) : (
-          <div className="overflow-hidden rounded-xl border bg-white dark:bg-gray-900">
+          <div className="overflow-hidden rounded-xl border bg-white dark:bg-gray-900 border-gray-200 dark:border-gray-800">
             <div className="overflow-x-auto">
               <table className="min-w-full">
-                <thead className="border-b bg-gray-50 dark:bg-gray-950">
+                <thead className="border-b bg-gray-50 dark:bg-gray-950 border-gray-200 dark:border-gray-800">
                   <tr>
                     <th className="px-5 py-4 text-left text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
                       Campaign
@@ -245,7 +245,7 @@ export default function CampaignsPage() {
                   </tr>
                 </thead>
 
-                <tbody className="divide-y">
+                <tbody className="divide-y divide-gray-200 dark:divide-gray-800">
                   {campaigns.map((campaign) => {
                     const eventName =
                       campaign.event?.title ||

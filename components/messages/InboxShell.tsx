@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import type { InboxRow } from "@/lib/inbox";
 import { initials } from "@/lib/display";
+import ChatMeter, { UpgradeCard } from "./ChatMeter";
 
 const FILTERS = [
   { id: "all", label: "All" },
@@ -151,6 +152,7 @@ export default function InboxShell({ rows, children }: { rows: InboxRow[]; child
                 })
               )}
             </ul>
+            <ChatMeter />
           </aside>
 
           {/* RIGHT: the open conversation (hidden on phones when none is open) */}
@@ -170,6 +172,7 @@ function NewMessageDialog({ onClose }: { onClose: () => void }) {
   const [people, setPeople] = useState<{ id: string; name: string; username: string; avatar: string | null }[] | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [limitTier, setLimitTier] = useState<string | null>(null);
 
   useEffect(() => {
     const t = setTimeout(() => {
@@ -194,6 +197,12 @@ function NewMessageDialog({ onClose }: { onClose: () => void }) {
         body: JSON.stringify({ otherUserId: id }),
       });
       const d = await res.json().catch(() => ({}));
+      // Weekly new-chat limit: a friendly upgrade card instead of an error.
+      if (res.status === 402) {
+        setLimitTier(d.limit?.tier ?? "free");
+        setBusy(null);
+        return;
+      }
       if (!res.ok || !d.conversationId) throw new Error(d.error || "Could not start the conversation.");
       onClose();
       router.push(`/messages/${d.conversationId}`);
@@ -221,6 +230,7 @@ function NewMessageDialog({ onClose }: { onClose: () => void }) {
           aria-label="Find a person"
           className="mt-3 w-full rounded-lg border border-gray-300 dark:border-zinc-700 bg-gray-50 dark:bg-zinc-800 px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none"
         />
+        {limitTier && <UpgradeCard tier={limitTier} />}
         {error && (
           <p role="alert" className="mt-2 text-xs text-red-600">
             {error}{" "}
