@@ -6,6 +6,7 @@ import { useTheme } from "next-themes";
 import { createClient } from "@/lib/supabase/client";
 import { useMe, invalidateMe, displayName, initials, roleLabel } from "@/lib/hooks/useMe";
 import ProBadge from "@/components/ProBadge";
+import { TOOL_GROUPS } from "@/lib/nav/tools";
 
 export default function Navbar() {
   const pathname = usePathname();
@@ -121,17 +122,28 @@ export default function Navbar() {
               <span className="text-[10px] mt-1 flex items-center gap-0.5">More <svg className={`w-2.5 h-2.5 transition-transform ${moreOpen ? 'rotate-180' : ''}`} fill="currentColor" viewBox="0 0 20 20"><path d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z"/></svg></span>
             </button>
             {moreOpen && (
-              <div className="absolute top-14 left-1/2 -translate-x-1/2 w-48 bg-white dark:bg-zinc-900 rounded-lg shadow-xl border border-gray-200 dark:border-zinc-800 py-2 z-50">
-                {moreItems.map((item) => {
-                   const Icon = item.icon;
-                   const isActive = pathname === item.path || pathname.startsWith(item.path + "/");
-                   return (
-                    <Link key={item.name} href={item.path} onClick={() => setMoreOpen(false)} className="flex items-center gap-3 px-4 py-2 hover:bg-gray-50 dark:hover:bg-zinc-800 transition-colors text-sm text-gray-700 dark:text-gray-300">
-                      <Icon isActive={isActive} />
-                      {item.name}
-                    </Link>
-                   )
-                })}
+              <div className="fixed sm:absolute top-14 left-2 right-2 sm:left-1/2 sm:right-auto sm:-translate-x-1/2 sm:w-[30rem] max-h-[calc(100vh-4.5rem)] overflow-y-auto bg-white dark:bg-zinc-900 rounded-lg shadow-xl border border-gray-200 dark:border-zinc-800 z-50">
+                <div className="grid sm:grid-cols-2 gap-x-2 p-2">
+                  {TOOL_GROUPS.filter((g) => g.inMenu).map((g) => (
+                    <div key={g.id} className="py-1">
+                      <p className="px-3 pt-1 pb-1.5 text-[11px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">{g.title}</p>
+                      {g.tools.map((t) => {
+                        const item = moreItems.find((m) => m.path === t.path);
+                        const Icon = item?.icon ?? InsightsIcon;
+                        const isActive = pathname === t.path || pathname.startsWith(t.path + "/");
+                        return (
+                          <Link key={t.path} href={t.path} onClick={() => setMoreOpen(false)} className={`flex items-center gap-3 px-3 py-2 rounded-md hover:bg-gray-50 dark:hover:bg-zinc-800 transition-colors text-sm ${isActive ? "font-semibold text-gray-900 dark:text-white" : "text-gray-700 dark:text-gray-300"}`}>
+                            <Icon isActive={isActive} />
+                            {t.name}
+                          </Link>
+                        );
+                      })}
+                    </div>
+                  ))}
+                </div>
+                <Link href="/tools" onClick={() => setMoreOpen(false)} className="block border-t border-gray-100 dark:border-zinc-800 px-5 py-2.5 text-sm font-bold text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-900/20">
+                  All GRID tools &rarr;
+                </Link>
               </div>
             )}
           </div>
@@ -151,7 +163,7 @@ export default function Navbar() {
               <span className="text-[10px] mt-1 flex items-center gap-0.5">Me <svg className={`w-2.5 h-2.5 transition-transform ${meOpen ? 'rotate-180' : ''}`} fill="currentColor" viewBox="0 0 20 20"><path d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z"/></svg></span>
             </button>
             {meOpen && (
-              <div className="absolute top-14 right-0 w-72 bg-white dark:bg-zinc-900 rounded-lg shadow-xl border border-gray-200 dark:border-zinc-800 overflow-hidden z-50">
+              <div className="absolute top-14 right-0 w-72 max-h-[calc(100vh-4.5rem)] overflow-y-auto bg-white dark:bg-zinc-900 rounded-lg shadow-xl border border-gray-200 dark:border-zinc-800 z-50">
                 <div className="p-4 border-b border-gray-100 dark:border-zinc-800">
                   <div className="flex gap-3">
                     {me?.profile.avatar_url ? (
