@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createServerSupabase } from "@/lib/supabase/server";
-import { signedInUser, tooMany } from "@/lib/security/guard";
+import { signedInUser, tooMany } from "@/lib/security/route-guard";
 
 const DEEPSEEK_URL = "https://api.deepseek.com/chat/completions";
 

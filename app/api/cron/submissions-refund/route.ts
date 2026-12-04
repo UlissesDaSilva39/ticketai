@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { refundOverdue } from "@/lib/submissions/server";
-import { bearerMatches } from "@/lib/security/guard";
+import { bearerMatches } from "@/lib/security/route-guard";
 
 export const dynamic = "force-dynamic";
 

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { signedInUser, tooMany } from "@/lib/security/guard";
+import { signedInUser, tooMany } from "@/lib/security/route-guard";
 import { cleanShopifyDomain } from "@/lib/security/inputs";
 
 export const dynamic = "force-dynamic";

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { runTicketmasterSync, runRssSync } from '@/lib/ingestion';
-import { bearerMatches, isGridAdmin, signedInUser } from '@/lib/security/guard';
+import { bearerMatches, isGridAdmin, signedInUser } from '@/lib/security/route-guard';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;

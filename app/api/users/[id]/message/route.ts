@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { createServerSupabase } from "@/lib/supabase/server";
-import { tooMany } from "@/lib/security/guard";
+import { tooMany } from "@/lib/security/route-guard";
 
 type Params = { params: Promise<{ id: string }> };
 

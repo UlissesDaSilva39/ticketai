@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { createServerSupabase } from "@/lib/supabase/server";
-import { tooMany } from "@/lib/security/guard";
+import { tooMany } from "@/lib/security/route-guard";
 
 export async function POST(req: Request) {
   // Stops spam and guessing: 20 per hour per network address.

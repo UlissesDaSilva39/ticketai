@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { cleanShopifyDomain } from "../../lib/security/inputs";
-import { bearerMatches } from "../../lib/security/guard";
+import { bearerMatches } from "../../lib/security/route-guard";
 import { qrSignature, qrSignatureOk, qrImageUrl } from "../../lib/tickets/qr";
 
 test("shopify address must be a real *.myshopify.com shop", () => {

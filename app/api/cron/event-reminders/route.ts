@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { sendEventReminderEmail } from "@/lib/email";
 import { notifyServer } from "@/lib/notify-server";
-import { bearerMatches } from "@/lib/security/guard";
+import { bearerMatches } from "@/lib/security/route-guard";
 
 export const dynamic = "force-dynamic";
 

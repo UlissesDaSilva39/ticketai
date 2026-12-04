@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { runServiceJobs } from "@/lib/services/orders";
-import { bearerMatches } from "@/lib/security/guard";
+import { bearerMatches } from "@/lib/security/route-guard";
 
 export const dynamic = "force-dynamic";
 

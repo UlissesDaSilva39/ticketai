@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { tooMany } from "@/lib/security/guard";
+import { tooMany } from "@/lib/security/route-guard";
 
 export const dynamic = "force-dynamic";
 

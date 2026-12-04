@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import OpenAI from "openai";
-import { signedInUser, tooMany } from "@/lib/security/guard";
+import { signedInUser, tooMany } from "@/lib/security/route-guard";
 
 const field = (v: unknown, max: number) => (typeof v === "string" ? v.slice(0, max) : "");
 

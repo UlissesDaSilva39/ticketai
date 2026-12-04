@@ -1,5 +1,5 @@
 ﻿import { retrieveRelevant } from '@/lib/retrieval';
-import { signedInUser, tooMany } from '@/lib/security/guard';
+import { signedInUser, tooMany } from '@/lib/security/route-guard';
 
 export const maxDuration = 30;
 
