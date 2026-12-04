@@ -93,13 +93,13 @@ export default function SessionQA({ streamId, ended, signedIn, isHost, loginHref
               {q.votes}
             </button>
             <div className="flex-1 min-w-0">
-              {q.priority && !q.answered && <p className="text-[10px] font-bold uppercase text-amber-800 dark:text-amber-300 inline-flex items-center gap-1"><Sparkles className="w-3 h-3" aria-hidden="true" />Priority · answered next</p>}
+              {q.priority && !q.answered && <p className="text-[10px] font-bold uppercase text-amber-800 dark:text-amber-300 inline-flex items-center gap-1"><Sparkles className="w-3 h-3" aria-hidden="true" />{ended ? "Priority · not answered, refunded" : "Priority · answered next"}</p>}
               <p className="text-sm text-gray-900 dark:text-white break-words">{q.body}</p>
               <p className="text-[11px] text-gray-500 flex flex-wrap items-center gap-x-2">
                 <span>{q.mine ? "You" : q.name}</span>
                 {q.answered && <span className="font-bold text-emerald-700 dark:text-emerald-400 inline-flex items-center gap-0.5"><Check className="w-3 h-3" aria-hidden="true" />Answered</span>}
               </p>
-              {isHost && (
+              {isHost && !ended && (
                 <div className="mt-1.5 flex gap-2">
                   <button type="button" disabled={busy === q.id} onClick={() => act(q, "PATCH", { answered: !q.answered })} className="text-[11px] font-bold text-emerald-700 dark:text-emerald-400 hover:underline">{q.answered ? "Mark not answered" : "Mark answered"}</button>
                   <button type="button" disabled={busy === q.id} onClick={() => confirm(q.priority ? "Hide this priority question? The asker is refunded in full." : "Hide this question for everyone?") && act(q, "PATCH", { hidden: true })} className="text-[11px] font-bold text-gray-500 hover:text-red-600 inline-flex items-center gap-0.5"><EyeOff className="w-3 h-3" aria-hidden="true" />{q.priority && !q.answered ? "Hide & refund" : "Hide"}</button>
