@@ -191,6 +191,7 @@ export default function HomePage() {
             userAvatar={me?.profile.avatar_url ?? null}
             audioIcon={<NoteIcon className="w-4 h-4" />}
             eventIcon={<CalendarSVG className="w-4 h-4" />}
+            tier={(me?.pro?.tier as "free" | "pro" | "premium" | undefined) ?? "free"}
             onPublished={(post) => {
               setNewPost(post);
               setPostToast(true);

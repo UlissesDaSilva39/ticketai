@@ -1,4 +1,4 @@
-﻿import { NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { hiddenUserIds, notInList } from "@/lib/privacy/blocks";
@@ -28,14 +28,20 @@ export async function GET(req: Request) {
     if (hidden.length) q = q.not("author_id", "in", notInList(hidden));
     return q;
   };
-  // edited_at arrives with the 20261208 migration; until then, load without it.
-  let POST_COLUMNS = `${BASE_COLUMNS}, edited_at`;
+  // Newer columns arrive with later migrations (edited_at: 20261208; post types: 20261228).
+  // Until they're run, load what exists so the feed always works.
+  const EXTRA_COLUMNS = "post_type, link_url, cta_kind, cta_url, credits, tags, release_date";
+  let POST_COLUMNS = `${BASE_COLUMNS}, edited_at, ${EXTRA_COLUMNS}`;
   let first = await query(POST_COLUMNS);
+  if (first.error && /post_type|link_url|cta_|credits|tags|release_date/.test(first.error.message)) {
+    POST_COLUMNS = `${BASE_COLUMNS}, edited_at`;
+    first = await query(POST_COLUMNS);
+  }
   if (first.error && /edited_at/.test(first.error.message)) {
     POST_COLUMNS = BASE_COLUMNS;
     first = await query(POST_COLUMNS);
   }
-  const posts = first.data as unknown as { id: string; body: string | null; author_id: string; author_type: string | null; image_url: string | null; video_url: string | null; audio_url: string | null; audio_title: string | null; audio_artist: string | null; event_id: string | null; like_count: number | null; comment_count: number | null; share_count: number | null; created_at: string; edited_at?: string | null }[] | null;
+  const posts = first.data as unknown as { id: string; body: string | null; author_id: string; author_type: string | null; image_url: string | null; video_url: string | null; audio_url: string | null; audio_title: string | null; audio_artist: string | null; event_id: string | null; like_count: number | null; comment_count: number | null; share_count: number | null; created_at: string; edited_at?: string | null; post_type?: string | null; link_url?: string | null; cta_kind?: string | null; cta_url?: string | null; credits?: string | null; tags?: string[] | null; release_date?: string | null }[] | null;
 
   // Boosted posts (Premium perk) are pinned at the top of the first page.
   type Row = NonNullable<typeof posts>[number] & { boosted?: boolean };

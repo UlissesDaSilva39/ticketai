@@ -45,7 +45,15 @@ export const ASSISTANTS: Record<AssistantId, { name: string; tagline: string; ta
 };
 
 export const isAssistant = (v: unknown): v is AssistantId => v === "career" || v === "booking" || v === "marketing";
-export const findTask = (a: AssistantId, t: unknown) => ASSISTANTS[a].tasks.find((x) => x.id === t) ?? null;
+// Tasks used from other parts of GRID (not listed on the assistants page).
+const HIDDEN_TASKS: Partial<Record<AssistantId, Task[]>> = {
+  // "Write it for me" in the home post box.
+  marketing: [
+      { id: "post", title: "A GRID post", blurb: "One short post for your GRID feed, in your voice.", brief: "Write one GRID feed post (max 500 characters) in the member's voice, with up to 3 relevant #hashtags at the end and one clear ask (listen, come to the show, reply). Return it as a single draft with use_as grid_post. No fake claims.",
+        fields: [{ id: "about", label: "What's the post about?", kind: "textarea", required: true, placeholder: "e.g. My new single Lagos Lights is out Friday", max: 600 }, tone] },
+  ],
+};
+export const findTask = (a: AssistantId, t: unknown) => ASSISTANTS[a].tasks.find((x) => x.id === t) ?? HIDDEN_TASKS[a]?.find((x) => x.id === t) ?? null;
 
 /** Cleans what the member typed for a task: only known fields, trimmed, capped. */
 export function cleanInput(task: Task, raw: Record<string, unknown>): { input: Record<string, string> } | { error: string } {

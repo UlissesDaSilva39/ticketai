@@ -6,6 +6,12 @@ import TipButton from "@/components/coins/TipButton";
 import Link from "next/link";
 import { Heart, MessageCircle, Rocket, Share2 } from "lucide-react";
 import PostMenu, { Dialog, REPORT_REASONS } from "./PostMenu";
+import ConsentEmbed from "@/components/consent/ConsentEmbed";
+import { ctaFor, embedFor, pieces, typeBadge } from "@/lib/posts/kinds";
+import { JUKE_GENRES } from "@/lib/juke/core";
+
+// A genre picked from the list shows its name ("Afrobeats & Amapiano"); other tags show as #tag.
+const tagLabel = (t: string) => JUKE_GENRES.find((g) => g.id === t)?.label ?? `#${t}`;
 
 // Feed card action buttons: one shape, GRID green when active.
 const ACTION = "inline-flex items-center gap-1 sm:gap-1.5 h-9 px-2.5 sm:px-3.5 rounded-full border text-sm font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500";
@@ -20,7 +26,7 @@ import { eventDate, type SavedPost } from "@/components/grid/GridComposer";
 import { initials, roleLabel } from "@/lib/hooks/useMe";
 
 type Author = { name: string; username: string | null; avatar: string | null; role: string | null; genre: string | null; pro?: boolean; tier?: "pro" | "premium" };
-type FeedPost = SavedPost & { author_type?: string | null; boosted?: boolean; edited_at?: string | null };
+type FeedPost = SavedPost & { author_type?: string | null; boosted?: boolean; edited_at?: string | null; post_type?: string | null; link_url?: string | null; cta_kind?: string | null; cta_url?: string | null; credits?: string | null; tags?: string[] | null; release_date?: string | null };
 type Tab = "all" | "following";
 const HIDDEN_KEY = "grid:hidden-posts";
 const readHidden = (): string[] => {
@@ -42,7 +48,17 @@ function Linkified({ text }: { text: string }) {
             {part.replace(/^https?:\/\/(www\.)?/, "").slice(0, 60)}{part.replace(/^https?:\/\/(www\.)?/, "").length > 60 ? "…" : ""}
           </a>
         ) : (
-          <span key={i}>{part}</span>
+          <span key={i}>
+            {pieces(part).map((p, j) =>
+              p.kind === "tag" ? (
+                <Link key={j} href={`/search?q=${encodeURIComponent("#" + p.text)}`} className="text-emerald-700 dark:text-emerald-400 font-semibold hover:underline">#{p.text}</Link>
+              ) : p.kind === "mention" ? (
+                <Link key={j} href={`/u/${encodeURIComponent(p.text.toLowerCase())}`} className="text-emerald-700 dark:text-emerald-400 font-semibold hover:underline">@{p.text}</Link>
+              ) : (
+                <span key={j}>{p.text}</span>
+              )
+            )}
+          </span>
         )
       )}
     </>
@@ -534,6 +550,7 @@ function PostCard({
               {profileHref ? <Link href={profileHref} className="hover:underline">{name}</Link> : name}
             </p>
             {author?.pro && <ProBadge tier={author.tier} />}
+            {typeBadge(post.post_type) && <span className="flex-shrink-0 rounded-full bg-emerald-50 dark:bg-emerald-900/30 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-emerald-800 dark:text-emerald-300">{typeBadge(post.post_type)}</span>}
             {!isMine && (
               <button
                 type="button"
@@ -615,6 +632,8 @@ function PostCard({
               <audio src={post.audio_url} controls preload="none" className="w-full" />
             </div>
           )}
+
+          <PostExtras post={post} />
 
           {post.event && (
             <Link
@@ -795,5 +814,54 @@ function PostCard({
         </Dialog>
       )}
     </article>
+  );
+}
+
+/** "Out 12 Mar 2027" for a future release, "Released 3 Dec 2026" for a past one. */
+function releaseText(date: string | null | undefined) {
+  if (!date) return null;
+  const d = new Date(date + "T12:00:00Z");
+  if (isNaN(d.getTime())) return null;
+  return `${d.getTime() > Date.now() ? "Out" : "Released"} ${d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })}`;
+}
+
+/** Player, credits, genres and the post's button (new post types; old posts show nothing here). */
+function PostExtras({ post }: { post: FeedPost }) {
+  const embed = embedFor(post.link_url);
+  const cta = ctaFor(post);
+  const hasMeta = !!(post.credits || post.release_date || (post.tags && post.tags.length));
+  if (!embed && !cta && !hasMeta) return null;
+  const released = releaseText(post.release_date);
+  return (
+    <div className="mt-3 space-y-2">
+      {embed && (
+        <ConsentEmbed
+          src={embed.src}
+          title={`${embed.provider} player`}
+          height={embed.height}
+          loading="lazy"
+          allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
+          className="w-full rounded-xl border-0 bg-gray-100 dark:bg-zinc-800"
+        />
+      )}
+      {(hasMeta || cta) && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-gray-100 dark:border-zinc-800 bg-gray-50 dark:bg-zinc-800/50 px-3 py-2">
+          <div className="min-w-0 text-xs text-gray-600 dark:text-gray-400 space-y-1">
+            {post.credits && <p className="font-semibold text-gray-800 dark:text-gray-200">{post.credits}</p>}
+            {released && <p>{released}</p>}
+            {post.tags && post.tags.length > 0 && (
+              <p className="flex flex-wrap gap-1">
+                {post.tags.map((t) => <Link key={t} href={JUKE_GENRES.some((g) => g.id === t) ? `/juke?genre=${encodeURIComponent(t)}` : `/search?q=${encodeURIComponent("#" + t)}`} className="rounded-full bg-emerald-50 dark:bg-emerald-900/30 px-2 py-0.5 font-semibold text-emerald-800 dark:text-emerald-300 hover:underline">{tagLabel(t)}</Link>)}
+              </p>
+            )}
+          </div>
+          {cta && (
+            cta.external
+              ? <a href={cta.href} target="_blank" rel="noopener noreferrer nofollow ugc" className={ACTION_PRIMARY}>{cta.label}</a>
+              : <Link href={cta.href} className={ACTION_PRIMARY}>{cta.label}</Link>
+          )}
+        </div>
+      )}
+    </div>
   );
 }
