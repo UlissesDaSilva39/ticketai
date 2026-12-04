@@ -12,6 +12,10 @@ import { DjDualCTA }          from '@/components/djs/DjDualCTA';
 import { getDJs }             from '@/lib/djs';
 import ServicesStrip from '@/components/services/ServicesStrip';
 
+// Loaded on each visit (not while building): the services strip reads live listings, so
+// the page is always current and builds don't need GRID's private database key.
+export const dynamic = 'force-dynamic';
+
 export const metadata = {
   title: 'DJs — GRID',
   description:

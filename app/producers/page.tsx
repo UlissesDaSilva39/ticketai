@@ -12,6 +12,10 @@ import { ProducerFaq }              from '@/components/producers/ProducerFaq';
 import { ProducerDualCTA }          from '@/components/producers/ProducerDualCTA';
 import { getProducers }             from '@/lib/producers';
 
+// Loaded on each visit (not while building): the services strip reads live listings, so
+// the page is always current and builds don't need GRID's private database key.
+export const dynamic = 'force-dynamic';
+
 export const metadata = {
   title: 'Producers — GRID',
   description:
