@@ -24,12 +24,13 @@ export default function DealPanel({ otherId, otherName, currentUserId }: { other
   const [drawer, setDrawer] = useState(false);
 
   useEffect(() => {
-    try {
-      setClosed(localStorage.getItem(KEY) === "1");
-    } catch {
-      /* private mode */
-    }
     let live = true;
+    // Remembered "closed" choice (read after mount; storage can be blocked in private mode).
+    const t = setTimeout(() => {
+      try {
+        if (live) setClosed(localStorage.getItem(KEY) === "1");
+      } catch {}
+    }, 0);
     fetch(`/api/messages/deal?userId=${otherId}`, { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
@@ -49,6 +50,7 @@ export default function DealPanel({ otherId, otherName, currentUserId }: { other
     window.addEventListener(DEAL_TOGGLE, toggle);
     return () => {
       live = false;
+      clearTimeout(t);
       window.removeEventListener(DEAL_TOGGLE, toggle);
     };
   }, [otherId]);

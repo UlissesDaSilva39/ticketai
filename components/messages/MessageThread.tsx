@@ -71,12 +71,17 @@ export default function MessageThread({
   const tipKey = `grid:pay-tip:${conversationId}`;
 
   useEffect(() => {
-    try {
-      setTipHidden(localStorage.getItem(tipKey) === "1");
-    } catch {}
+    const t = setTimeout(() => {
+      try {
+        setTipHidden(localStorage.getItem(tipKey) === "1");
+      } catch {}
+    }, 0);
     const ready = (e: Event) => setDemo((e as CustomEvent<{ demo: { pence: number; href: string } | null }>).detail.demo ?? null);
     window.addEventListener(DEAL_READY, ready);
-    return () => window.removeEventListener(DEAL_READY, ready);
+    return () => {
+      clearTimeout(t);
+      window.removeEventListener(DEAL_READY, ready);
+    };
   }, [tipKey]);
 
   useEffect(() => {
