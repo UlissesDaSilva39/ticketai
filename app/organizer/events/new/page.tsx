@@ -91,34 +91,34 @@ export default function NewEventPage() {
   return (
     <div className="max-w-3xl mx-auto px-4 py-12">
       <div className="mb-8">
-        <Link href="/organizer" className="text-sm text-gray-500 dark:text-gray-400 hover:text-black dark:hover:text-white">
+        <Link href="/organizer" className="text-sm text-gray-500 dark:text-gray-400 hover:text-emerald-700 dark:hover:text-white">
           ← Back to Dashboard
         </Link>
       </div>
 
-      <h1 className="text-5xl font-bold mb-10" style={{ fontFamily: "var(--font-antonio)" }}>
-        CREATE EVENT
+      <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-10">
+        Create event
       </h1>
 
       <div className="space-y-8">
         <section>
           <label className="block text-sm font-medium mb-2">Event Title *</label>
-          <input type="text" value={title} onChange={(e) => setTitle(e.target.value)} className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:border-black focus:outline-none" placeholder="e.g. Midnight Waves — Live" />
+          <input type="text" value={title} onChange={(e) => setTitle(e.target.value)} className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:border-emerald-500 focus:ring-emerald-500 focus:outline-none" placeholder="e.g. Midnight Waves — Live" />
         </section>
 
         <section>
           <label className="block text-sm font-medium mb-2">Description</label>
-          <textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={5} className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:border-black focus:outline-none" placeholder="What makes this event special?" />
+          <textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={5} className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:border-emerald-500 focus:ring-emerald-500 focus:outline-none" placeholder="What makes this event special?" />
         </section>
 
         <section className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
             <label className="block text-sm font-medium mb-2">Start Date & Time *</label>
-            <input type="datetime-local" value={startDate} onChange={(e) => setStartDate(e.target.value)} className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:border-black focus:outline-none" />
+            <input type="datetime-local" value={startDate} onChange={(e) => setStartDate(e.target.value)} className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:border-emerald-500 focus:ring-emerald-500 focus:outline-none" />
           </div>
           <div>
             <label className="block text-sm font-medium mb-2">Event Type</label>
-            <select value={eventType} onChange={(e) => setEventType(e.target.value)} className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:border-black focus:outline-none">
+            <select value={eventType} onChange={(e) => setEventType(e.target.value)} className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:border-emerald-500 focus:ring-emerald-500 focus:outline-none">
               <option value="in-person">In Person</option>
               <option value="live-stream">Live Stream</option>
               <option value="hybrid">Hybrid</option>
@@ -128,7 +128,7 @@ export default function NewEventPage() {
 
         <section>
           <label className="block text-sm font-medium mb-2">Venue (optional)</label>
-          <select value={venueId} onChange={(e) => setVenueId(e.target.value)} className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:border-black focus:outline-none">
+          <select value={venueId} onChange={(e) => setVenueId(e.target.value)} className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:border-emerald-500 focus:ring-emerald-500 focus:outline-none">
             <option value="">No venue (virtual or TBD)</option>
             {venues.map((v) => (
               <option key={v.id} value={v.id}>
@@ -169,13 +169,13 @@ export default function NewEventPage() {
 
         <section>
           <label className="block text-sm font-medium mb-2">Hero Image URL</label>
-          <input type="url" value={heroImage} onChange={(e) => setHeroImage(e.target.value)} className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:border-black focus:outline-none" placeholder="https://images.unsplash.com/..." />
+          <input type="url" value={heroImage} onChange={(e) => setHeroImage(e.target.value)} className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:border-emerald-500 focus:ring-emerald-500 focus:outline-none" placeholder="https://images.unsplash.com/..." />
         </section>
 
         <section>
           <div className="flex items-center justify-between mb-4">
             <label className="block text-sm font-medium">Ticket Types</label>
-            <button type="button" onClick={addTicket} className="text-sm font-medium px-4 py-2 border border-black rounded-full hover:bg-gray-50 dark:hover:bg-gray-800">
+            <button type="button" onClick={addTicket} className="text-sm font-medium px-4 py-2 border border-gray-300 dark:border-gray-700 rounded-full hover:bg-gray-50 dark:hover:bg-gray-800">
               + Add Ticket Type
             </button>
           </div>
@@ -183,13 +183,13 @@ export default function NewEventPage() {
             {ticketTypes.map((t, i) => (
               <div key={i} className="grid grid-cols-12 gap-3 items-start p-4 border border-gray-200 dark:border-gray-800 rounded-lg">
                 <div className="col-span-12 md:col-span-5">
-                  <input type="text" value={t.name} onChange={(e) => updateTicket(i, "name", e.target.value)} placeholder="Name" className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:border-black focus:outline-none text-sm" />
+                  <input type="text" value={t.name} onChange={(e) => updateTicket(i, "name", e.target.value)} placeholder="Name" className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:border-emerald-500 focus:ring-emerald-500 focus:outline-none text-sm" />
                 </div>
                 <div className="col-span-5 md:col-span-3">
-                  <input type="number" value={t.price} onChange={(e) => updateTicket(i, "price", Number(e.target.value))} placeholder="Price" className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:border-black focus:outline-none text-sm" />
+                  <input type="number" value={t.price} onChange={(e) => updateTicket(i, "price", Number(e.target.value))} placeholder="Price" className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:border-emerald-500 focus:ring-emerald-500 focus:outline-none text-sm" />
                 </div>
                 <div className="col-span-5 md:col-span-3">
-                  <input type="number" value={t.quantity} onChange={(e) => updateTicket(i, "quantity", Number(e.target.value))} placeholder="Qty" className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:border-black focus:outline-none text-sm" />
+                  <input type="number" value={t.quantity} onChange={(e) => updateTicket(i, "quantity", Number(e.target.value))} placeholder="Qty" className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:border-emerald-500 focus:ring-emerald-500 focus:outline-none text-sm" />
                 </div>
                 <div className="col-span-2 md:col-span-1 flex justify-end">
                   {ticketTypes.length > 1 && (
@@ -206,10 +206,10 @@ export default function NewEventPage() {
         {error && <p className="text-sm text-red-600 bg-red-50 p-3 rounded-lg">{error}</p>}
 
         <div className="flex gap-3">
-          <button type="button" onClick={() => save("draft")} disabled={saving} className="flex-1 py-4 border-2 border-black font-medium rounded-full hover:bg-gray-50 dark:hover:bg-gray-800 disabled:opacity-50">
+          <button type="button" onClick={() => save("draft")} disabled={saving} className="flex-1 py-4 border-2 border-gray-300 dark:border-gray-700 font-medium rounded-full hover:bg-gray-50 dark:hover:bg-gray-800 disabled:opacity-50">
             {saving ? "Saving..." : "Save as Draft"}
           </button>
-          <button type="button" onClick={() => save("published")} disabled={saving} className="flex-1 py-4 bg-black text-white font-medium rounded-full hover:bg-gray-800 disabled:opacity-50">
+          <button type="button" onClick={() => save("published")} disabled={saving} className="flex-1 py-4 bg-emerald-600 text-white font-bold rounded-full hover:bg-emerald-700 disabled:opacity-50">
             {saving ? "Saving..." : "Publish Event"}
           </button>
         </div>

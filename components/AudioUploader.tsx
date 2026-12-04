@@ -78,7 +78,7 @@ export default function AudioUploader({
           type="button"
           onClick={() => inputRef.current?.click()}
           disabled={uploading}
-          className="w-full py-6 border-2 border-dashed border-gray-300 rounded-lg hover:border-black transition-colors text-center"
+          className="w-full py-6 border-2 border-dashed border-gray-300 rounded-lg hover:border-emerald-500 transition-colors text-center"
         >
           <p className="text-sm font-medium">
             {uploading ? "Uploading..." : "Upload an MP3 preview"}
@@ -88,11 +88,11 @@ export default function AudioUploader({
           </p>
         </button>
       ) : (
-        <div className="flex items-center gap-3 p-4 bg-gray-50 dark:bg-gray-950 rounded-lg">
+        <div className="flex items-center gap-3 p-4 bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800">
           <button
             type="button"
             onClick={togglePlay}
-            className={"w-10 h-10 rounded-full flex items-center justify-center " + (playing ? "bg-[#00FF87] text-black dark:text-white" : "bg-black text-white")}
+            className={"w-10 h-10 rounded-full flex items-center justify-center " + (playing ? "bg-emerald-500 text-white" : "bg-emerald-600 text-white")}
           >
             {playing ? (
               <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
@@ -112,7 +112,7 @@ export default function AudioUploader({
           <button
             type="button"
             onClick={remove}
-            className="px-3 py-1.5 border border-gray-300 text-xs rounded-full hover:border-black"
+            className="px-3 py-1.5 border border-gray-300 text-xs rounded-full hover:border-emerald-500"
           >
             Remove
           </button>

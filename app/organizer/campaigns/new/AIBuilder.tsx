@@ -105,7 +105,7 @@ export default function AIBuilder({
   }
 
   return (
-    <section className="rounded-xl border-2 border-black bg-white dark:bg-gray-900 p-6">
+    <section className="rounded-xl border-2 border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 p-6">
       <div className="mb-4 flex items-center gap-3">
         <span className="text-2xl">🤖</span>
         <div>
@@ -122,7 +122,7 @@ export default function AIBuilder({
           onChange={(e) => setPrompt(e.target.value)}
           placeholder={`Examples:\n• I need to sell 150 more tickets for my London house night in the next 2 weeks\n• Help me fill my venue on a Friday night\n• Boost sales for the final weekend`}
           rows={4}
-          className="w-full rounded-lg border border-gray-300 px-4 py-3 text-sm outline-none focus:border-black resize-none"
+          className="w-full rounded-lg border border-gray-300 px-4 py-3 text-sm outline-none focus:border-emerald-500 focus:ring-emerald-500 resize-none"
         />
 
         <div className="flex items-center justify-between">
@@ -133,7 +133,7 @@ export default function AIBuilder({
             type="button"
             onClick={generate}
             disabled={loading || !prompt.trim()}
-            className="rounded-lg bg-black px-6 py-3 text-sm font-semibold text-white hover:bg-gray-800 disabled:opacity-50"
+            className="rounded-full bg-emerald-600 px-6 py-3 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
           >
             {loading ? "Generating..." : "Generate campaign"}
           </button>
@@ -152,14 +152,14 @@ export default function AIBuilder({
               <button
                 type="button"
                 onClick={apply}
-                className="rounded-full bg-black px-5 py-2 text-sm font-medium text-white hover:bg-gray-800"
+                className="rounded-full bg-emerald-600 px-5 py-2 text-sm font-bold text-white hover:bg-emerald-700"
               >
                 Apply to form →
               </button>
             </div>
 
             <div className="grid gap-3 md:grid-cols-2">
-              <div className="rounded-lg border bg-white dark:bg-gray-900 p-4">
+              <div className="rounded-lg border bg-white dark:bg-gray-900 p-4 border-gray-200 dark:border-gray-800">
                 <p className="text-xs uppercase tracking-wider text-gray-500 dark:text-gray-400">Audience</p>
                 <p className="mt-1 font-medium">
                   {result.audience.location || "—"} · {result.audience.ageMin}–{result.audience.ageMax}
@@ -169,7 +169,7 @@ export default function AIBuilder({
                 </p>
               </div>
 
-              <div className="rounded-lg border bg-white dark:bg-gray-900 p-4">
+              <div className="rounded-lg border bg-white dark:bg-gray-900 p-4 border-gray-200 dark:border-gray-800">
                 <p className="text-xs uppercase tracking-wider text-gray-500 dark:text-gray-400">Budget</p>
                 <p className="mt-1 font-medium">
                   £{result.budget.total} total · £{result.budget.daily}/day
@@ -177,7 +177,7 @@ export default function AIBuilder({
                 <p className="mt-2 text-sm text-gray-600 dark:text-gray-400">{result.budget.reasoning}</p>
               </div>
 
-              <div className="rounded-lg border bg-white dark:bg-gray-900 p-4">
+              <div className="rounded-lg border bg-white dark:bg-gray-900 p-4 border-gray-200 dark:border-gray-800">
                 <p className="text-xs uppercase tracking-wider text-gray-500 dark:text-gray-400">Channels</p>
                 <div className="mt-2 flex flex-wrap gap-1">
                   {result.channels.map((c) => (
@@ -188,7 +188,7 @@ export default function AIBuilder({
                 </div>
               </div>
 
-              <div className="rounded-lg border bg-white dark:bg-gray-900 p-4">
+              <div className="rounded-lg border bg-white dark:bg-gray-900 p-4 border-gray-200 dark:border-gray-800">
                 <p className="text-xs uppercase tracking-wider text-gray-500 dark:text-gray-400">Forecast</p>
                 <p className="mt-1 font-medium">
                   {result.duration_days} days · {result.expected_conversion_rate}% conv rate
@@ -200,7 +200,7 @@ export default function AIBuilder({
               <p className="mb-2 text-xs uppercase tracking-wider text-gray-500 dark:text-gray-400">Ad concepts</p>
               <div className="space-y-3">
                 {result.concepts.map((c, i) => (
-                  <div key={i} className="rounded-lg border bg-white dark:bg-gray-900 p-4">
+                  <div key={i} className="rounded-lg border bg-white dark:bg-gray-900 p-4 border-gray-200 dark:border-gray-800">
                     <p className="font-semibold">&ldquo;{c.headline}&rdquo;</p>
                     <p className="mt-2 text-sm text-gray-600 dark:text-gray-400">{c.body}</p>
                     <p className="mt-2 text-sm font-medium">{c.cta}</p>
@@ -213,14 +213,14 @@ export default function AIBuilder({
               <p className="mb-2 text-xs uppercase tracking-wider text-gray-500 dark:text-gray-400">Social captions</p>
               <div className="space-y-2">
                 {result.captions.map((c, i) => (
-                  <div key={i} className="rounded-lg border bg-white dark:bg-gray-900 p-3 text-sm">
+                  <div key={i} className="rounded-lg border bg-white dark:bg-gray-900 p-3 text-sm border-gray-200 dark:border-gray-800">
                     {c}
                   </div>
                 ))}
               </div>
             </div>
 
-            <div className="rounded-lg bg-black p-4 text-white">
+            <div className="rounded-xl bg-emerald-50 dark:bg-emerald-900/30 border border-emerald-100 dark:border-emerald-900 p-4 text-emerald-900 dark:text-emerald-100">
               <p className="text-xs uppercase tracking-wider opacity-70">Why this works</p>
               <p className="mt-1 text-sm">{result.reasoning}</p>
             </div>

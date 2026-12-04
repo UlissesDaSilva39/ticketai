@@ -96,13 +96,13 @@ export default function PromoCodes({ campaignId }: { campaignId: string }) {
   }
 
   return (
-    <section className="rounded-xl border bg-white dark:bg-gray-900 p-6">
+    <section className="rounded-xl border bg-white dark:bg-gray-900 p-6 border-gray-200 dark:border-gray-800">
       <div className="flex items-center justify-between mb-4">
         <h2 className="text-lg font-semibold">Promo codes</h2>
         <button
           type="button"
           onClick={() => setShowForm(!showForm)}
-          className="rounded-lg border border-black px-4 py-2 text-sm font-medium hover:bg-black hover:text-white"
+          className="rounded-full border border-emerald-600 px-4 py-2 text-sm font-bold hover:border-emerald-500 hover:text-emerald-700"
         >
           {showForm ? "Cancel" : "+ Create code"}
         </button>
@@ -124,7 +124,7 @@ export default function PromoCodes({ campaignId }: { campaignId: string }) {
                 onChange={(e) => setCode(e.target.value.toUpperCase())}
                 required
                 placeholder="FRIEND20"
-                className="w-full rounded-lg border px-3 py-2 text-sm outline-none focus:border-black font-mono"
+                className="w-full rounded-lg border px-3 py-2 text-sm outline-none focus:border-emerald-500 focus:ring-emerald-500 font-mono border-gray-200 dark:border-gray-800"
               />
             </div>
             <div>
@@ -132,7 +132,7 @@ export default function PromoCodes({ campaignId }: { campaignId: string }) {
               <select
                 value={discountType}
                 onChange={(e) => setDiscountType(e.target.value as "percent" | "fixed")}
-                className="w-full rounded-lg border bg-white dark:bg-gray-900 px-3 py-2 text-sm outline-none focus:border-black"
+                className="w-full rounded-lg border bg-white dark:bg-gray-900 px-3 py-2 text-sm outline-none focus:border-emerald-500 focus:ring-emerald-500 border-gray-200 dark:border-gray-800"
               >
                 <option value="percent">Percent off</option>
                 <option value="fixed">Fixed £ off</option>
@@ -153,7 +153,7 @@ export default function PromoCodes({ campaignId }: { campaignId: string }) {
                 onChange={(e) => setDiscountValue(e.target.value)}
                 required
                 placeholder={discountType === "percent" ? "20" : "5"}
-                className="w-full rounded-lg border px-3 py-2 text-sm outline-none focus:border-black"
+                className="w-full rounded-lg border px-3 py-2 text-sm outline-none focus:border-emerald-500 focus:ring-emerald-500 border-gray-200 dark:border-gray-800"
               />
             </div>
             <div>
@@ -164,7 +164,7 @@ export default function PromoCodes({ campaignId }: { campaignId: string }) {
                 value={maxUses}
                 onChange={(e) => setMaxUses(e.target.value)}
                 placeholder="100"
-                className="w-full rounded-lg border px-3 py-2 text-sm outline-none focus:border-black"
+                className="w-full rounded-lg border px-3 py-2 text-sm outline-none focus:border-emerald-500 focus:ring-emerald-500 border-gray-200 dark:border-gray-800"
               />
             </div>
             <div>
@@ -173,7 +173,7 @@ export default function PromoCodes({ campaignId }: { campaignId: string }) {
                 type="date"
                 value={expiresAt}
                 onChange={(e) => setExpiresAt(e.target.value)}
-                className="w-full rounded-lg border px-3 py-2 text-sm outline-none focus:border-black"
+                className="w-full rounded-lg border px-3 py-2 text-sm outline-none focus:border-emerald-500 focus:ring-emerald-500 border-gray-200 dark:border-gray-800"
               />
             </div>
           </div>
@@ -182,7 +182,7 @@ export default function PromoCodes({ campaignId }: { campaignId: string }) {
             <button
               type="submit"
               disabled={creating}
-              className="rounded-lg bg-black text-white px-5 py-2 text-sm font-medium hover:bg-gray-800 disabled:opacity-50"
+              className="rounded-full bg-emerald-600 text-white px-5 py-2 text-sm font-bold hover:bg-emerald-700 disabled:opacity-50"
             >
               {creating ? "Creating..." : "Create code"}
             </button>
@@ -201,7 +201,7 @@ export default function PromoCodes({ campaignId }: { campaignId: string }) {
           {promos.map((p) => (
             <div
               key={p.id}
-              className={"flex items-center justify-between rounded-lg border p-4 " + (p.active ? "bg-white dark:bg-gray-900" : "bg-gray-50 dark:bg-gray-950 opacity-60")}
+              className={"flex items-center justify-between rounded-lg border p-4  border-gray-200 dark:border-gray-800" + (p.active ? "bg-white dark:bg-gray-900" : "bg-gray-50 dark:bg-gray-950 opacity-60")}
             >
               <div>
                 <p className="font-mono font-semibold">{p.code}</p>

@@ -34,16 +34,16 @@ export default function BoostButtons({ eventId, currentFeatured }: { eventId: st
     <div>
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
         {TIERS.map((t) => (
-          <div key={t.id} className={"relative border-2 rounded-lg p-6 " + (t.popular ? "border-black" : "border-gray-200 dark:border-gray-800")}>
+          <div key={t.id} className={"relative border-2 rounded-2xl bg-white dark:bg-gray-900 p-6  border-gray-200 dark:border-gray-800" + (t.popular ? "border-emerald-600" : "border-gray-200 dark:border-gray-800")}>
             {t.popular && (
-              <span className="absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-1 bg-[#00FF87] text-xs font-bold rounded-full">POPULAR</span>
+              <span className="absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-1 bg-emerald-600 text-white text-xs font-bold rounded-full">Popular</span>
             )}
             <p className="text-xs uppercase tracking-widest text-gray-500 dark:text-gray-400 mb-2">{t.days} days</p>
-            <p className="text-4xl font-bold mb-4" style={{ fontFamily: "var(--font-antonio)" }}>£{t.price.toFixed(2)}</p>
+            <p className="text-4xl font-bold mb-4">£{t.price.toFixed(2)}</p>
             <button
               onClick={() => boost(t.id)}
               disabled={processing !== null}
-              className={"w-full py-3 rounded-full font-medium " + (t.popular ? "bg-black text-white hover:bg-gray-800" : "border border-black hover:bg-gray-50 dark:hover:bg-gray-800") + " disabled:opacity-50"}
+              className={"w-full py-3 rounded-full font-bold " + (t.popular ? "bg-emerald-600 text-white hover:bg-emerald-700" : "border border-gray-300 dark:border-gray-700 hover:border-emerald-500 hover:text-emerald-700") + " disabled:opacity-50"}
             >
               {processing === t.id ? "Redirecting..." : currentFeatured ? "Extend" : "Boost Now"}
             </button>

@@ -35,8 +35,7 @@ export default async function LineupPage({
         ← Back to event dashboard
       </Link>
       <h1
-        className="text-5xl font-bold uppercase mt-4 mb-2"
-        style={{ fontFamily: "var(--font-antonio)" }}
+        className="text-3xl font-bold text-gray-900 dark:text-white mt-4 mb-2"
       >
         Lineup
       </h1>

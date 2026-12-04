@@ -85,7 +85,7 @@ export default function SeatMapEditor({
       <button
         type="button"
         onClick={addRow}
-        className="w-full py-3 border-2 border-dashed border-gray-300 rounded-lg text-sm font-medium hover:border-black"
+        className="w-full py-3 border-2 border-dashed border-gray-300 rounded-lg text-sm font-medium hover:border-emerald-500"
       >
         + Add Row
       </button>

@@ -44,13 +44,13 @@ export default function NewCampaignForm({ events }: { events: Array<{ id: string
 
   if (result) {
     return (
-      <div className="bg-[#00FF87] rounded-lg p-8 text-center">
-        <h2 className="text-3xl font-bold mb-2" style={{ fontFamily: "var(--font-antonio)" }}>CAMPAIGN SENT</h2>
+      <div className="bg-emerald-50 dark:bg-emerald-900/30 border border-emerald-200 dark:border-emerald-900 text-emerald-900 dark:text-emerald-100 rounded-2xl p-8 text-center">
+        <h2 className="text-3xl font-bold mb-2">Campaign sent</h2>
         <p className="text-lg mb-6">
           {result.successful} of {result.recipients} emails delivered
           {result.failed > 0 ? " · " + result.failed + " failed" : ""}
         </p>
-        <button onClick={() => router.push("/organizer/campaigns")} className="px-8 py-4 bg-black text-white font-medium rounded-full hover:bg-gray-800">
+        <button onClick={() => router.push("/organizer/campaigns")} className="px-8 py-4 bg-emerald-600 text-white font-bold rounded-full hover:bg-emerald-700">
           Back to Campaigns
         </button>
       </div>
@@ -62,11 +62,11 @@ export default function NewCampaignForm({ events }: { events: Array<{ id: string
       <section>
         <label className="block text-sm font-medium mb-2">Audience</label>
         <div className="space-y-2">
-          <label className="flex items-center gap-3 p-3 border border-gray-300 rounded-lg cursor-pointer hover:border-black">
+          <label className="flex items-center gap-3 p-3 border border-gray-300 rounded-lg cursor-pointer hover:border-emerald-500">
             <input type="radio" name="audience" checked={audienceType === "all"} onChange={() => setAudienceType("all")} className="w-4 h-4" />
             <span>All past attendees (across all your events)</span>
           </label>
-          <label className="flex items-center gap-3 p-3 border border-gray-300 rounded-lg cursor-pointer hover:border-black">
+          <label className="flex items-center gap-3 p-3 border border-gray-300 rounded-lg cursor-pointer hover:border-emerald-500">
             <input type="radio" name="audience" checked={audienceType === "event"} onChange={() => setAudienceType("event")} className="w-4 h-4" />
             <span>Attendees of a specific event</span>
           </label>
@@ -76,7 +76,7 @@ export default function NewCampaignForm({ events }: { events: Array<{ id: string
       {audienceType === "event" && (
         <section>
           <label className="block text-sm font-medium mb-2">Which event?</label>
-          <select value={eventId} onChange={(e) => setEventId(e.target.value)} className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:border-black focus:outline-none">
+          <select value={eventId} onChange={(e) => setEventId(e.target.value)} className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:border-emerald-500 focus:ring-emerald-500 focus:outline-none">
             <option value="">Select an event...</option>
             {events.map((e) => (<option key={e.id} value={e.id}>{e.title}</option>))}
           </select>
@@ -85,17 +85,17 @@ export default function NewCampaignForm({ events }: { events: Array<{ id: string
 
       <section>
         <label className="block text-sm font-medium mb-2">Subject line</label>
-        <input type="text" value={subject} onChange={(e) => setSubject(e.target.value)} className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:border-black focus:outline-none" placeholder="We are back with another House Music Night" />
+        <input type="text" value={subject} onChange={(e) => setSubject(e.target.value)} className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:border-emerald-500 focus:ring-emerald-500 focus:outline-none" placeholder="We are back with another House Music Night" />
       </section>
 
       <section>
         <label className="block text-sm font-medium mb-2">Message</label>
-        <textarea value={body} onChange={(e) => setBody(e.target.value)} rows={10} className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:border-black focus:outline-none" placeholder="Hi there, we are excited to announce..." />
+        <textarea value={body} onChange={(e) => setBody(e.target.value)} rows={10} className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:border-emerald-500 focus:ring-emerald-500 focus:outline-none" placeholder="Hi there, we are excited to announce..." />
       </section>
 
       {error && <p className="text-sm text-red-600 bg-red-50 p-3 rounded-lg">{error}</p>}
 
-      <button onClick={send} disabled={sending} className="w-full py-4 bg-black text-white font-medium rounded-full hover:bg-gray-800 disabled:opacity-50">
+      <button onClick={send} disabled={sending} className="w-full py-4 bg-emerald-600 text-white font-bold rounded-full hover:bg-emerald-700 disabled:opacity-50">
         {sending ? "Sending..." : "Send Campaign"}
       </button>
       <p className="text-xs text-gray-500 text-center">Emails sent via Resend. Free tier limit: 100 per day.</p>
