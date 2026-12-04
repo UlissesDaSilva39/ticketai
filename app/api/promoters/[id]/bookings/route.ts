@@ -1,10 +1,14 @@
 import { NextResponse } from "next/server";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { notifyUser } from "@/lib/notifications";
+import { tooMany } from "@/lib/security/guard";
 
 type Params = { params: Promise<{ id: string }> };
 
 export async function POST(request: Request, { params }: Params) {
+  // Stops spam and guessing: 10 per hour per network address.
+  const limited = await tooMany(request, "booking-request", 10, 60 * 60 * 1000);
+  if (limited) return limited;
   try {
     const { id } = await params;
     const body = await request.json();

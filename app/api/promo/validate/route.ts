@@ -1,7 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createServerSupabase } from "@/lib/supabase/server";
+import { tooMany } from "@/lib/security/guard";
 
 export async function POST(req: NextRequest) {
+  // Stops spam and guessing: 20 per 10 minutes per network address.
+  const limited = await tooMany(req, "promo-validate", 20, 10 * 60 * 1000);
+  if (limited) return limited;
   try {
     const body = await req.json().catch(() => null);
     const { code, eventId } = (body ?? {}) as {

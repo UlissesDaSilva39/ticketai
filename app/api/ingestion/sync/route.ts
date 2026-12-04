@@ -1,10 +1,16 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { runTicketmasterSync, runRssSync } from '@/lib/ingestion';
+import { bearerMatches, isGridAdmin, signedInUser } from '@/lib/security/guard';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
 
+// Only GRID admins, or a scheduled job sending the CRON_SECRET, can start an import.
 export async function POST(req: NextRequest) {
+  if (!bearerMatches(req, process.env.CRON_SECRET)) {
+    const user = await signedInUser();
+    if (!user || !(await isGridAdmin(user.id))) return NextResponse.json({ error: 'Not found.' }, { status: 404 });
+  }
   try {
     const body = await req.json().catch(() => ({}));
     const source = body.source ?? 'ticketmaster';
@@ -16,16 +22,13 @@ export async function POST(req: NextRequest) {
     if (source === 'rss') {
       return NextResponse.json(await runRssSync());
     }
-    return NextResponse.json({ error: 'Unknown source: ' + source }, { status: 400 });
+    return NextResponse.json({ error: 'Unknown source.' }, { status: 400 });
   } catch (err) {
-    const message = err instanceof Error ? err.message : 'Unknown error';
-    return NextResponse.json({ error: message }, { status: 500 });
+    console.error('[ingestion/sync]', err instanceof Error ? err.message : err);
+    return NextResponse.json({ error: 'Import failed.' }, { status: 500 });
   }
 }
 
 export async function GET() {
-  return NextResponse.json({
-    hint: 'POST with { source: "ticketmaster", maxResults: 20 }',
-    requires: 'TICKETMASTER_API_KEY in .env.local',
-  });
+  return NextResponse.json({ error: 'Not found.' }, { status: 404 });
 }

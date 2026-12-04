@@ -2,21 +2,17 @@ import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { sendEventReminderEmail } from "@/lib/email";
 import { notifyServer } from "@/lib/notify-server";
+import { bearerMatches } from "@/lib/security/guard";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(req: NextRequest) {
-  const authHeader = req.headers.get("authorization");
-  const querySecret = req.nextUrl.searchParams.get("secret");
-  const expected = process.env.CRON_SECRET || "dev-no-secret";
-  const provided =
-    (authHeader && authHeader.startsWith("Bearer ") ? authHeader.slice(7) : null) ||
-    querySecret;
   // Without CRON_SECRET the job is only open in local development; production must set it.
   if (!process.env.CRON_SECRET && process.env.NODE_ENV === "production") {
     return NextResponse.json({ error: "CRON_SECRET not configured" }, { status: 503 });
   }
-  if (process.env.CRON_SECRET && provided !== expected) {
+  // The secret is only accepted in the Authorization header (never in the URL, where it would end up in logs).
+  if (process.env.CRON_SECRET && !bearerMatches(req, process.env.CRON_SECRET)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
