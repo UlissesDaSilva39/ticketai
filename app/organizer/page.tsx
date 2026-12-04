@@ -17,6 +17,9 @@ const SHORTCUTS: [string, string, LucideIcon, string][] = [
   ["Venue", "/organizer/venues/new", Users, "Add or edit a venue"],
 ];
 
+/** The event's date has gone by. */
+const isPast = (iso: string) => new Date(iso).getTime() < Date.now();
+
 export default async function OrganizerDashboard() {
   const supabase = await createServerSupabase();
   const {
@@ -64,11 +67,10 @@ export default async function OrganizerDashboard() {
     ["Orders", orderCount.toLocaleString("en-GB"), ShoppingCart],
     ["Revenue", `£${totalRevenue.toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`, PoundSterling],
   ];
-  const now = Date.now();
   const badge = (e: Event) => {
     if (e.status === "cancelled") return { label: "Cancelled", cls: "bg-red-50 text-red-700 dark:bg-red-950/40 dark:text-red-300" };
     if (e.status === "draft") return { label: "Draft", cls: "bg-gray-100 text-gray-600 dark:bg-zinc-800 dark:text-gray-300" };
-    if (new Date(e.end_date ?? e.start_date).getTime() < now) return { label: "Ended", cls: "bg-gray-100 text-gray-600 dark:bg-zinc-800 dark:text-gray-300" };
+    if (isPast(e.end_date ?? e.start_date)) return { label: "Ended", cls: "bg-gray-100 text-gray-600 dark:bg-zinc-800 dark:text-gray-300" };
     return { label: "On sale", cls: "bg-emerald-50 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300" };
   };
 
