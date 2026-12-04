@@ -2,6 +2,10 @@ import { NextRequest, NextResponse } from "next/server";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { rateLimit } from "@/lib/rate-limit";
 import { safeMessage } from "@/lib/security/api-error";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { notifyServer } from "@/lib/notify-server";
+import { hiddenUserIds } from "@/lib/privacy/blocks";
+import { checkExtras, mentionsIn, typeBadge } from "@/lib/posts/kinds";
 
 export const dynamic = "force-dynamic";
 
@@ -40,7 +44,9 @@ export async function POST(req: NextRequest) {
   if (body.length > MAX_BODY) {
     return NextResponse.json({ error: `Posts can be up to ${MAX_BODY} characters.` }, { status: 400 });
   }
-  if (!body && !eventId && !image_url && !video_url && !audio_url) {
+  const extras = checkExtras(payload, body);
+  if ("error" in extras) return NextResponse.json({ error: extras.error }, { status: 400 });
+  if (!body && !eventId && !image_url && !video_url && !audio_url && !extras.cols.link_url) {
     return NextResponse.json({ error: "Post needs text, a photo, a video, audio, or an event" }, { status: 400 });
   }
 
@@ -85,9 +91,19 @@ export async function POST(req: NextRequest) {
     }
   }
 
-  const { data, error } = await supabase
-    .from("posts")
-    .insert({
+  // @mentions: only real GRID members who haven't blocked (or been blocked by) the author.
+  const usernames = mentionsIn(body);
+  let mentioned: { id: string }[] = [];
+  if (usernames.length) {
+    const admin = createAdminClient();
+    const [{ data: found }, hidden] = await Promise.all([
+      admin.from("profiles").select("id, username").in("username", usernames).limit(10),
+      hiddenUserIds(user.id),
+    ]);
+    mentioned = (found ?? []).filter((p) => p.id !== user.id && !hidden.includes(p.id));
+  }
+
+  const baseRow = {
       author_id: user.id,
       author_type: insertAuthorType,
       artist_slug: insertArtistSlug,
@@ -98,9 +114,28 @@ export async function POST(req: NextRequest) {
       audio_url,
       audio_title: audio_url ? audio_title : null,
       audio_artist: audio_url ? audio_artist : null,
-    })
-    .select("id, author_id, author_type, artist_slug, body, event_id, image_url, video_url, audio_url, audio_title, audio_artist, like_count, comment_count, share_count, created_at")
+  };
+  const COLS = "id, author_id, author_type, artist_slug, body, event_id, image_url, video_url, audio_url, audio_title, audio_artist, like_count, comment_count, share_count, created_at";
+  const EXTRA_COLS = ", post_type, link_url, cta_kind, cta_url, credits, tags, release_date";
+  let { data, error } = await supabase
+    .from("posts")
+    .insert({ ...baseRow, ...extras.cols, mentions: mentioned.length ? mentioned.map((m) => m.id) : null })
+    .select(COLS + EXTRA_COLS)
     .single();
+  // Before the post-types SQL is run, save the post without the new details.
+  if (error && /post_type|link_url|cta_|credits|tags|release_date|mentions|schema cache/i.test(error.message)) {
+    if (extras.cols.post_type !== "update" || extras.cols.link_url) {
+      return NextResponse.json({ error: "New post types are being switched on. Please post it as an Update for now." }, { status: 503 });
+    }
+    ({ data, error } = await supabase.from("posts").insert(baseRow).select(COLS).single());
+  }
+
+  if (!error && data && mentioned.length) {
+    const { data: me } = await supabase.from("profiles").select("full_name, username").eq("id", user.id).maybeSingle();
+    const who = (me?.full_name && !me.full_name.includes("@") ? me.full_name : me?.username) || "Someone";
+    const kind = typeBadge(extras.cols.post_type);
+    await Promise.all(mentioned.map((m) => notifyServer({ userId: m.id, type: "mention", title: `${who} tagged you${kind ? ` in a ${kind.toLowerCase()} post` : ""}`, body: body.slice(0, 140), href: `/post/${(data as unknown as { id: string }).id}` }).catch(() => undefined)));
+  }
 
   if (error) return NextResponse.json({ error: safeMessage(error, undefined, '/api/posts/create') }, { status: 500 });
 

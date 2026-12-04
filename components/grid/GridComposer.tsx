@@ -2,6 +2,11 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { kindOf, uploadMedia, validateAudio, validateFile, type MediaKind, type UploadedMedia } from "./media";
+import { AiWriter, AtSign, BoostToggle, emptyRelease, GenrePicker, Hash, PeoplePicker, ReleasePanel, TYPE_HINT, TypeChips, type ReleaseDetails } from "./ComposerExtras";
+import { embedFor, POST_TYPES, type PostType } from "@/lib/posts/kinds";
+
+// Post types offered in the box (more are added as they're switched on).
+const COMPOSER_TYPES: PostType[] = ["update", "release", "gig"];
 
 export type ShareableEvent = {
   id: string;
@@ -81,6 +86,8 @@ interface GridComposerProps {
   onEventClick?: () => void;
   audioIcon?: ReactNode;
   eventIcon?: ReactNode;
+  /** The member's plan, for Boost. */
+  tier?: "free" | "pro" | "premium";
 }
 
 export default function GridComposer({
@@ -92,7 +99,15 @@ export default function GridComposer({
   onEventClick,
   audioIcon,
   eventIcon,
+  tier = "free",
 }: GridComposerProps) {
+  const [postType, setPostType] = useState<PostType>("update");
+  const [release, setRelease] = useState<ReleaseDetails>(emptyRelease);
+  const [genres, setGenres] = useState<string[]>([]);
+  const [showGenres, setShowGenres] = useState(false);
+  const [tagging, setTagging] = useState(false);
+  const [aiOpen, setAiOpen] = useState(false);
+  const [boost, setBoost] = useState(false);
   const [text, setText] = useState("");
   const [pending, setPending] = useState<Pending[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -214,8 +229,39 @@ export default function GridComposer({
     setAudio({ file, title: file.name.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ").slice(0, 120) });
   }
 
-  const hasContent = text.trim().length > 0 || pending.length > 0 || !!audio || !!event;
-  const canPublish = hasContent && text.length <= MAX_TEXT && !busy && (!audio || audio.title.trim().length > 0);
+  const linkOk = !release.link.trim() || !!embedFor(release.link);
+  const hasContent = text.trim().length > 0 || pending.length > 0 || !!audio || !!event || (postType === "release" && !!release.link.trim());
+  const typeReady =
+    postType === "release" ? linkOk && (!!audio || !!release.link.trim()) :
+    postType === "gig" ? !!event :
+    true;
+  const canPublish = hasContent && typeReady && text.length <= MAX_TEXT && !busy && (!audio || audio.title.trim().length > 0);
+  const expanded = postType !== "update" || text.trim().length > 0 || pending.length > 0 || !!audio || !!event || showGenres;
+  const publishLabel = postType === "release" ? "Release it" : postType === "gig" ? "Post gig" : "Publish";
+
+  function chooseType(t: PostType) {
+    setPostType(t);
+    setError(null);
+    if (t === "gig" && !event) {
+      if (onEventClick) onEventClick();
+      else setPickingEvent(true);
+    }
+    setTimeout(() => textRef.current?.focus(), 0);
+  }
+
+  function insertAtCursor(snippet: string) {
+    const el = textRef.current;
+    const at = el ? el.selectionStart ?? text.length : text.length;
+    const before = text.slice(0, at);
+    const pad = before && !/\s$/.test(before) ? " " : "";
+    const next = (before + pad + snippet + " " + text.slice(at)).slice(0, MAX_TEXT);
+    setText(next);
+    setTimeout(() => {
+      el?.focus();
+      const pos = (before + pad + snippet + " ").length;
+      el?.setSelectionRange(pos, pos);
+    }, 0);
+  }
 
   async function publish() {
     if (!canPublish) return;
@@ -244,6 +290,13 @@ export default function GridComposer({
           audio_title: audio?.title.trim() || null,
           audio_artist: track ? userName : null,
           event_id: event?.id ?? null,
+          post_type: postType,
+          link_url: postType === "release" && release.link.trim() ? release.link.trim() : null,
+          credits: postType === "release" ? release.credits.trim() || null : null,
+          release_date: postType === "release" ? release.date || null : null,
+          cta_kind: postType === "release" ? release.cta : postType === "gig" && event ? "tickets" : null,
+          cta_url: postType === "release" ? release.ctaUrl.trim() || null : null,
+          tags: genres,
         }),
       });
       const data = await res.json().catch(() => ({}));
@@ -258,13 +311,49 @@ export default function GridComposer({
       setAudio(null);
       const sharedEvent = event;
       setEvent(null);
-      onPublished?.({ ...(data.post as SavedPost), event: sharedEvent });
+      setPostType("update");
+      setRelease(emptyRelease);
+      setGenres([]);
+      setShowGenres(false);
+      // Boost (Premium): pin the new post for 24 hours.
+      let boosted = false;
+      if (boost && tier === "premium") {
+        const b = await fetch(`/api/posts/${data.post.id}/boost`, { method: "POST", credentials: "include" }).catch(() => null);
+        boosted = !!b?.ok;
+        if (!boosted) setNote("Published. The boost didn't go through: you can boost it from the post's menu.");
+      }
+      setBoost(false);
+      onPublished?.({ ...(data.post as SavedPost), event: sharedEvent, ...(boosted ? { boosted: true } : {}) } as SavedPost);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not publish. Try again.");
     } finally {
       setBusy(false);
     }
   }
+
+  // Drafts, Save draft and Publish: beside the tools when the box is small, on the bottom row once it opens up.
+  const actions = (
+    <div className="flex items-center gap-2 ml-auto">
+      {drafts.length > 0 && (
+        <button type="button" onClick={() => setShowDrafts((v) => !v)} aria-expanded={showDrafts} className="text-sm font-semibold text-gray-600 dark:text-gray-400 hover:text-emerald-600 px-2 py-1.5 rounded-md">
+          Drafts ({drafts.length})
+        </button>
+      )}
+      {(text.trim() || event) && !busy && (
+        <button type="button" onClick={saveDraft} className="whitespace-nowrap text-sm font-semibold text-emerald-700 dark:text-emerald-400 border border-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-900/20 px-4 py-2 rounded-md transition-colors">
+          Save draft
+        </button>
+      )}
+      <button
+        type="button"
+        disabled={!canPublish}
+        onClick={publish}
+        className="whitespace-nowrap bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed text-white text-sm font-bold px-6 py-2 rounded-md transition-colors"
+      >
+        {busy ? "Publishing..." : publishLabel}
+      </button>
+    </div>
+  );
 
   const toolBtn =
     "text-sm font-semibold text-gray-600 dark:text-gray-400 hover:text-emerald-600 hover:bg-emerald-50 px-3 py-1.5 rounded-md flex items-center gap-2 transition-colors";
@@ -288,7 +377,7 @@ export default function GridComposer({
               rows={1}
               maxLength={MAX_TEXT}
               aria-label="Write a post"
-              placeholder="Share a track, an event, or an update..."
+              placeholder={TYPE_HINT[postType]}
               className={`w-full resize-none overflow-hidden bg-gray-50 dark:bg-zinc-800 border border-gray-200 dark:border-zinc-700 px-5 py-3 text-sm leading-6 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-all ${text.includes("\n") || text.length > 70 ? "rounded-2xl" : "rounded-full"}`}
               value={text}
               onChange={(e) => {
@@ -309,6 +398,17 @@ export default function GridComposer({
                 {text.length > 0 && <span className={text.length > MAX_TEXT - 100 ? "text-amber-600 font-semibold" : ""}>{text.length}/{MAX_TEXT}</span>}
               </div>
             )}
+
+            <div className="mt-3">
+              <TypeChips value={postType} onChange={chooseType} types={POST_TYPES.filter((t) => COMPOSER_TYPES.includes(t.id)).map((t) => ({ id: t.id, label: t.label }))} />
+            </div>
+            {postType === "release" && <ReleasePanel value={release} onChange={setRelease} hasAudio={!!audio} />}
+            {postType === "gig" && !event && (
+              <p className="mt-3 rounded-lg bg-emerald-50/60 dark:bg-emerald-900/20 border border-emerald-100 dark:border-emerald-900 px-3 py-2 text-xs text-emerald-900 dark:text-emerald-200">
+                Pick your event with <b>Event</b> below: your post gets a <b>Get tickets</b> button.
+              </p>
+            )}
+            {(showGenres || postType === "release") && <GenrePicker value={genres} onChange={setGenres} />}
 
             {pending.length > 0 && (
               <div className="mt-3 flex flex-wrap gap-2">
@@ -407,28 +507,29 @@ export default function GridComposer({
                   )}{" "}
                   Event
                 </button>
-              </div>
-              <div className="flex items-center gap-2">
-                {drafts.length > 0 && (
-                  <button type="button" onClick={() => setShowDrafts((v) => !v)} aria-expanded={showDrafts} className="text-sm font-semibold text-gray-600 dark:text-gray-400 hover:text-emerald-600 px-2 py-1.5 rounded-md">
-                    Drafts ({drafts.length})
-                  </button>
+                {expanded && (
+                  <>
+                    <button type="button" className={toolBtn} onClick={() => setTagging(true)}>
+                      <AtSign className="w-4 h-4" aria-hidden="true" /> Tag
+                    </button>
+                    <button type="button" className={toolBtn} aria-pressed={showGenres || postType === "release"} onClick={() => setShowGenres((v) => !v)}>
+                      <Hash className="w-4 h-4" aria-hidden="true" /> Genre
+                    </button>
+                  </>
                 )}
-                {(text.trim() || event) && !busy && (
-                  <button type="button" onClick={saveDraft} className="text-sm font-semibold text-emerald-700 dark:text-emerald-400 border border-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-900/20 px-4 py-2 rounded-md transition-colors">
-                    Save draft
-                  </button>
-                )}
-                <button
-                  type="button"
-                  disabled={!canPublish}
-                  onClick={publish}
-                  className="bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed text-white text-sm font-bold px-6 py-2 rounded-md transition-colors"
-                >
-                  {busy ? "Publishing..." : "Publish"}
-                </button>
               </div>
+              {!expanded && actions}
             </div>
+            {expanded && (
+              <div className="mt-3 pt-3 border-t border-gray-100 dark:border-zinc-800 flex flex-wrap items-center justify-between gap-2">
+                <button type="button" onClick={() => setAiOpen(true)} className="inline-flex items-center gap-1.5 rounded-md bg-emerald-50 dark:bg-emerald-900/20 px-3 py-2 text-xs font-bold text-emerald-700 dark:text-emerald-400 hover:bg-emerald-100">
+                  <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l1.9 5.8L20 9.7l-5 3.6L16.9 20 12 16.3 7.1 20 9 13.3 4 9.7l6.1-1.9z" /></svg>
+                  Write it for me
+                </button>
+                <BoostToggle tier={tier} on={boost} onChange={setBoost} />
+                {actions}
+              </div>
+            )}
             {showDrafts && drafts.length > 0 && (
               <div className="mt-3 rounded-xl border border-gray-200 dark:border-zinc-700 bg-gray-50 dark:bg-zinc-800/60 p-2" aria-label="Your drafts">
                 <p className="px-2 pt-1 pb-2 text-xs font-bold uppercase tracking-wide text-gray-500">Your drafts · saved on this device</p>
@@ -471,6 +572,26 @@ export default function GridComposer({
         />
       </div>
 
+      {tagging && (
+        <PeoplePicker
+          onClose={() => setTagging(false)}
+          onPick={(u) => {
+            setTagging(false);
+            insertAtCursor("@" + u);
+          }}
+        />
+      )}
+      {aiOpen && (
+        <AiWriter
+          start={text}
+          onClose={() => setAiOpen(false)}
+          onUse={(t) => {
+            setAiOpen(false);
+            setText(t);
+            setNote("Written by the assistant: check it, then publish.");
+          }}
+        />
+      )}
       {pickingEvent && (
         <EventPicker
           onClose={() => setPickingEvent(false)}
