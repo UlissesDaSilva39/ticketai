@@ -333,7 +333,7 @@ export default function LiveRoom({
                     <p className="font-semibold text-gray-900 dark:text-white">{host.name}</p>
                   )}
                   {host.headline && <p className="text-xs text-gray-500">{host.headline}</p>}
-                  {session?.rating && <p className="text-xs text-gray-500 inline-flex items-center gap-1"><Star className="w-3 h-3 fill-amber-400 text-amber-400" aria-hidden="true" />{session.rating.avg.toFixed(1)} ({session.rating.count} review{session.rating.count === 1 ? "" : "s"})</p>}
+                  {session?.rating && <p className="text-xs text-gray-500 flex items-center gap-1"><Star className="w-3 h-3 fill-amber-400 text-amber-400" aria-hidden="true" />{session.rating.avg.toFixed(1)} ({session.rating.count} review{session.rating.count === 1 ? "" : "s"})</p>}
                 </div>
               </div>
               <div className="flex flex-wrap gap-2">

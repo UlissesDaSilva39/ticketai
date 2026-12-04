@@ -52,3 +52,9 @@ test("default feed post", () => {
   assert.match(defaultSessionPost("anr", "Demo day", "Today 14:00"), /^New A&R listening session today 14:00: Demo day/);
   assert.equal(defaultSessionPost("anr", "Demo day", null), "I'm live now: Demo day. Come and ask your questions.");
 });
+
+test("guests can browse the Sessions hub but not host", async () => {
+  const { isPublicPath } = await import("../../lib/access");
+  assert.ok(isPublicPath("/sessions"));
+  assert.ok(!isPublicPath("/sessions/new"));
+});

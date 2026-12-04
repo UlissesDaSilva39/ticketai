@@ -107,8 +107,8 @@ export default async function SessionsPage({ searchParams }: { searchParams: Pro
           {notReady ? (
             <p className="mt-6 rounded-xl bg-gray-50 dark:bg-zinc-800 p-6 text-center text-gray-600 dark:text-gray-400">GRID Sessions are being switched on. Please check back soon.</p>
           ) : (
-            <div className="mt-6 grid lg:grid-cols-3 gap-4">
-              <div className="lg:col-span-2 space-y-4">
+            <div className="mt-6 grid grid-cols-1 lg:grid-cols-3 gap-4">
+              <div className="lg:col-span-2 space-y-4 min-w-0">
                 {featured ? (
                   <Link href={`/live/${featured.id}`} className="block rounded-xl overflow-hidden border border-gray-200 dark:border-zinc-800 hover:border-emerald-400 transition-colors">
                     <div className="relative aspect-video bg-gradient-to-br from-gray-800 to-gray-950 grid place-items-center text-white overflow-hidden">
@@ -134,7 +134,7 @@ export default async function SessionsPage({ searchParams }: { searchParams: Pro
                   </div>
                 )}
                 {moreLive.length > 0 && (
-                  <ul className="grid sm:grid-cols-2 gap-3">
+                  <ul className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     {moreLive.map((r) => (
                       <li key={r.id}>
                         <Link href={`/live/${r.id}`} className="flex items-center gap-3 rounded-xl border border-gray-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-3 hover:border-emerald-400">
@@ -151,7 +151,7 @@ export default async function SessionsPage({ searchParams }: { searchParams: Pro
                 )}
               </div>
 
-              <section aria-label="Coming up" className="space-y-3">
+              <section aria-label="Coming up" className="space-y-3 min-w-0">
                 <h2 className="text-sm font-bold text-gray-900 dark:text-white">Coming up</h2>
                 {soon.length === 0 && <p className="text-sm text-gray-500 rounded-xl border border-gray-200 dark:border-zinc-800 p-4">Nothing scheduled yet. Be the first to host one.</p>}
                 {soon.map((r) => {
