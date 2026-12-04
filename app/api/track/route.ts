@@ -1,5 +1,10 @@
  import { NextResponse } from "next/server";
+import { createHmac } from "crypto";
 import { createServerSupabase } from "@/lib/supabase/server";
+import { clientIp, rateLimit } from "@/lib/rate-limit";
+
+/** One-way fingerprint of the visitor's IP (keyed with a server secret, so it can't be reversed or looked up). */
+const ipFingerprint = (ip: string) => createHmac("sha256", process.env.IP_HASH_SECRET || process.env.SUPABASE_SERVICE_ROLE_KEY || "grid").update(ip).digest("base64url").slice(0, 24);
 
 function inferChannel(referrer: string | null | undefined): string {
   if (!referrer) return "Direct";
@@ -25,6 +30,10 @@ export async function POST(req: Request) {
   if (!code || !code.startsWith("tk_")) {
     return NextResponse.json({ ok: false }, { status: 200 });
   }
+  // One click per visitor per campaign every 10 minutes, so campaign stats can't be faked.
+  if (!rateLimit(`campaign-click:${clientIp(req.headers)}:${code.slice(0, 64)}`, 1, 10 * 60 * 1000).ok) {
+    return NextResponse.json({ ok: true, counted: false });
+  }
 
   const supabase = await createServerSupabase();
 
@@ -42,7 +51,7 @@ export async function POST(req: Request) {
     req.headers.get("x-real-ip") ||
     null;
 
-  const ipHash = ip ? Buffer.from(ip).toString("base64").slice(0, 24) : null;
+  const ipHash = ip ? ipFingerprint(ip) : null;
 
   await supabase.from("campaign_events").insert({
     campaign_id: campaign.id,

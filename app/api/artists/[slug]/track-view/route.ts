@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { safeMessage } from "@/lib/security/api-error";
+import { clientIp, rateLimit } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
 
@@ -12,6 +13,10 @@ export async function POST(
     const { slug } = await params;
     if (!slug) {
       return NextResponse.json({ error: "missing slug" }, { status: 400 });
+    }
+    // Count one view per person per artist per hour, so view stats can't be faked.
+    if (!rateLimit(`artist-view:${clientIp(req.headers)}:${slug.slice(0, 80)}`, 1, 60 * 60 * 1000).ok) {
+      return NextResponse.json({ ok: true, counted: false });
     }
 
     const body = await req.json().catch(() => ({}));
