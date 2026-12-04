@@ -91,3 +91,17 @@ test("who can see a post (same as the database rule)", () => {
   assert.equal(visibleTo({ author_id: A, publish_at: "2026-12-05T00:00:00Z" }, A, none, none, now), true);
   assert.equal(isPublicNow({ audience: "everyone", publish_at: "2026-12-05T00:00:00Z" }, now), false);
 });
+
+import { checkWanted, wantedLabel } from "../../lib/posts/kinds";
+test("wanted: what, budget, date", () => {
+  const now = Date.parse("2026-12-04T12:00:00Z");
+  const r = checkWanted({ wanted_kind: "licence", wanted_licence: "commercial", wanted_budget: "£300", wanted_by: "2026-12-20" }, now);
+  assert.ok("cols" in r && r.cols.wanted_budget_pence === 30000 && r.cols.wanted_licence === "commercial" && r.cols.wanted_by === "2026-12-20");
+  assert.ok("cols" in checkWanted({ wanted_kind: "beat", wanted_licence: "sync" }, now) && (checkWanted({ wanted_kind: "beat", wanted_licence: "sync" }, now) as { cols: { wanted_licence: unknown } }).cols.wanted_licence === null);
+  assert.ok("error" in checkWanted({}, now));
+  assert.ok("error" in checkWanted({ wanted_kind: "beat", wanted_budget: "lots" }, now));
+  assert.ok("error" in checkWanted({ wanted_kind: "beat", wanted_budget: "0.5" }, now));
+  assert.ok("error" in checkWanted({ wanted_kind: "beat", wanted_by: "2026-12-01" }, now));
+  assert.equal(wantedLabel("licence", "sync"), "Licence · Sync");
+  assert.equal(wantedLabel("gear"), "Gear");
+});

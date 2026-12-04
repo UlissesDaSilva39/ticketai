@@ -7,7 +7,7 @@ import Link from "next/link";
 import { Clock, Heart, Lock, MessageCircle, Rocket, Share2, Users } from "lucide-react";
 import PostMenu, { Dialog, REPORT_REASONS } from "./PostMenu";
 import ConsentEmbed from "@/components/consent/ConsentEmbed";
-import { ctaFor, embedFor, isPublicNow, pieces, roleLabel as lookingRoleLabel, typeBadge } from "@/lib/posts/kinds";
+import { ctaFor, embedFor, isPublicNow, pieces, roleLabel as lookingRoleLabel, typeBadge, wantedLabel } from "@/lib/posts/kinds";
 import { JUKE_GENRES } from "@/lib/juke/core";
 import { gbp, ownerHref, type ShopItem } from "@/lib/posts/shop";
 import { useRouter } from "next/navigation";
@@ -29,7 +29,7 @@ import { eventDate, type SavedPost } from "@/components/grid/GridComposer";
 import { initials, roleLabel } from "@/lib/hooks/useMe";
 
 type Author = { name: string; username: string | null; avatar: string | null; role: string | null; genre: string | null; pro?: boolean; tier?: "pro" | "premium" };
-type FeedPost = SavedPost & { author_type?: string | null; boosted?: boolean; edited_at?: string | null; post_type?: string | null; link_url?: string | null; cta_kind?: string | null; cta_url?: string | null; credits?: string | null; tags?: string[] | null; release_date?: string | null; poll_options?: string[] | null; poll_closes_at?: string | null; poll?: PollState; looking_roles?: string[] | null; looking_where?: string | null; looking_when?: string | null; looking_budget?: string | null; audience?: string | null; publish_at?: string | null; item_kind?: string | null; item_id?: string | null; item?: ShopItem | null };
+type FeedPost = SavedPost & { author_type?: string | null; boosted?: boolean; edited_at?: string | null; post_type?: string | null; link_url?: string | null; cta_kind?: string | null; cta_url?: string | null; credits?: string | null; tags?: string[] | null; release_date?: string | null; poll_options?: string[] | null; poll_closes_at?: string | null; poll?: PollState; looking_roles?: string[] | null; looking_where?: string | null; looking_when?: string | null; looking_budget?: string | null; audience?: string | null; publish_at?: string | null; item_kind?: string | null; item_id?: string | null; item?: ShopItem | null; wanted_kind?: string | null; wanted_licence?: string | null; wanted_budget_pence?: number | null; wanted_by?: string | null; matches?: ShopItem[] };
 type PollState = { counts: number[]; total: number; pct: number[]; mine: number | null };
 type Tab = "all" | "following" | "shop";
 const HIDDEN_KEY = "grid:hidden-posts";
@@ -294,7 +294,7 @@ export default function HomeFeed({ newPost, me }: { newPost: SavedPost | null; m
         {me && tabs}
         <div className="bg-white dark:bg-zinc-900 rounded-xl border border-gray-200 dark:border-zinc-800 p-8 text-center">
           <p className="font-bold text-gray-900 dark:text-white">{tab === "following" ? "Nothing from people you follow yet" : tab === "shop" ? "Nothing for sale yet" : "No posts yet"}</p>
-          <p className="text-sm text-gray-500 mt-1">{tab === "following" ? "Follow artists, producers and venues to see their updates here." : tab === "shop" ? "Sell a beat, a service, a licence, gear or tickets: pick Sell in the post box above." : "Share your first update above, or follow some artists to fill your feed."}</p>
+          <p className="text-sm text-gray-500 mt-1">{tab === "following" ? "Follow artists, producers and venues to see their updates here." : tab === "shop" ? "Sell a beat, a service, a licence, gear or tickets with Sell in the post box above, or say what you want to buy with Wanted." : "Share your first update above, or follow some artists to fill your feed."}</p>
           {tab === "following" && <Link href="/network" className="mt-4 inline-block px-5 py-2 rounded-full text-sm font-bold text-white bg-emerald-600 hover:bg-emerald-700">Find people to follow</Link>}
         </div>
         {toastEl}
@@ -642,6 +642,7 @@ function PostCard({
           {post.item_kind && post.item !== undefined && <ShopCard item={post.item} isMine={isMine} signedIn={signedIn} />}
           {post.poll_options && post.poll_options.length > 1 && <PollView post={post} signedIn={signedIn} />}
           {post.looking_roles && post.looking_roles.length > 0 && <LookingView post={post} authorName={name} isMine={isMine} signedIn={signedIn} />}
+          {post.wanted_kind && <WantedView post={post} authorName={name} isMine={isMine} signedIn={signedIn} />}
 
           {post.event && (
             <Link
@@ -1079,6 +1080,93 @@ function ShopCard({ item, isMine, signedIn }: { item: ShopItem | null; isMine: b
         </div>
       </div>
       {err && <p role="alert" className="px-3 pb-3 text-xs text-red-600">{err}</p>}
+    </div>
+  );
+}
+
+/** "Send a message to the author" box (prefilled, editable), used by Wanted posts. */
+function MessageAuthor({ authorId, first, start, button, signedIn }: { authorId: string; first: string; start: string; button: string; signedIn: boolean }) {
+  const [open, setOpen] = useState(false);
+  const [msg, setMsg] = useState(start);
+  const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  async function send() {
+    setBusy(true);
+    setErr(null);
+    const s = await fetch("/api/messages/start", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ otherUserId: authorId }) }).catch(() => null);
+    const sd = await s?.json().catch(() => ({}));
+    if (!s?.ok || !sd?.conversationId) { setBusy(false); return setErr(sd?.error || "Couldn't start the conversation."); }
+    const m = await fetch("/api/messages/send", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ conversationId: sd.conversationId, body: msg.trim().slice(0, 4000) }) }).catch(() => null);
+    const md = await m?.json().catch(() => ({}));
+    setBusy(false);
+    if (!m?.ok) return setErr(md?.error || "Couldn't send the message.");
+    setDone(true);
+    setOpen(false);
+  }
+  if (done) return <p role="status" className="text-sm font-semibold text-emerald-700">Offer sent. <Link href={`/messages?to=${authorId}`} className="underline">Open the chat</Link></p>;
+  if (!open) {
+    return (
+      <div className="flex justify-end">
+        {signedIn ? <button type="button" onClick={() => setOpen(true)} className={ACTION_PRIMARY}>{button}</button> : <Link href="/login?redirect=/home" className={ACTION_PRIMARY}>{button}</Link>}
+      </div>
+    );
+  }
+  return (
+    <div className="space-y-2">
+      <label className="block text-xs font-semibold text-gray-600 dark:text-gray-400">Your offer to {first}
+        <textarea rows={3} maxLength={4000} value={msg} onChange={(e) => setMsg(e.target.value)} className="mt-1 w-full bg-white dark:bg-zinc-900 border border-gray-300 dark:border-zinc-700 rounded-lg px-3 py-2 text-sm font-normal focus:outline-none focus:border-emerald-500" />
+      </label>
+      <div className="flex justify-end gap-2">
+        <button type="button" onClick={() => setOpen(false)} className={`${ACTION} ${ACTION_IDLE}`}>Cancel</button>
+        <button type="button" onClick={send} disabled={busy || !msg.trim()} className={ACTION_PRIMARY}>{busy ? "Sending…" : `Send to ${first}`}</button>
+      </div>
+      {err && <p role="alert" className="text-xs text-red-600">{err}</p>}
+    </div>
+  );
+}
+
+/** "a Commercial licence", "a beat", "gear" — for the prefilled offer message. */
+function wantedPhrase(kind: string | null | undefined, licence: string | null | undefined) {
+  if (kind === "licence") return `a ${licence ? licence.charAt(0).toUpperCase() + licence.slice(1) + " " : ""}licence`;
+  return ({ beat: "a beat", service: "a service", sample_pack: "a sample pack", gear: "gear", merch: "merch" } as Record<string, string>)[kind ?? ""] ?? "something";
+}
+
+/** Wanted: what they want, budget, date, "Send an offer", and matching items already on GRID. */
+function WantedView({ post, authorName, isMine, signedIn }: { post: FeedPost; authorName: string; isMine: boolean; signedIn: boolean }) {
+  const first = authorName.split(" ")[0];
+  const by = post.wanted_by ? new Date(post.wanted_by + "T12:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" }) : null;
+  const facts = [post.wanted_budget_pence ? ["Budget", `Up to ${gbp(post.wanted_budget_pence)}`] : null, by ? ["Needed by", by] : null].filter(Boolean) as [string, string][];
+  const matches = post.matches ?? [];
+  const itemHref = (i: ShopItem) => (i.kind === "licence" && post.wanted_licence ? `${i.action.href}?licence=${post.wanted_licence}` : i.action.href);
+  const itemPrice = (i: ShopItem) => {
+    if (i.kind === "licence" && i.licence && post.wanted_licence && i.licence[post.wanted_licence as keyof typeof i.licence] != null) return gbp(i.licence[post.wanted_licence as keyof typeof i.licence]!);
+    return i.free ? "Free" : i.pricePence !== null ? `${i.priceFrom ? "from " : ""}${gbp(i.pricePence)}` : "";
+  };
+  return (
+    <div className="mt-3 space-y-3">
+      <div className="rounded-xl border border-gray-100 dark:border-zinc-800 bg-gray-50 dark:bg-zinc-800/50 p-3 space-y-2">
+        <p><span className="rounded-full bg-emerald-600 px-2.5 py-0.5 text-xs font-bold text-white">{wantedLabel(post.wanted_kind, post.wanted_licence)}</span></p>
+        {facts.length > 0 && (
+          <dl className="grid grid-cols-2 gap-2 text-xs">
+            {facts.map(([k, v]) => <div key={k}><dt className="font-bold uppercase tracking-wide text-gray-500 text-[10px]">{k}</dt><dd className="font-semibold text-gray-900 dark:text-white">{v}</dd></div>)}
+          </dl>
+        )}
+        {!isMine && <MessageAuthor authorId={post.author_id} first={first} signedIn={signedIn} button="Send an offer" start={`Hi ${first}, I saw you're looking for ${wantedPhrase(post.wanted_kind, post.wanted_licence)}${post.wanted_budget_pence ? ` (up to ${gbp(post.wanted_budget_pence)})` : ""}. I can offer: `} />}
+      </div>
+      {matches.length > 0 && (
+        <div>
+          <p className="text-xs font-bold text-gray-700 dark:text-gray-300">{isMine ? "Already on GRID and in your budget" : "Already on GRID and in budget"}</p>
+          <div className="mt-1 flex gap-2 overflow-x-auto pb-1">
+            {matches.map((i) => (
+              <Link key={i.id} href={itemHref(i)} className="flex-shrink-0 max-w-[220px] rounded-lg border border-gray-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-3 py-2 hover:border-emerald-500">
+                <span className="block text-xs font-bold text-gray-900 dark:text-white truncate">{i.title}</span>
+                <span className="block text-[11px] text-gray-500 truncate">{[i.label, itemPrice(i), i.proof].filter(Boolean).join(" · ")}</span>
+              </Link>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

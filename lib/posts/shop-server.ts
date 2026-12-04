@@ -58,3 +58,23 @@ export async function loadItems(refs: { kind: string; id: string }[]) {
   for (const e of events) { const i = eventItem(e); map.set(`event:${i.id}`, i); }
   return map;
 }
+
+/** Items already on GRID that fit a Wanted post: right kind, in budget, not the poster's own. */
+export async function matchesForWanted(w: { author_id: string; wanted_kind: string; wanted_licence?: string | null; wanted_budget_pence?: number | null }, limit = 3): Promise<ShopItem[]> {
+  const admin = createAdminClient();
+  const budget = w.wanted_budget_pence ?? null;
+  if (w.wanted_kind === "licence") {
+    const col = w.wanted_licence === "creator" ? "price_creator" : w.wanted_licence === "sync" ? "price_sync" : w.wanted_licence === "commercial" ? "price_commercial" : null;
+    let q = admin.from("licence_listings").select(LICENCE_COLS).eq("status", "active").neq("owner_id", w.author_id).order("deals_count", { ascending: false }).limit(20);
+    if (col) q = q.not(col, "is", null);
+    if (col && budget) q = q.lte(col, budget);
+    return (await quiet<Row>(q)).map(licenceItem).filter((i) => i.available && (!budget || col || (i.pricePence ?? 0) <= budget)).slice(0, limit);
+  }
+  if (w.wanted_kind === "service") {
+    const rows = await quiet<Row>(admin.from("service_listings").select(SERVICE_COLS).eq("status", "active").neq("seller_id", w.author_id).order("rating_avg", { ascending: false }).limit(30));
+    return rows.map(serviceItem).filter((i) => i.available && (!budget || (i.pricePence ?? Infinity) <= budget)).slice(0, limit);
+  }
+  let q = admin.from("marketplace_listings").select(LISTING_COLS).eq("status", "active").eq("kind", w.wanted_kind).neq("seller_id", w.author_id).order("sales_count", { ascending: false }).limit(20);
+  if (budget) q = q.lte("price_pence", budget);
+  return (await quiet<Row>(q)).map(listingItem).filter((i) => i.available).slice(0, limit);
+}
