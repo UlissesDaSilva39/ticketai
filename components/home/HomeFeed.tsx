@@ -641,10 +641,10 @@ function PostCard({
           )}
 
           <PostExtras post={post} />
+          {(post as { session?: SessionCard }).session && <SessionPostCard s={(post as { session?: SessionCard }).session!} signedIn={signedIn} />}
           {post.item_kind && post.item !== undefined && <ShopCard item={post.item} isMine={isMine} signedIn={signedIn} />}
           {post.poll_options && post.poll_options.length > 1 && <PollView post={post} signedIn={signedIn} />}
           {post.looking_roles && post.looking_roles.length > 0 && <LookingView post={post} authorName={name} isMine={isMine} signedIn={signedIn} />}
-          {(post as { session?: SessionCard }).session && <SessionPostCard s={(post as { session?: SessionCard }).session!} signedIn={signedIn} />}
 
           {post.event && (
             <Link
