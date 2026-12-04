@@ -7,7 +7,7 @@ import Link from "next/link";
 import { Heart, MessageCircle, Rocket, Share2 } from "lucide-react";
 import PostMenu, { Dialog, REPORT_REASONS } from "./PostMenu";
 import ConsentEmbed from "@/components/consent/ConsentEmbed";
-import { ctaFor, embedFor, pieces, typeBadge } from "@/lib/posts/kinds";
+import { ctaFor, embedFor, pieces, roleLabel as lookingRoleLabel, typeBadge } from "@/lib/posts/kinds";
 import { JUKE_GENRES } from "@/lib/juke/core";
 
 // A genre picked from the list shows its name ("Afrobeats & Amapiano"); other tags show as #tag.
@@ -26,7 +26,8 @@ import { eventDate, type SavedPost } from "@/components/grid/GridComposer";
 import { initials, roleLabel } from "@/lib/hooks/useMe";
 
 type Author = { name: string; username: string | null; avatar: string | null; role: string | null; genre: string | null; pro?: boolean; tier?: "pro" | "premium" };
-type FeedPost = SavedPost & { author_type?: string | null; boosted?: boolean; edited_at?: string | null; post_type?: string | null; link_url?: string | null; cta_kind?: string | null; cta_url?: string | null; credits?: string | null; tags?: string[] | null; release_date?: string | null };
+type FeedPost = SavedPost & { author_type?: string | null; boosted?: boolean; edited_at?: string | null; post_type?: string | null; link_url?: string | null; cta_kind?: string | null; cta_url?: string | null; credits?: string | null; tags?: string[] | null; release_date?: string | null; poll_options?: string[] | null; poll_closes_at?: string | null; poll?: PollState; looking_roles?: string[] | null; looking_where?: string | null; looking_when?: string | null; looking_budget?: string | null };
+type PollState = { counts: number[]; total: number; pct: number[]; mine: number | null };
 type Tab = "all" | "following";
 const HIDDEN_KEY = "grid:hidden-posts";
 const readHidden = (): string[] => {
@@ -634,6 +635,8 @@ function PostCard({
           )}
 
           <PostExtras post={post} />
+          {post.poll_options && post.poll_options.length > 1 && <PollView post={post} signedIn={signedIn} />}
+          {post.looking_roles && post.looking_roles.length > 0 && <LookingView post={post} authorName={name} isMine={isMine} signedIn={signedIn} />}
 
           {post.event && (
             <Link
@@ -862,6 +865,114 @@ function PostExtras({ post }: { post: FeedPost }) {
           )}
         </div>
       )}
+    </div>
+  );
+}
+
+/** "2 days left", "Closes in 5 hours", "Closed". */
+function pollTimeLeft(closes: string | null | undefined) {
+  if (!closes) return { open: true, text: "" };
+  const ms = Date.parse(closes) - Date.now();
+  if (ms <= 0) return { open: false, text: "Final results" };
+  const h = Math.ceil(ms / 3600000);
+  return { open: true, text: h > 24 ? `${Math.ceil(h / 24)} days left` : `${h} hour${h === 1 ? "" : "s"} left` };
+}
+
+/** Poll: vote with one tap; results show after you vote or once it closes. */
+function PollView({ post, signedIn }: { post: FeedPost; signedIn: boolean }) {
+  const [state, setState] = useState<PollState>(post.poll ?? { counts: post.poll_options!.map(() => 0), total: 0, pct: post.poll_options!.map(() => 0), mine: null });
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const left = pollTimeLeft(post.poll_closes_at);
+  const showResults = state.mine !== null || !left.open;
+  async function vote(i: number) {
+    if (!signedIn) return setErr("Log in to vote.");
+    setBusy(true);
+    setErr(null);
+    const r = await fetch(`/api/posts/${post.id}/vote`, { method: "POST", headers: { "Content-Type": "application/json" }, credentials: "include", body: JSON.stringify({ option: i }) }).catch(() => null);
+    const d = await r?.json().catch(() => ({}));
+    setBusy(false);
+    if (!r?.ok) return setErr(d?.error || "Couldn't save your vote.");
+    setState(d as PollState);
+  }
+  return (
+    <div className="mt-3 space-y-2" role="group" aria-label="Poll">
+      {post.poll_options!.map((o, i) => {
+        const mine = state.mine === i;
+        return showResults ? (
+          <button key={i} type="button" disabled={busy || !left.open} onClick={() => vote(i)} aria-pressed={mine} title={left.open ? "Change your vote" : undefined}
+            className={`relative w-full overflow-hidden rounded-lg border px-3 py-2 text-left text-sm ${mine ? "border-emerald-500" : "border-gray-200 dark:border-zinc-700"} disabled:cursor-default`}>
+            <span aria-hidden="true" className={`absolute inset-y-0 left-0 ${mine ? "bg-emerald-100 dark:bg-emerald-900/40" : "bg-gray-100 dark:bg-zinc-800"}`} style={{ width: `${state.pct[i] ?? 0}%` }} />
+            <span className="relative flex items-center justify-between gap-2">
+              <span className="font-semibold text-gray-900 dark:text-white">{o}{mine && <span className="ml-1.5 text-[10px] font-bold uppercase text-emerald-700">Your vote</span>}</span>
+              <span className="font-bold text-gray-700 dark:text-gray-300">{state.pct[i] ?? 0}%</span>
+            </span>
+          </button>
+        ) : (
+          <button key={i} type="button" disabled={busy} onClick={() => vote(i)} className="w-full rounded-lg border border-emerald-600 px-3 py-2 text-sm font-bold text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-900/20 disabled:opacity-60">
+            {o}
+          </button>
+        );
+      })}
+      <p className="text-xs text-gray-500">{state.total} vote{state.total === 1 ? "" : "s"}{left.text ? ` · ${left.text}` : ""}</p>
+      {err && <p role="alert" className="text-xs text-red-600">{err}</p>}
+    </div>
+  );
+}
+
+/** Looking for: who, where, when, budget, and an "I'm interested" button that sends a message. */
+function LookingView({ post, authorName, isMine, signedIn }: { post: FeedPost; authorName: string; isMine: boolean; signedIn: boolean }) {
+  const first = authorName.split(" ")[0];
+  const [open, setOpen] = useState(false);
+  const [msg, setMsg] = useState(`Hi ${first}, I'm interested in your post${post.body ? `: “${post.body.slice(0, 80)}${post.body.length > 80 ? "…" : ""}”` : ""}. `);
+  const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  async function send() {
+    setBusy(true);
+    setErr(null);
+    const s = await fetch("/api/messages/start", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ otherUserId: post.author_id }) }).catch(() => null);
+    const sd = await s?.json().catch(() => ({}));
+    if (!s?.ok || !sd?.conversationId) { setBusy(false); return setErr(sd?.error || "Couldn't start the conversation."); }
+    const m = await fetch("/api/messages/send", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ conversationId: sd.conversationId, body: msg.trim().slice(0, 4000) }) }).catch(() => null);
+    const md = await m?.json().catch(() => ({}));
+    setBusy(false);
+    if (!m?.ok) return setErr(md?.error || "Couldn't send the message.");
+    setDone(true);
+    setOpen(false);
+  }
+  const facts = [post.looking_where && ["Where", post.looking_where], post.looking_when && ["When", post.looking_when], post.looking_budget && ["Budget", post.looking_budget]].filter(Boolean) as [string, string][];
+  return (
+    <div className="mt-3 rounded-xl border border-gray-100 dark:border-zinc-800 bg-gray-50 dark:bg-zinc-800/50 p-3 space-y-2">
+      <p className="flex flex-wrap gap-1.5">
+        {post.looking_roles!.map((r) => <span key={r} className="rounded-full bg-emerald-600 px-2.5 py-0.5 text-xs font-bold text-white">{lookingRoleLabel(r)}</span>)}
+      </p>
+      {facts.length > 0 && (
+        <dl className="grid grid-cols-3 gap-2 text-xs">
+          {facts.map(([k, v]) => <div key={k}><dt className="font-bold uppercase tracking-wide text-gray-500 text-[10px]">{k}</dt><dd className="font-semibold text-gray-900 dark:text-white">{v}</dd></div>)}
+        </dl>
+      )}
+      {!isMine && (
+        done ? (
+          <p role="status" className="text-sm font-semibold text-emerald-700">Message sent. <Link href={`/messages?to=${post.author_id}`} className="underline">Open the chat</Link></p>
+        ) : open ? (
+          <div className="space-y-2">
+            <label htmlFor={`lf-${post.id}`} className="sr-only">Your message</label>
+            <textarea id={`lf-${post.id}`} rows={3} maxLength={4000} value={msg} onChange={(e) => setMsg(e.target.value)} className="w-full bg-white dark:bg-zinc-900 border border-gray-300 dark:border-zinc-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-emerald-500" />
+            <div className="flex justify-end gap-2">
+              <button type="button" onClick={() => setOpen(false)} className={`${ACTION} ${ACTION_IDLE}`}>Cancel</button>
+              <button type="button" onClick={send} disabled={busy || !msg.trim()} className={ACTION_PRIMARY}>{busy ? "Sending…" : `Send to ${first}`}</button>
+            </div>
+          </div>
+        ) : (
+          <div className="flex justify-end">
+            {signedIn
+              ? <button type="button" onClick={() => setOpen(true)} className={ACTION_PRIMARY}>I&apos;m interested</button>
+              : <Link href="/login?redirect=/home" className={ACTION_PRIMARY}>I&apos;m interested</Link>}
+          </div>
+        )
+      )}
+      {err && <p role="alert" className="text-xs text-red-600">{err}</p>}
     </div>
   );
 }

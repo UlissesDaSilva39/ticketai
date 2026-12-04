@@ -2,11 +2,11 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { kindOf, uploadMedia, validateAudio, validateFile, type MediaKind, type UploadedMedia } from "./media";
-import { AiWriter, AtSign, BoostToggle, emptyRelease, GenrePicker, Hash, PeoplePicker, ReleasePanel, TYPE_HINT, TypeChips, type ReleaseDetails } from "./ComposerExtras";
+import { AiWriter, AtSign, BoostToggle, emptyLooking, emptyPoll, emptyRelease, GenrePicker, Hash, LookingPanel, PeoplePicker, PollPanel, ReleasePanel, TYPE_HINT, TypeChips, type LookingDetails, type PollDetails, type ReleaseDetails } from "./ComposerExtras";
 import { embedFor, POST_TYPES, type PostType } from "@/lib/posts/kinds";
 
 // Post types offered in the box (more are added as they're switched on).
-const COMPOSER_TYPES: PostType[] = ["update", "release", "gig"];
+const COMPOSER_TYPES: PostType[] = ["update", "release", "gig", "looking_for", "poll"];
 
 export type ShareableEvent = {
   id: string;
@@ -103,6 +103,8 @@ export default function GridComposer({
 }: GridComposerProps) {
   const [postType, setPostType] = useState<PostType>("update");
   const [release, setRelease] = useState<ReleaseDetails>(emptyRelease);
+  const [looking, setLooking] = useState<LookingDetails>(emptyLooking);
+  const [poll, setPoll] = useState<PollDetails>(emptyPoll);
   const [genres, setGenres] = useState<string[]>([]);
   const [showGenres, setShowGenres] = useState(false);
   const [tagging, setTagging] = useState(false);
@@ -234,10 +236,12 @@ export default function GridComposer({
   const typeReady =
     postType === "release" ? linkOk && (!!audio || !!release.link.trim()) :
     postType === "gig" ? !!event :
+    postType === "looking_for" ? looking.roles.length > 0 && text.trim().length > 0 :
+    postType === "poll" ? text.trim().length > 0 && poll.options.filter((o) => o.trim()).length >= 2 :
     true;
   const canPublish = hasContent && typeReady && text.length <= MAX_TEXT && !busy && (!audio || audio.title.trim().length > 0);
   const expanded = postType !== "update" || text.trim().length > 0 || pending.length > 0 || !!audio || !!event || showGenres;
-  const publishLabel = postType === "release" ? "Release it" : postType === "gig" ? "Post gig" : "Publish";
+  const publishLabel = postType === "release" ? "Release it" : postType === "gig" ? "Post gig" : postType === "poll" ? "Post poll" : postType === "looking_for" ? "Post" : "Publish";
 
   function chooseType(t: PostType) {
     setPostType(t);
@@ -297,6 +301,8 @@ export default function GridComposer({
           cta_kind: postType === "release" ? release.cta : postType === "gig" && event ? "tickets" : null,
           cta_url: postType === "release" ? release.ctaUrl.trim() || null : null,
           tags: genres,
+          ...(postType === "looking_for" ? { looking_roles: looking.roles, looking_where: looking.where, looking_when: looking.when, looking_budget: looking.budget } : {}),
+          ...(postType === "poll" ? { poll_options: poll.options.map((o) => o.trim()).filter(Boolean), poll_days: poll.days } : {}),
         }),
       });
       const data = await res.json().catch(() => ({}));
@@ -313,6 +319,8 @@ export default function GridComposer({
       setEvent(null);
       setPostType("update");
       setRelease(emptyRelease);
+      setLooking(emptyLooking);
+      setPoll(emptyPoll);
       setGenres([]);
       setShowGenres(false);
       // Boost (Premium): pin the new post for 24 hours.
@@ -403,6 +411,8 @@ export default function GridComposer({
               <TypeChips value={postType} onChange={chooseType} types={POST_TYPES.filter((t) => COMPOSER_TYPES.includes(t.id)).map((t) => ({ id: t.id, label: t.label }))} />
             </div>
             {postType === "release" && <ReleasePanel value={release} onChange={setRelease} hasAudio={!!audio} />}
+            {postType === "looking_for" && <LookingPanel value={looking} onChange={setLooking} />}
+            {postType === "poll" && <PollPanel value={poll} onChange={setPoll} />}
             {postType === "gig" && !event && (
               <p className="mt-3 rounded-lg bg-emerald-50/60 dark:bg-emerald-900/20 border border-emerald-100 dark:border-emerald-900 px-3 py-2 text-xs text-emerald-900 dark:text-emerald-200">
                 Pick your event with <b>Event</b> below: your post gets a <b>Get tickets</b> button.
