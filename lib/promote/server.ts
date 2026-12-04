@@ -3,14 +3,16 @@
 import type Stripe from "stripe";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isPromoKind, type PromoKind } from "./catalog";
+import { isPublicNow } from "@/lib/posts/kinds";
 
 /** What is being promoted, if the member owns it and it can still be promoted. */
 export async function promotableTitle(kind: PromoKind, refId: string, userId: string): Promise<string | null> {
   const admin = createAdminClient();
   if (kind === "profile") return refId === userId ? "Your profile" : null;
   if (kind === "post") {
-    const { data } = await admin.from("posts").select("author_id, body").eq("id", refId).maybeSingle();
-    return data && data.author_id === userId ? `Post: ${String(data.body ?? "").slice(0, 60) || "your post"}` : null;
+    const { data } = await admin.from("posts").select("*").eq("id", refId).maybeSingle();
+    // Ads are shown to everyone, so only public posts that are already live can be promoted.
+    return data && data.author_id === userId && isPublicNow(data) ? `Post: ${String(data.body ?? "").slice(0, 60) || "your post"}` : null;
   }
   if (kind === "service") {
     const { data } = await admin.from("service_listings").select("seller_id, title, status").eq("id", refId).maybeSingle();

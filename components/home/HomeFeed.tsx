@@ -4,10 +4,10 @@ import { useCallback, useEffect, useState } from "react";
 import PromoteButton from "@/components/promote/PromoteButton";
 import TipButton from "@/components/coins/TipButton";
 import Link from "next/link";
-import { Heart, MessageCircle, Rocket, Share2 } from "lucide-react";
+import { Clock, Heart, Lock, MessageCircle, Rocket, Share2, Users } from "lucide-react";
 import PostMenu, { Dialog, REPORT_REASONS } from "./PostMenu";
 import ConsentEmbed from "@/components/consent/ConsentEmbed";
-import { ctaFor, embedFor, pieces, roleLabel as lookingRoleLabel, typeBadge } from "@/lib/posts/kinds";
+import { ctaFor, embedFor, isPublicNow, pieces, roleLabel as lookingRoleLabel, typeBadge } from "@/lib/posts/kinds";
 import { JUKE_GENRES } from "@/lib/juke/core";
 
 // A genre picked from the list shows its name ("Afrobeats & Amapiano"); other tags show as #tag.
@@ -26,7 +26,7 @@ import { eventDate, type SavedPost } from "@/components/grid/GridComposer";
 import { initials, roleLabel } from "@/lib/hooks/useMe";
 
 type Author = { name: string; username: string | null; avatar: string | null; role: string | null; genre: string | null; pro?: boolean; tier?: "pro" | "premium" };
-type FeedPost = SavedPost & { author_type?: string | null; boosted?: boolean; edited_at?: string | null; post_type?: string | null; link_url?: string | null; cta_kind?: string | null; cta_url?: string | null; credits?: string | null; tags?: string[] | null; release_date?: string | null; poll_options?: string[] | null; poll_closes_at?: string | null; poll?: PollState; looking_roles?: string[] | null; looking_where?: string | null; looking_when?: string | null; looking_budget?: string | null };
+type FeedPost = SavedPost & { author_type?: string | null; boosted?: boolean; edited_at?: string | null; post_type?: string | null; link_url?: string | null; cta_kind?: string | null; cta_url?: string | null; credits?: string | null; tags?: string[] | null; release_date?: string | null; poll_options?: string[] | null; poll_closes_at?: string | null; poll?: PollState; looking_roles?: string[] | null; looking_where?: string | null; looking_when?: string | null; looking_budget?: string | null; audience?: string | null; publish_at?: string | null };
 type PollState = { counts: number[]; total: number; pct: number[]; mine: number | null };
 type Tab = "all" | "following";
 const HIDDEN_KEY = "grid:hidden-posts";
@@ -313,7 +313,7 @@ export default function HomeFeed({ newPost, me }: { newPost: SavedPost | null; m
             setPosts((cur) => cur.map((p) => (p.id === post.id ? { ...p, comment_count: count ?? (p.comment_count ?? 0) + 1 } : p)))
           }
           isMine={!!viewerId && post.author_id === viewerId}
-          canBoost={!!viewerId && post.author_id === viewerId && me?.tier === "premium" && !post.boosted}
+          canBoost={!!viewerId && post.author_id === viewerId && me?.tier === "premium" && !post.boosted && isPublicNow(post)}
           onBoosted={() => setPosts((cur) => [{ ...post, boosted: true }, ...cur.filter((p) => p.id !== post.id)])}
           following={!!following[post.author_id]}
           onFollow={() => toggleFollow(post.author_id)}
@@ -586,8 +586,9 @@ function PostCard({
             )}
           </div>
           <p className="text-xs text-gray-500">
-            {roleLabel(author?.role, author?.genre)} · <time dateTime={post.created_at}>{timeAgo(post.created_at)}</time>
+            {roleLabel(author?.role, author?.genre)}{!isScheduled(post) && <> · <time dateTime={post.created_at}>{timeAgo(post.created_at)}</time></>}
             {post.edited_at && <span title={`Edited ${new Date(post.edited_at).toLocaleString("en-GB")}`}> · Edited</span>}
+            <AudienceNote post={post} />
           </p>
 
           {editing ? (
@@ -714,7 +715,7 @@ function PostCard({
                 )}
               </div>
             )}
-            {isMine && !post.boosted && (!canBoost || !!boostNote) && (
+            {isMine && !post.boosted && isPublicNow(post) && (!canBoost || !!boostNote) && (
               <div className="ml-auto">
                 <PromoteButton kind="post" refId={post.id} label={<span className="sr-only sm:not-sr-only">Promote</span>} className={ACTION_PRIMARY} />
               </div>
@@ -976,3 +977,22 @@ function LookingView({ post, authorName, isMine, signedIn }: { post: FeedPost; a
     </div>
   );
 }
+
+/** "Scheduled · Fri 12 Mar, 00:00" (only the author sees it until then) and who can see the post. */
+function AudienceNote({ post }: { post: FeedPost }) {
+  const at = post.publish_at ? Date.parse(post.publish_at) : NaN;
+  const future = !isNaN(at) && isFuture(at);
+  return (
+    <>
+      {future && (
+        <span className="ml-1 inline-flex items-center gap-1 rounded-full bg-amber-50 dark:bg-amber-900/30 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-amber-800 dark:text-amber-300">
+          <Clock className="w-3 h-3" aria-hidden="true" />Scheduled · {new Date(at).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
+        </span>
+      )}
+      {post.audience === "followers" && <span className="ml-1 inline-flex items-center gap-1 text-[11px] font-semibold text-gray-600 dark:text-gray-400" title="Only followers can see this"><Users className="w-3 h-3" aria-hidden="true" />Followers</span>}
+      {post.audience === "backstage" && <span className="ml-1 inline-flex items-center gap-1 text-[11px] font-semibold text-amber-700 dark:text-amber-400" title="Only Backstage members can see this"><Lock className="w-3 h-3" aria-hidden="true" />Backstage</span>}
+    </>
+  );
+}
+const isFuture = (ms: number) => ms > Date.now();
+const isScheduled = (p: FeedPost) => !!p.publish_at && isFuture(Date.parse(p.publish_at));

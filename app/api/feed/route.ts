@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { hiddenUserIds, notInList } from "@/lib/privacy/blocks";
-import { pollResults } from "@/lib/posts/kinds";
+import { pollResults, visibleTo } from "@/lib/posts/kinds";
 
 export async function GET(req: Request) {
   const supabase = await createServerSupabase();
@@ -23,18 +23,40 @@ export async function GET(req: Request) {
   }
   // People you blocked, or who blocked you, don't appear in your feed.
   const hidden = await hiddenUserIds(user?.id);
+  // Who sees what: followers-only and Backstage-only posts, and scheduled posts
+  // (the database enforces the same rule; this keeps the feed's pages full and correct).
+  const admin0 = createAdminClient();
+  const [{ data: myFollows }, { data: myBackstage }] = user
+    ? await Promise.all([
+        supabase.from("follows").select("target_id").eq("follower_id", user.id).eq("target_type", "user").limit(2000),
+        admin0.from("backstage_members").select("artist_id").eq("fan_id", user.id).in("status", ["active", "trialing", "past_due"]).limit(500),
+      ])
+    : [{ data: [] }, { data: [] }];
+  const followIds = new Set((myFollows ?? []).map((r) => r.target_id as string));
+  const backstageIds = new Set((myBackstage ?? []).map((r) => r.artist_id as string));
+  const nowIso = new Date().toISOString();
+  const ids = (xs: Set<string>) => notInList([...xs]);
+  const audienceOr = ["audience.eq.everyone", user ? `author_id.eq.${user.id}` : null, followIds.size ? `and(audience.eq.followers,author_id.in.${ids(followIds)})` : null, backstageIds.size ? `and(audience.eq.backstage,author_id.in.${ids(backstageIds)})` : null].filter(Boolean).join(",");
+  const publishOr = [`publish_at.is.null`, `publish_at.lte."${nowIso}"`, user ? `author_id.eq.${user.id}` : null].filter(Boolean).join(",");
+  let useAudience = true;
   const query = (cols: string) => {
     let q = supabase.from("posts").select(cols).order("created_at", { ascending: false }).range(offset, offset + limit - 1);
     if (authorFilter) q = q.in("author_id", authorFilter);
     if (hidden.length) q = q.not("author_id", "in", notInList(hidden));
+    if (useAudience) q = q.or(audienceOr).or(publishOr);
     return q;
   };
   // Newer columns arrive with later migrations (edited_at: 20261208; post types: 20261228).
   // Until they're run, load what exists so the feed always works.
   const EXTRA_COLUMNS = "post_type, link_url, cta_kind, cta_url, credits, tags, release_date";
   const EXTRA_B = "poll_options, poll_closes_at, looking_roles, looking_where, looking_when, looking_budget";
-  let POST_COLUMNS = `${BASE_COLUMNS}, edited_at, ${EXTRA_COLUMNS}, ${EXTRA_B}`;
+  let POST_COLUMNS = `${BASE_COLUMNS}, edited_at, ${EXTRA_COLUMNS}, ${EXTRA_B}, audience, publish_at`;
   let first = await query(POST_COLUMNS);
+  if (first.error && /audience|publish_at/.test(first.error.message)) {
+    useAudience = false;
+    POST_COLUMNS = `${BASE_COLUMNS}, edited_at, ${EXTRA_COLUMNS}, ${EXTRA_B}`;
+    first = await query(POST_COLUMNS);
+  }
   if (first.error && /poll_|looking_/.test(first.error.message)) {
     POST_COLUMNS = `${BASE_COLUMNS}, edited_at, ${EXTRA_COLUMNS}`;
     first = await query(POST_COLUMNS);
@@ -47,7 +69,7 @@ export async function GET(req: Request) {
     POST_COLUMNS = BASE_COLUMNS;
     first = await query(POST_COLUMNS);
   }
-  const posts = first.data as unknown as { id: string; body: string | null; author_id: string; author_type: string | null; image_url: string | null; video_url: string | null; audio_url: string | null; audio_title: string | null; audio_artist: string | null; event_id: string | null; like_count: number | null; comment_count: number | null; share_count: number | null; created_at: string; edited_at?: string | null; post_type?: string | null; link_url?: string | null; cta_kind?: string | null; cta_url?: string | null; credits?: string | null; tags?: string[] | null; release_date?: string | null; poll_options?: string[] | null; poll_closes_at?: string | null; looking_roles?: string[] | null; looking_where?: string | null; looking_when?: string | null; looking_budget?: string | null }[] | null;
+  const posts = first.data as unknown as { id: string; body: string | null; author_id: string; author_type: string | null; image_url: string | null; video_url: string | null; audio_url: string | null; audio_title: string | null; audio_artist: string | null; event_id: string | null; like_count: number | null; comment_count: number | null; share_count: number | null; created_at: string; edited_at?: string | null; post_type?: string | null; link_url?: string | null; cta_kind?: string | null; cta_url?: string | null; credits?: string | null; tags?: string[] | null; release_date?: string | null; poll_options?: string[] | null; poll_closes_at?: string | null; looking_roles?: string[] | null; looking_where?: string | null; looking_when?: string | null; looking_budget?: string | null; audience?: string | null; publish_at?: string | null }[] | null;
 
   // Boosted posts (Premium perk) are pinned at the top of the first page.
   type Row = NonNullable<typeof posts>[number] & { boosted?: boolean };
@@ -62,7 +84,7 @@ export async function GET(req: Request) {
     const boostedIds = [...new Set((boosts ?? []).map((b) => b.post_id))];
     if (boostedIds.length) {
       const { data: boostedPosts } = await supabase.from("posts").select(POST_COLUMNS).in("id", boostedIds);
-      const pinned = ((boostedPosts ?? []) as unknown as Row[]).filter((p) => !hidden.includes(p.author_id)).map((p) => ({ ...p, boosted: true }));
+      const pinned = ((boostedPosts ?? []) as unknown as Row[]).filter((p) => !hidden.includes(p.author_id) && visibleTo(p, user?.id ?? null, followIds, backstageIds)).map((p) => ({ ...p, boosted: true }));
       list = [...pinned, ...list.filter((p) => !boostedIds.includes(p.id))];
     }
   }

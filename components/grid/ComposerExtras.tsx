@@ -6,8 +6,8 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { AtSign, BarChart3, Check, Disc3, Handshake, Hash, Loader2, Rocket, Sparkles, Ticket, X } from "lucide-react";
 import { JUKE_GENRES } from "@/lib/juke/core";
-import { embedFor, LOOKING_ROLES, MAX_POLL_OPTIONS, MAX_TAGS, POLL_DAYS, RELEASE_CTAS, CTAS, serviceCategoriesFor, type CtaKind, type PostType } from "@/lib/posts/kinds";
-import { Plus } from "lucide-react";
+import { AUDIENCES, embedFor, LOOKING_ROLES, MAX_POLL_OPTIONS, MAX_TAGS, POLL_DAYS, RELEASE_CTAS, CTAS, serviceCategoriesFor, type CtaKind, type PostType } from "@/lib/posts/kinds";
+import { Clock, Globe2, Lock, Plus, Users } from "lucide-react";
 
 const input = "w-full rounded-md border border-gray-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-2.5 py-1.5 text-sm text-gray-900 dark:text-white focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500";
 const label = "block text-[11px] font-bold uppercase tracking-wide text-gray-500";
@@ -324,6 +324,48 @@ export function PollPanel({ value, onChange }: { value: PollDetails; onChange: (
           </select>
         </label>
       </div>
+    </div>
+  );
+}
+
+const AUD_ICON = { everyone: Globe2, followers: Users, backstage: Lock } as const;
+/** Local date-time string for <input type="datetime-local"> (the member's own clock). */
+function localInput(ms: number) {
+  const d = new Date(ms);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+/** Who can see the post, and whether it goes out now or at a set time. */
+export function AudienceWhen({ audience, onAudience, when, onWhen }: { audience: string; onAudience: (a: string) => void; when: string; onWhen: (w: string) => void }) {
+  const scheduling = !!when;
+  const [min, setMin] = useState("");
+  useEffect(() => {
+    const t = setTimeout(() => setMin(localInput(Date.now() + 10 * 60 * 1000)), 0);
+    return () => clearTimeout(t);
+  }, [scheduling]);
+  const I = AUD_ICON[audience as keyof typeof AUD_ICON] ?? Globe2;
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <label className="inline-flex items-center gap-1.5 rounded-md border border-gray-200 dark:border-zinc-700 pl-2.5 text-xs font-semibold text-gray-700 dark:text-gray-300">
+        <I className="w-3.5 h-3.5" aria-hidden="true" />
+        <span className="sr-only">Who can see this post</span>
+        <select value={audience} onChange={(e) => onAudience(e.target.value)} className="bg-transparent py-1.5 pr-2 text-xs font-semibold focus:outline-none" title={AUDIENCES.find((a) => a.id === audience)?.hint}>
+          {AUDIENCES.map((a) => <option key={a.id} value={a.id}>{a.label}</option>)}
+        </select>
+      </label>
+      {!scheduling ? (
+        <button type="button" onClick={() => onWhen(localInput(Date.now() + 24 * 3600 * 1000))} className="inline-flex items-center gap-1.5 rounded-md border border-gray-200 dark:border-zinc-700 px-2.5 py-1.5 text-xs font-semibold text-gray-700 dark:text-gray-300 hover:border-emerald-500">
+          <Clock className="w-3.5 h-3.5" aria-hidden="true" />Now · Schedule
+        </button>
+      ) : (
+        <span className="inline-flex items-center gap-1.5 rounded-md border border-emerald-500 px-2 py-1 text-xs font-semibold text-emerald-800 dark:text-emerald-300">
+          <Clock className="w-3.5 h-3.5" aria-hidden="true" />
+          <label className="sr-only" htmlFor="schedule-at">Publish at</label>
+          <input id="schedule-at" type="datetime-local" value={when} min={min} onChange={(e) => e.target.value && onWhen(e.target.value)} className="bg-transparent text-xs focus:outline-none" />
+          <button type="button" aria-label="Post now instead" onClick={() => onWhen("")} className="text-gray-400 hover:text-red-600"><X className="w-3.5 h-3.5" /></button>
+        </span>
+      )}
     </div>
   );
 }
