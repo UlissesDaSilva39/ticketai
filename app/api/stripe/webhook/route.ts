@@ -9,6 +9,7 @@ import { handleCoinsEvent } from "@/lib/live/server";
 import { handlePromotionEvent } from "@/lib/promote/server";
 import { handleAdEvent } from "@/lib/ads/server";
 import { handleSubmissionEvent } from "@/lib/submissions/server";
+import { handleSessionPurchaseEvent } from "@/lib/live/session-pay";
 import { handleBackstageEvent } from "@/lib/backstage/server";
 import { handleServiceEvent } from "@/lib/services/orders";
 import { safeMessage } from "@/lib/security/api-error";
@@ -48,6 +49,8 @@ export async function POST(req: NextRequest) {
     if (await handleAdEvent(event)) return NextResponse.json({ received: true });
     // Paid demos / priority messages and Backstage fan memberships.
     if (await handleSubmissionEvent(event)) return NextResponse.json({ received: true });
+    // GRID Sessions: tickets, priority questions and feedback slots.
+    if (await handleSessionPurchaseEvent(event)) return NextResponse.json({ received: true });
     // GRID Services orders (held payments).
     if (await handleServiceEvent(event)) return NextResponse.json({ received: true });
     if (await handleBackstageEvent(event)) return NextResponse.json({ received: true });

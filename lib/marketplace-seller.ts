@@ -23,7 +23,7 @@ export type SellerBalance = {
 export type IncomeSource = "marketplace" | "licensing" | "live" | "reviews" | "tips" | "backstage" | "services";
 
 export async function sellerBalance(db: SupabaseClient, sellerId: string): Promise<SellerBalance> {
-  const [{ data: ordersFull, error: ordersErr }, payoutsRes, licencesRes, giftsRes, repliesRes, tipsRes, backstageRes, servicesRes] = await Promise.all([
+  const [{ data: ordersFull, error: ordersErr }, payoutsRes, licencesRes, giftsRes, repliesRes, tipsRes, backstageRes, servicesRes, sessionsRes] = await Promise.all([
     db.from("marketplace_orders").select("id, listing_id, amount_pence, paid_at, status, held, delivery_method, shipped_at, received_at, release_at, released_at, problem_at, refunded_at").eq("seller_id", sellerId).eq("status", "paid"),
     db.from("marketplace_payouts").select("id, amount_pence, status, created_at, paid_at").eq("seller_id", sellerId).order("created_at", { ascending: false }),
     // Licence deals earn into the same balance (table may not exist yet: treat as none).
@@ -38,6 +38,8 @@ export async function sellerBalance(db: SupabaseClient, sellerId: string): Promi
     db.from("backstage_payments").select("id, artist_earn_pence, paid_at").eq("artist_id", sellerId),
     // GRID Services: released once the buyer approves (or it auto-releases).
     db.from("service_orders").select("id, seller_earn_pence, completed_at").eq("seller_id", sellerId).eq("released", true),
+    // GRID Sessions: tickets, answered priority questions and played feedback slots (host's share).
+    db.from("session_purchases").select("id, stream_id, host_earn_pence, settled_at").eq("host_id", sellerId).eq("status", "earned"),
   ]);
   // Before the gear migration has run the new columns don't exist yet: fall back to the old query.
   const orders = ordersErr
@@ -48,6 +50,7 @@ export async function sellerBalance(db: SupabaseClient, sellerId: string): Promi
     ...(tipsRes.error ? [] : (tipsRes.data ?? []).map((t) => ({ id: t.id, listing_id: t.target_id, amount_pence: t.creator_earn_pence, paid_at: t.created_at, source: "tips" as const }))),
     ...(servicesRes.error ? [] : (servicesRes.data ?? []).map((s) => ({ id: s.id, listing_id: "service", amount_pence: s.seller_earn_pence, paid_at: s.completed_at, source: "services" as const }))),
     ...(backstageRes.error ? [] : (backstageRes.data ?? []).map((b) => ({ id: b.id, listing_id: "backstage", amount_pence: b.artist_earn_pence, paid_at: b.paid_at, source: "backstage" as const }))),
+    ...(sessionsRes.error ? [] : (sessionsRes.data ?? []).map((p) => ({ id: p.id, listing_id: p.stream_id, amount_pence: p.host_earn_pence, paid_at: p.settled_at, source: "live" as const }))),
   ];
   const gifts = giftsRes.error
     ? []

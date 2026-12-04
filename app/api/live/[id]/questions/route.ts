@@ -14,13 +14,11 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
   if (!UUID.test(id)) return NextResponse.json({ error: "Session not found." }, { status: 404 });
   const { user } = await currentUser();
   const admin = createAdminClient();
-  const { data: rows, error } = await admin
-    .from("live_questions")
-    .select("id, user_id, body, votes, answered_at, created_at")
-    .eq("stream_id", id)
-    .eq("hidden", false)
-    .order("created_at", { ascending: true })
-    .limit(200);
+  const q = (cols: string) => admin.from("live_questions").select(cols).eq("stream_id", id).eq("hidden", false).order("created_at", { ascending: true }).limit(200);
+  // "priority" arrives with the part 2 SQL; before that every question is a normal one.
+  let res = await q("id, user_id, body, votes, answered_at, created_at, priority");
+  if (res.error) res = await q("id, user_id, body, votes, answered_at, created_at");
+  const { data: rows, error } = res as unknown as { data: { id: string; user_id: string | null; body: string; votes: number; answered_at: string | null; created_at: string; priority?: boolean }[] | null; error: unknown };
   if (error) return NextResponse.json(NOT_READY, { headers: { "cache-control": "no-store" } });
 
   const qs = rows ?? [];
@@ -40,6 +38,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
     voted: voted.has(q.id),
     name: q.user_id ? name.get(q.user_id) ?? "GRID member" : "GRID member",
     at: q.created_at,
+    priority: !!q.priority,
   }));
   return NextResponse.json({ questions: rankQuestions(questions), ready: true }, { headers: { "cache-control": "no-store" } });
 }

@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { notifyServer } from "@/lib/notify-server";
 import { UUID, currentUser, displayName } from "@/lib/live/server";
+import { cleanHttpsUrl } from "@/lib/ads/server";
+import { settleSession } from "@/lib/live/session-pay";
 
 export const dynamic = "force-dynamic";
 
@@ -41,7 +43,20 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     if (s.status === "ended") return NextResponse.json({ status: "ended" });
     await admin.from("live_streams").update({ status: "ended", ended_at: new Date().toISOString() }).eq("id", id);
     await admin.from("live_messages").insert({ stream_id: id, kind: "system", body: "The live has ended. Thanks for watching! 🎶" });
+    // GRID Sessions: pay the host what they earned and refund the rest (cancelled before it started: refund all).
+    await settleSession(id).catch((e) => console.error("[sessions] settle failed", e instanceof Error ? e.message : e));
     return NextResponse.json({ status: "ended" });
+  }
+  if (typeof b.replayUrl === "string") {
+    const url = b.replayUrl.trim() ? cleanHttpsUrl(b.replayUrl) : null;
+    if (b.replayUrl.trim() && !url) return NextResponse.json({ error: "Paste the replay's https:// link (e.g. your YouTube recording)." }, { status: 400 });
+    const { data: full } = await admin.from("live_streams").select("provider, provider_ref").eq("id", id).maybeSingle();
+    const { data: priv } = await admin.from("live_stream_private").select("stream_id").eq("stream_id", id).maybeSingle();
+    const { error } = priv
+      ? await admin.from("live_stream_private").update({ replay_url: url, updated_at: new Date().toISOString() }).eq("stream_id", id)
+      : await admin.from("live_stream_private").insert({ stream_id: id, provider: full?.provider ?? "youtube", provider_ref: full?.provider_ref ?? "private", replay_url: url });
+    if (error) return NextResponse.json({ error: "Replays are being switched on. Please try again soon." }, { status: 503 });
+    return NextResponse.json({ replayUrl: url });
   }
   if (typeof b.pinProductId === "string" && UUID.test(b.pinProductId)) {
     const { data: p } = await admin.from("live_products").select("id, title").eq("id", b.pinProductId).eq("stream_id", id).maybeSingle();

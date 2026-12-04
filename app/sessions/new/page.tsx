@@ -3,6 +3,7 @@ import { createServerSupabase } from "@/lib/supabase/server";
 import { hostListings } from "@/lib/live/host-listings";
 import { isSessionFormat } from "@/lib/live/sessions";
 import GoLiveForm from "@/app/live/new/GoLiveForm";
+import { canSellTickets } from "@/lib/live/session-pay";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Host a session | GRID Sessions" };
@@ -14,5 +15,6 @@ export default async function HostSessionPage({ searchParams }: { searchParams: 
   } = await supabase.auth.getUser();
   if (!user) redirect(`/login?redirect=${encodeURIComponent("/sessions/new")}`);
   const { format } = await searchParams;
-  return <GoLiveForm listings={await hostListings(supabase, user.id)} session={{ format: isSessionFormat(format) ? format : "masterclass" }} />;
+  const [listings, canSell] = await Promise.all([hostListings(supabase, user.id), canSellTickets(user.id).catch(() => false)]);
+  return <GoLiveForm listings={listings} session={{ format: isSessionFormat(format) ? format : "masterclass", canSellTickets: canSell }} />;
 }

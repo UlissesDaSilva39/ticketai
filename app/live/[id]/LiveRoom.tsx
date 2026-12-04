@@ -13,6 +13,10 @@ import { TIPS, sessionFormatLabel } from "@/lib/live/sessions";
 import { Briefcase, Coins, Star, UserCheck, UserPlus } from "lucide-react";
 import RemindButton from "@/components/sessions/RemindButton";
 import SessionQA from "@/components/sessions/SessionQA";
+import PaidGate from "@/components/sessions/PaidGate";
+import SessionSlots from "@/components/sessions/SessionSlots";
+import SessionEarnings from "@/components/sessions/SessionEarnings";
+import { ReplayForm, ReplayViewer } from "@/components/sessions/SessionReplay";
 
 type Stream = {
   id: string;
@@ -30,6 +34,12 @@ type Product = { id: string; kind: string; refId: string | null; url: string | n
 type Msg = { id: number; kind: "chat" | "gift" | "purchase" | "system"; body: string; giftId: string | null; coins: number | null; name: string | null; at: string };
 type Burst = { key: number; giftId: string | null; text: string };
 /** GRID Sessions extras (null for a normal live). */
+/** GRID Sessions part 2: paid extras and this viewer's access (null when the session has none). */
+type PaidInfo = {
+  ticketPence: number | null; backstageFree: boolean; priorityPence: number | null; slotPence: number | null; slotCount: number | null; replayDays: number | null;
+  access: boolean; via: "free" | "host" | "ticket" | "backstage" | null; holders: number; onSale: boolean;
+  replay: { url: string | null; until: string | null } | null; replayUrlForHost: string | null;
+};
 type SessionInfo = { format: string; qaEnabled: boolean; hostId: string; following: boolean; going: number; remind: boolean; hire: { href: string; fromPence: number | null } | null; rating: { avg: number; count: number } | null };
 
 const card = "bg-white dark:bg-zinc-900 rounded-2xl border border-gray-200 dark:border-zinc-800";
@@ -43,12 +53,14 @@ export default function LiveRoom({
   products,
   viewer,
   session = null,
+  paid = null,
 }: {
   stream: Stream;
   host: { name: string; username: string | null; avatarUrl: string | null; headline: string | null };
   products: Product[];
   viewer: { signedIn: boolean; isHost: boolean };
   session?: SessionInfo | null;
+  paid?: PaidInfo | null;
 }) {
   const router = useRouter();
   const [status, setStatus] = useState(stream.status);
@@ -64,7 +76,11 @@ export default function LiveRoom({
   const [bursts, setBursts] = useState<Burst[]>([]);
   const [host_, setHostOrigin] = useState("");
   const [following, setFollowing] = useState(session?.following ?? false);
-  const [tab, setTab] = useState<"qa" | "chat">(session?.qaEnabled ? "qa" : "chat");
+  const [tab, setTab] = useState<"qa" | "chat" | "slots">(session?.qaEnabled ? "qa" : paid?.slotPence ? "slots" : "chat");
+  // Paid session and no ticket: the video stays locked (the real link isn't even sent to this browser).
+  const locked = !!paid?.ticketPence && !paid.access && status !== "ended";
+  const hasPaidExtras = !!paid && !!(paid.ticketPence || paid.priorityPence || paid.slotPence);
+  const tabs = session ? ([session.qaEnabled && "qa", "chat", paid?.slotPence && "slots"].filter(Boolean) as ("qa" | "chat" | "slots")[]) : [];
   const lastId = useRef(0);
   const polling = useRef(false);
   const chatEnd = useRef<HTMLDivElement>(null);
@@ -147,6 +163,19 @@ export default function LiveRoom({
           setBalance(d.balance);
           flash("ok", "Coins added. Send a gift!");
         }
+        clean();
+        return;
+      }
+      if (sp.get("session_pay") === "success" && sessionId) {
+        const r = await fetch(`/api/live/${stream.id}/buy/confirm`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ sessionId }) });
+        const d = await r.json().catch(() => ({}));
+        flash(r.ok && d.status !== "pending_payment" ? "ok" : "error", r.ok && d.status !== "pending_payment" ? (d.kind === "ticket" ? "You're in! Enjoy the session." : d.kind === "priority" ? "Paid. Your question is at the top of the queue." : "Paid. You're in the feedback queue.") : "Payment received. It can take a minute to show here.");
+        router.replace(`/live/${stream.id}`, { scroll: false });
+        router.refresh();
+        return;
+      }
+      if (sp.get("session_pay") === "cancelled") {
+        flash("error", "Payment cancelled. You haven't been charged.");
         clean();
         return;
       }
@@ -272,6 +301,8 @@ export default function LiveRoom({
                 <p className="text-2xl font-bold">This live has ended</p>
                 <p className="text-white/70 mt-1">Thanks for watching. Follow {host.name} so you don&apos;t miss the next one.</p>
               </div>
+            ) : locked && paid?.ticketPence ? (
+              <PaidGate streamId={stream.id} title={stream.title} ticketPence={paid.ticketPence} backstageFree={paid.backstageFree} hostUsername={host.username} holders={paid.holders} status={status} scheduledFor={stream.scheduledFor} signedIn={viewer.signedIn} onSale={paid.onSale} replayDays={paid.replayDays} />
             ) : status === "scheduled" ? (
               <div className="absolute inset-0 flex flex-col items-center justify-center text-white text-center p-6 bg-gradient-to-br from-emerald-700 to-zinc-900">
                 <p className="text-sm font-bold uppercase tracking-widest text-emerald-200 inline-flex items-center gap-2"><CalendarClock className="w-4 h-4" aria-hidden="true" /> Starting soon</p>
@@ -349,7 +380,7 @@ export default function LiveRoom({
                 )}
                 {session && status === "scheduled" && <RemindButton id={stream.id} initialMine={session.remind} initialGoing={session.going} signedIn={viewer.signedIn} isHost={viewer.isHost} showCount />}
                 <button type="button" onClick={share} className={btnGhost}><Share2 className="w-4 h-4" aria-hidden="true" /> Share</button>
-                {status === "live" && (
+                {status === "live" && !locked && stream.providerRef !== "private" && (
                   <a href={watchUrl(src)} target="_blank" rel="noopener noreferrer" className={btnGhost}>
                     <ExternalLink className="w-4 h-4" aria-hidden="true" /> Open on {stream.provider === "youtube" ? "YouTube" : "Twitch"}
                   </a>
@@ -357,6 +388,9 @@ export default function LiveRoom({
               </div>
             </div>
             {stream.description && <p className="text-gray-600 dark:text-gray-400 mt-3 whitespace-pre-line">{stream.description}</p>}
+            {paid?.ticketPence && (paid.via === "ticket" || paid.via === "backstage") && (
+              <p className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-emerald-50 dark:bg-emerald-900/30 px-3 py-1 text-xs font-bold text-emerald-800 dark:text-emerald-300">✓ {paid.via === "ticket" ? "You have a ticket" : "Free with your Backstage membership"}</p>
+            )}
 
             {/* GRID Sessions: one-tap tips (each is an existing gift, 1 coin = 1p) */}
             {session && !viewer.isHost && status === "live" && (
@@ -375,6 +409,9 @@ export default function LiveRoom({
             )}
           </div>
 
+          {/* GRID Sessions: replay after the session */}
+          {status === "ended" && paid?.replay && <ReplayViewer streamId={stream.id} title={stream.title} replay={paid.replay} ticketPence={paid.ticketPence} onSale={paid.onSale} signedIn={viewer.signedIn} />}
+
           {/* Host controls */}
           {viewer.isHost && (
             <div className={`${card} p-4 mx-3 sm:mx-0 border-emerald-300 dark:border-emerald-800`}>
@@ -389,13 +426,19 @@ export default function LiveRoom({
                   </button>
                 )}
                 {status !== "ended" && (
-                  <button type="button" disabled={busy === "host"} onClick={() => confirm("End this live for everyone?") && hostAction({ action: "end" })} className={`${btnGhost} hover:!border-red-500 hover:text-red-600`}>
+                  <button type="button" disabled={busy === "host"} onClick={() => confirm(hasPaidExtras && status === "scheduled" ? "Cancel this session? Everyone who paid is refunded in full." : hasPaidExtras ? "End this session for everyone? Unanswered priority questions and unplayed slots are refunded." : "End this live for everyone?") && hostAction({ action: "end" })} className={`${btnGhost} hover:!border-red-500 hover:text-red-600`}>
                     <Square className="w-3.5 h-3.5" aria-hidden="true" /> End live
                   </button>
                 )}
                 <Link href="/seller" className={btnGhost}><Wallet className="w-4 h-4" aria-hidden="true" /> My earnings</Link>
                 {status !== "ended" && <PromoteButton kind="live" refId={stream.id} label="Promote this live" className={btnPrimary} />}
               </div>
+              {session && status === "ended" && (
+                <div className="mt-5 pt-5 border-t border-gray-100 dark:border-zinc-800 space-y-5">
+                  {paid && <SessionEarnings streamId={stream.id} />}
+                  <ReplayForm streamId={stream.id} initial={paid?.replayUrlForHost ?? null} paid={!!paid?.ticketPence} />
+                </div>
+              )}
             </div>
           )}
 
@@ -462,19 +505,20 @@ export default function LiveRoom({
             </div>
           )}
 
-          {session?.qaEnabled && (
+          {tabs.length > 1 && (
             <div className={`${card} overflow-hidden`}>
               <div className="flex border-b border-gray-100 dark:border-zinc-800 text-sm font-bold" role="tablist" aria-label="Session panels">
-                {(["qa", "chat"] as const).map((t) => (
+                {tabs.map((t) => (
                   <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => setTab(t)} className={`flex-1 py-3 ${tab === t ? "text-emerald-700 dark:text-emerald-400 border-b-2 border-emerald-600" : "text-gray-600 dark:text-gray-400 hover:text-gray-900"}`}>
-                    {t === "qa" ? "Q&A" : "Chat"}
+                    {t === "qa" ? "Q&A" : t === "slots" ? "Feedback slots" : "Chat"}
                   </button>
                 ))}
               </div>
-              {tab === "qa" && <SessionQA streamId={stream.id} ended={status === "ended"} signedIn={viewer.signedIn} isHost={viewer.isHost} loginHref={loginHref} />}
+              {tab === "qa" && <SessionQA streamId={stream.id} ended={status === "ended"} signedIn={viewer.signedIn} isHost={viewer.isHost} loginHref={loginHref} priorityPence={paid?.priorityPence ?? null} canPay={!!paid?.access && !viewer.isHost && status !== "ended"} />}
+              {tab === "slots" && paid?.slotPence && <SessionSlots streamId={stream.id} slotPence={paid.slotPence} ended={status === "ended"} signedIn={viewer.signedIn} isHost={viewer.isHost} canBook={!!paid.access || !viewer.signedIn} hostName={host.name.split(" ")[0]} />}
             </div>
           )}
-          <div className={`${card} ${session?.qaEnabled && tab !== "chat" ? "hidden" : "flex"} flex-col h-[440px]`}>
+          <div className={`${card} ${tabs.length > 1 && tab !== "chat" ? "hidden" : "flex"} flex-col h-[440px]`}>
             <p className="px-4 pt-3 pb-2 font-bold text-gray-900 dark:text-white border-b border-gray-100 dark:border-zinc-800 flex items-center gap-2"><MessageCircle className="w-4 h-4 text-emerald-600" aria-hidden="true" /> Live chat</p>
             <div className="flex-1 overflow-y-auto px-4 py-2 space-y-1.5 text-sm" role="log" aria-label="Live chat">
               {messages.length === 0 && <p className="text-gray-500 py-6 text-center">Be the first to say hi.</p>}
