@@ -5,7 +5,7 @@ import { safeMessage } from "@/lib/security/api-error";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { notifyServer } from "@/lib/notify-server";
 import { hiddenUserIds } from "@/lib/privacy/blocks";
-import { checkExtras, checkPollAndLooking, mentionsIn, typeBadge } from "@/lib/posts/kinds";
+import { checkAudienceSchedule, checkExtras, checkPollAndLooking, mentionsIn, typeBadge } from "@/lib/posts/kinds";
 
 export const dynamic = "force-dynamic";
 
@@ -48,6 +48,9 @@ export async function POST(req: NextRequest) {
   if ("error" in extras) return NextResponse.json({ error: extras.error }, { status: 400 });
   const partB = checkPollAndLooking(payload, extras.cols.post_type);
   if ("error" in partB) return NextResponse.json({ error: partB.error }, { status: 400 });
+  const partC = checkAudienceSchedule(payload);
+  if ("error" in partC) return NextResponse.json({ error: partC.error }, { status: 400 });
+  const isC = partC.cols.audience !== "everyone" || !!partC.cols.publish_at;
   if ((extras.cols.post_type === "poll" || extras.cols.post_type === "looking_for") && !body) {
     return NextResponse.json({ error: extras.cols.post_type === "poll" ? "Write your question." : "Describe what you're looking for." }, { status: 400 });
   }
@@ -96,6 +99,12 @@ export async function POST(req: NextRequest) {
     }
   }
 
+  // Backstage-only posts need Backstage switched on (at least one active tier).
+  if (partC.cols.audience === "backstage") {
+    const { data: tiers } = await createAdminClient().from("backstage_tiers").select("id").eq("artist_id", user.id).eq("active", true).limit(1);
+    if (!tiers?.length) return NextResponse.json({ error: "Set up Backstage first, so fans can join. Then you can post just for them.", setup: "/backstage" }, { status: 400 });
+  }
+
   // @mentions: only real GRID members who haven't blocked (or been blocked by) the author.
   const usernames = mentionsIn(body);
   let mentioned: { id: string }[] = [];
@@ -106,6 +115,15 @@ export async function POST(req: NextRequest) {
       hiddenUserIds(user.id),
     ]);
     mentioned = (found ?? []).filter((p) => p.id !== user.id && !hidden.includes(p.id));
+    // Followers-only / Backstage posts: only tag people who'll be able to see the post.
+    if (mentioned.length && partC.cols.audience !== "everyone") {
+      const ids = mentioned.map((m) => m.id);
+      const { data: allowed } = partC.cols.audience === "followers"
+        ? await admin.from("follows").select("follower_id").eq("target_id", user.id).eq("target_type", "user").in("follower_id", ids)
+        : await admin.from("backstage_members").select("fan_id").eq("artist_id", user.id).in("status", ["active", "trialing", "past_due"]).in("fan_id", ids);
+      const ok = new Set((allowed ?? []).map((r) => ((r as { follower_id?: string; fan_id?: string }).follower_id ?? (r as { fan_id?: string }).fan_id) as string));
+      mentioned = mentioned.filter((m) => ok.has(m.id));
+    }
   }
 
   const baseRow = {
@@ -122,15 +140,21 @@ export async function POST(req: NextRequest) {
   };
   const COLS = "id, author_id, author_type, artist_slug, body, event_id, image_url, video_url, audio_url, audio_title, audio_artist, like_count, comment_count, share_count, created_at";
   const isB = extras.cols.post_type === "poll" || extras.cols.post_type === "looking_for";
-  const EXTRA_COLS = ", post_type, link_url, cta_kind, cta_url, credits, tags, release_date" + (isB ? ", poll_options, poll_closes_at, looking_roles, looking_where, looking_when, looking_budget" : "");
+  const EXTRA_COLS = ", post_type, link_url, cta_kind, cta_url, credits, tags, release_date" + (isB ? ", poll_options, poll_closes_at, looking_roles, looking_where, looking_when, looking_budget" : "") + (isC ? ", audience, publish_at" : "");
   let { data, error } = await supabase
     .from("posts")
-    .insert({ ...baseRow, ...extras.cols, ...partB.cols, mentions: mentioned.length ? mentioned.map((m) => m.id) : null })
+    .insert({
+      ...baseRow, ...extras.cols, ...partB.cols,
+      ...(isC ? partC.cols : {}),
+      // A scheduled post takes its place in the feed at the time it goes live.
+      ...(partC.cols.publish_at ? { created_at: partC.cols.publish_at } : {}),
+      mentions: mentioned.length ? mentioned.map((m) => m.id) : null,
+    })
     .select(COLS + EXTRA_COLS)
     .single();
   // Before the post-types SQL is run, save the post without the new details.
-  if (error && /post_type|link_url|cta_|credits|tags|release_date|mentions|poll_|looking_|schema cache/i.test(error.message)) {
-    if (extras.cols.post_type !== "update" || extras.cols.link_url) {
+  if (error && /post_type|link_url|cta_|credits|tags|release_date|mentions|poll_|looking_|audience|publish_at|schema cache/i.test(error.message)) {
+    if (extras.cols.post_type !== "update" || extras.cols.link_url || isC) {
       return NextResponse.json({ error: "New post types are being switched on. Please post it as an Update for now." }, { status: 503 });
     }
     ({ data, error } = await supabase.from("posts").insert(baseRow).select(COLS).single());
@@ -140,7 +164,8 @@ export async function POST(req: NextRequest) {
     const { data: me } = await supabase.from("profiles").select("full_name, username").eq("id", user.id).maybeSingle();
     const who = (me?.full_name && !me.full_name.includes("@") ? me.full_name : me?.username) || "Someone";
     const kind = typeBadge(extras.cols.post_type);
-    await Promise.all(mentioned.map((m) => notifyServer({ userId: m.id, type: "mention", title: `${who} tagged you${kind ? ` in a ${kind.toLowerCase()} post` : ""}`, body: body.slice(0, 140), href: `/post/${(data as unknown as { id: string }).id}` }).catch(() => undefined)));
+    const when = partC.cols.publish_at ? ` (goes live ${new Date(partC.cols.publish_at).toLocaleString("en-GB", { timeZone: "Europe/London", weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })})` : "";
+    await Promise.all(mentioned.map((m) => notifyServer({ userId: m.id, type: "mention", title: `${who} tagged you${kind ? ` in a ${kind.toLowerCase()} post` : ""}${when}`, body: body.slice(0, 140), href: `/post/${(data as unknown as { id: string }).id}` }).catch(() => undefined)));
   }
 
   if (error) return NextResponse.json({ error: safeMessage(error, undefined, '/api/posts/create') }, { status: 500 });

@@ -68,3 +68,26 @@ test("poll percentages add up to 100", () => {
   assert.equal(r.pct.reduce((a, b) => a + b, 0), 100);
   assert.deepEqual(pollResults(["a", "b"], []).pct, [0, 0]);
 });
+
+import { checkAudienceSchedule, isPublicNow, visibleTo } from "../../lib/posts/kinds";
+test("audience and schedule", () => {
+  const now = Date.parse("2026-12-04T12:00:00Z");
+  const r = checkAudienceSchedule({ audience: "followers", publish_at: "2026-12-12T00:00:00Z" }, now);
+  assert.ok("cols" in r && r.cols.audience === "followers" && r.cols.publish_at === "2026-12-12T00:00:00.000Z");
+  assert.ok("cols" in checkAudienceSchedule({ audience: "secret" }, now) && (checkAudienceSchedule({ audience: "secret" }, now) as { cols: { audience: string } }).cols.audience === "everyone");
+  assert.ok("error" in checkAudienceSchedule({ publish_at: "2026-12-04T12:01:00Z" }, now));
+  assert.ok("error" in checkAudienceSchedule({ publish_at: "2027-06-01T00:00:00Z" }, now));
+  assert.ok("error" in checkAudienceSchedule({ publish_at: "nonsense" }, now));
+});
+test("who can see a post (same as the database rule)", () => {
+  const now = Date.parse("2026-12-04T12:00:00Z");
+  const A = "a", F = new Set(["a"]), none = new Set<string>();
+  assert.equal(visibleTo({ author_id: A }, null, none, none, now), true);
+  assert.equal(visibleTo({ author_id: A, audience: "followers" }, "x", none, none, now), false);
+  assert.equal(visibleTo({ author_id: A, audience: "followers" }, "f", F, none, now), true);
+  assert.equal(visibleTo({ author_id: A, audience: "backstage" }, "f", F, none, now), false);
+  assert.equal(visibleTo({ author_id: A, audience: "backstage" }, "m", none, F, now), true);
+  assert.equal(visibleTo({ author_id: A, publish_at: "2026-12-05T00:00:00Z" }, "f", F, F, now), false);
+  assert.equal(visibleTo({ author_id: A, publish_at: "2026-12-05T00:00:00Z" }, A, none, none, now), true);
+  assert.equal(isPublicNow({ audience: "everyone", publish_at: "2026-12-05T00:00:00Z" }, now), false);
+});

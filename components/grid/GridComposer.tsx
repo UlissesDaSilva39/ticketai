@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { kindOf, uploadMedia, validateAudio, validateFile, type MediaKind, type UploadedMedia } from "./media";
-import { AiWriter, AtSign, BoostToggle, emptyLooking, emptyPoll, emptyRelease, GenrePicker, Hash, LookingPanel, PeoplePicker, PollPanel, ReleasePanel, TYPE_HINT, TypeChips, type LookingDetails, type PollDetails, type ReleaseDetails } from "./ComposerExtras";
+import { AiWriter, AtSign, AudienceWhen, BoostToggle, emptyLooking, emptyPoll, emptyRelease, GenrePicker, Hash, LookingPanel, PeoplePicker, PollPanel, ReleasePanel, TYPE_HINT, TypeChips, type LookingDetails, type PollDetails, type ReleaseDetails } from "./ComposerExtras";
 import { embedFor, POST_TYPES, type PostType } from "@/lib/posts/kinds";
 
 // Post types offered in the box (more are added as they're switched on).
@@ -105,6 +105,8 @@ export default function GridComposer({
   const [release, setRelease] = useState<ReleaseDetails>(emptyRelease);
   const [looking, setLooking] = useState<LookingDetails>(emptyLooking);
   const [poll, setPoll] = useState<PollDetails>(emptyPoll);
+  const [audience, setAudience] = useState("everyone");
+  const [when, setWhen] = useState("");
   const [genres, setGenres] = useState<string[]>([]);
   const [showGenres, setShowGenres] = useState(false);
   const [tagging, setTagging] = useState(false);
@@ -241,7 +243,9 @@ export default function GridComposer({
     true;
   const canPublish = hasContent && typeReady && text.length <= MAX_TEXT && !busy && (!audio || audio.title.trim().length > 0);
   const expanded = postType !== "update" || text.trim().length > 0 || pending.length > 0 || !!audio || !!event || showGenres;
-  const publishLabel = postType === "release" ? "Release it" : postType === "gig" ? "Post gig" : postType === "poll" ? "Post poll" : postType === "looking_for" ? "Post" : "Publish";
+  const scheduled = !!when;
+  const publicNow = audience === "everyone" && !scheduled;
+  const publishLabel = scheduled ? "Schedule" : postType === "release" ? "Release it" : postType === "gig" ? "Post gig" : postType === "poll" ? "Post poll" : postType === "looking_for" ? "Post" : "Publish";
 
   function chooseType(t: PostType) {
     setPostType(t);
@@ -301,6 +305,8 @@ export default function GridComposer({
           cta_kind: postType === "release" ? release.cta : postType === "gig" && event ? "tickets" : null,
           cta_url: postType === "release" ? release.ctaUrl.trim() || null : null,
           tags: genres,
+          audience,
+          publish_at: when ? new Date(when).toISOString() : null,
           ...(postType === "looking_for" ? { looking_roles: looking.roles, looking_where: looking.where, looking_when: looking.when, looking_budget: looking.budget } : {}),
           ...(postType === "poll" ? { poll_options: poll.options.map((o) => o.trim()).filter(Boolean), poll_days: poll.days } : {}),
         }),
@@ -320,12 +326,16 @@ export default function GridComposer({
       setPostType("update");
       setRelease(emptyRelease);
       setLooking(emptyLooking);
+      const wasScheduled = when ? new Date(when) : null;
+      setAudience("everyone");
+      setWhen("");
+      if (wasScheduled) setNote(`Scheduled for ${wasScheduled.toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}. Only you can see it until then.`);
       setPoll(emptyPoll);
       setGenres([]);
       setShowGenres(false);
       // Boost (Premium): pin the new post for 24 hours.
       let boosted = false;
-      if (boost && tier === "premium") {
+      if (boost && tier === "premium" && publicNow) {
         const b = await fetch(`/api/posts/${data.post.id}/boost`, { method: "POST", credentials: "include" }).catch(() => null);
         boosted = !!b?.ok;
         if (!boosted) setNote("Published. The boost didn't go through: you can boost it from the post's menu.");
@@ -536,7 +546,8 @@ export default function GridComposer({
                   <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l1.9 5.8L20 9.7l-5 3.6L16.9 20 12 16.3 7.1 20 9 13.3 4 9.7l6.1-1.9z" /></svg>
                   Write it for me
                 </button>
-                <BoostToggle tier={tier} on={boost} onChange={setBoost} />
+                <AudienceWhen audience={audience} onAudience={setAudience} when={when} onWhen={setWhen} />
+                {publicNow ? <BoostToggle tier={tier} on={boost} onChange={setBoost} /> : <span className="text-[11px] text-gray-500">Boost is for posts to Everyone, posted now.</span>}
                 {actions}
               </div>
             )}

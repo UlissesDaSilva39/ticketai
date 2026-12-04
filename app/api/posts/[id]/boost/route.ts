@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { entitlement } from "@/lib/entitlements/server";
+import { isPublicNow } from "@/lib/posts/kinds";
 
 export const dynamic = "force-dynamic";
 
@@ -22,8 +23,10 @@ export async function POST(_req: NextRequest, { params }: { params: Promise<{ id
   }
 
   const admin = createAdminClient();
-  const { data: post } = await admin.from("posts").select("id, author_id").eq("id", id).maybeSingle();
+  const { data: post } = await admin.from("posts").select("*").eq("id", id).maybeSingle();
   if (!post || post.author_id !== user.id) return NextResponse.json({ error: "You can only boost your own posts." }, { status: 403 });
+  // Boost pins a post for everyone, so only public posts that are already live can be boosted.
+  if (!isPublicNow(post)) return NextResponse.json({ error: "Only posts for Everyone that are already live can be boosted." }, { status: 400 });
 
   const now = new Date();
   const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString();

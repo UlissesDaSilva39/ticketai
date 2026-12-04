@@ -207,3 +207,41 @@ export function pollResults(options: string[], votes: number[]) {
   for (const o of order) { if (left <= 0) break; pct[o.i]++; left--; }
   return { counts, total, pct };
 }
+
+// ── Who sees it & when (part C) ─────────────────────────────────────────
+export const AUDIENCES = [
+  { id: "everyone", label: "Everyone", hint: "Anyone on GRID" },
+  { id: "followers", label: "My followers", hint: "Only people who follow you" },
+  { id: "backstage", label: "Backstage members", hint: "Only your paying Backstage members" },
+] as const;
+export type Audience = (typeof AUDIENCES)[number]["id"];
+export const isAudience = (v: unknown): v is Audience => AUDIENCES.some((a) => a.id === v);
+export const SCHEDULE_MIN_MS = 5 * 60 * 1000;
+export const SCHEDULE_MAX_MS = 90 * 86400000;
+
+/** Audience and publish time. A scheduled post must be 5 minutes to 90 days ahead. */
+export function checkAudienceSchedule(b: Record<string, unknown>, now = Date.now()) {
+  const audience: Audience = isAudience(b.audience) ? b.audience : "everyone";
+  let publish_at: string | null = null;
+  if (typeof b.publish_at === "string" && b.publish_at) {
+    const t = Date.parse(b.publish_at);
+    if (isNaN(t)) return { error: "Pick a valid date and time." } as const;
+    if (t < now + SCHEDULE_MIN_MS) return { error: "Schedule it at least 5 minutes from now, or post it now." } as const;
+    if (t > now + SCHEDULE_MAX_MS) return { error: "You can schedule up to 90 days ahead." } as const;
+    publish_at = new Date(t).toISOString();
+  }
+  return { cols: { audience, publish_at } } as const;
+}
+
+/** Same rule as the database's post_visible_to(), for code that reads posts with the server key. */
+export function visibleTo(p: { author_id: string; audience?: string | null; publish_at?: string | null }, viewer: string | null, follows: Set<string>, backstageOf: Set<string>, now = Date.now()) {
+  if (viewer && viewer === p.author_id) return true;
+  if (p.publish_at && Date.parse(p.publish_at) > now) return false;
+  const aud = p.audience ?? "everyone";
+  if (aud === "everyone") return true;
+  if (!viewer) return false;
+  if (aud === "followers") return follows.has(p.author_id);
+  if (aud === "backstage") return backstageOf.has(p.author_id);
+  return false;
+}
+export const isPublicNow = (p: { audience?: string | null; publish_at?: string | null }, now = Date.now()) => (p.audience ?? "everyone") === "everyone" && (!p.publish_at || Date.parse(p.publish_at) <= now);
