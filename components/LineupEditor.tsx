@@ -157,7 +157,7 @@ export default function LineupEditor({
         <button
           type="button"
           onClick={add}
-          className="px-5 py-2.5 border-2 border-black rounded-full text-sm font-medium hover:bg-gray-50 dark:hover:bg-gray-800"
+          className="px-5 py-2.5 border border-gray-300 dark:border-gray-700 rounded-full text-sm font-bold hover:border-emerald-500 hover:text-emerald-700"
         >
           + Add artist
         </button>
@@ -165,7 +165,7 @@ export default function LineupEditor({
           type="button"
           onClick={save}
           disabled={busy}
-          className="px-5 py-2.5 bg-black text-white rounded-full text-sm font-medium hover:bg-gray-800 disabled:opacity-50"
+          className="px-5 py-2.5 bg-emerald-600 text-white rounded-full text-sm font-bold hover:bg-emerald-700 disabled:opacity-50"
         >
           {busy ? "Saving..." : "Save lineup"}
         </button>
