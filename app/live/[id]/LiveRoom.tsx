@@ -9,6 +9,10 @@ import { CalendarClock, ExternalLink, Gift as GiftGlyph, MessageCircle, Pin, Rad
 import { CoinIcon, GiftIcon, LiveDot } from "@/components/live/icons";
 import PromoteButton from "@/components/promote/PromoteButton";
 import { COIN_PACKS, GIFTS, HOST_SHARE, coinsLabel, formatGbp, giftById, liveCategoryLabel, playerSrc, watchUrl } from "@/lib/live/catalog";
+import { TIPS, sessionFormatLabel } from "@/lib/live/sessions";
+import { Briefcase, Coins, Star, UserCheck, UserPlus } from "lucide-react";
+import RemindButton from "@/components/sessions/RemindButton";
+import SessionQA from "@/components/sessions/SessionQA";
 
 type Stream = {
   id: string;
@@ -25,6 +29,8 @@ type Stream = {
 type Product = { id: string; kind: string; refId: string | null; url: string | null; title: string; pricePence: number | null; imageUrl: string | null; pinned: boolean };
 type Msg = { id: number; kind: "chat" | "gift" | "purchase" | "system"; body: string; giftId: string | null; coins: number | null; name: string | null; at: string };
 type Burst = { key: number; giftId: string | null; text: string };
+/** GRID Sessions extras (null for a normal live). */
+type SessionInfo = { format: string; qaEnabled: boolean; hostId: string; following: boolean; going: number; remind: boolean; hire: { href: string; fromPence: number | null } | null; rating: { avg: number; count: number } | null };
 
 const card = "bg-white dark:bg-zinc-900 rounded-2xl border border-gray-200 dark:border-zinc-800";
 const btnPrimary = "inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-sm font-bold text-white bg-emerald-600 hover:bg-emerald-700 transition-colors disabled:opacity-60";
@@ -36,11 +42,13 @@ export default function LiveRoom({
   host,
   products,
   viewer,
+  session = null,
 }: {
   stream: Stream;
   host: { name: string; username: string | null; avatarUrl: string | null; headline: string | null };
   products: Product[];
   viewer: { signedIn: boolean; isHost: boolean };
+  session?: SessionInfo | null;
 }) {
   const router = useRouter();
   const [status, setStatus] = useState(stream.status);
@@ -55,6 +63,8 @@ export default function LiveRoom({
   const [coinsOpen, setCoinsOpen] = useState(false);
   const [bursts, setBursts] = useState<Burst[]>([]);
   const [host_, setHostOrigin] = useState("");
+  const [following, setFollowing] = useState(session?.following ?? false);
+  const [tab, setTab] = useState<"qa" | "chat">(session?.qaEnabled ? "qa" : "chat");
   const lastId = useRef(0);
   const polling = useRef(false);
   const chatEnd = useRef<HTMLDivElement>(null);
@@ -220,6 +230,17 @@ export default function LiveRoom({
     poll();
   }
 
+  async function toggleFollow() {
+    if (!session) return;
+    if (!viewer.signedIn) return router.push(loginHref);
+    setBusy("follow");
+    const r = await fetch("/api/follows/toggle", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ targetType: "user", targetId: session.hostId, following: !following }) }).catch(() => null);
+    const d = r ? await r.json().catch(() => ({})) : {};
+    setBusy("");
+    if (r?.ok) setFollowing(!!d.following);
+    else flash("error", d.error || "Couldn't follow. Try again.");
+  }
+
   async function share() {
     const url = window.location.href.split("?")[0];
     try {
@@ -293,7 +314,7 @@ export default function LiveRoom({
 
           {/* Title + host */}
           <div className="px-3 sm:px-0">
-            <p className="text-xs font-bold uppercase tracking-wide text-emerald-700 dark:text-emerald-400">{liveCategoryLabel(stream.category)}</p>
+            <p className="text-xs font-bold uppercase tracking-wide text-emerald-700 dark:text-emerald-400">{session ? <Link href={`/sessions?format=${session.format}`} className="hover:underline">GRID Sessions · {sessionFormatLabel(session.format)}</Link> : liveCategoryLabel(stream.category)}</p>
             <h1 className="text-2xl font-bold text-gray-900 dark:text-white">{stream.title}</h1>
             <div className="flex flex-wrap items-center justify-between gap-3 mt-3">
               <div className="flex items-center gap-3">
@@ -312,9 +333,21 @@ export default function LiveRoom({
                     <p className="font-semibold text-gray-900 dark:text-white">{host.name}</p>
                   )}
                   {host.headline && <p className="text-xs text-gray-500">{host.headline}</p>}
+                  {session?.rating && <p className="text-xs text-gray-500 inline-flex items-center gap-1"><Star className="w-3 h-3 fill-amber-400 text-amber-400" aria-hidden="true" />{session.rating.avg.toFixed(1)} ({session.rating.count} review{session.rating.count === 1 ? "" : "s"})</p>}
                 </div>
               </div>
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
+                {session && !viewer.isHost && (
+                  <button type="button" onClick={toggleFollow} disabled={busy === "follow"} aria-pressed={following} className={btnGhost}>
+                    {following ? <UserCheck className="w-4 h-4" aria-hidden="true" /> : <UserPlus className="w-4 h-4" aria-hidden="true" />} {following ? "Following" : "Follow"}
+                  </button>
+                )}
+                {session?.hire && !viewer.isHost && (
+                  <Link href={session.hire.href} className={`${btnGhost} !border-emerald-600 !text-emerald-700 dark:!text-emerald-400`}>
+                    <Briefcase className="w-4 h-4" aria-hidden="true" /> Hire {host.name.split(" ")[0]}{session.hire.fromPence ? ` · from ${formatGbp(session.hire.fromPence).replace(".00", "")}` : ""}
+                  </Link>
+                )}
+                {session && status === "scheduled" && <RemindButton id={stream.id} initialMine={session.remind} initialGoing={session.going} signedIn={viewer.signedIn} isHost={viewer.isHost} showCount />}
                 <button type="button" onClick={share} className={btnGhost}><Share2 className="w-4 h-4" aria-hidden="true" /> Share</button>
                 {status === "live" && (
                   <a href={watchUrl(src)} target="_blank" rel="noopener noreferrer" className={btnGhost}>
@@ -324,6 +357,22 @@ export default function LiveRoom({
               </div>
             </div>
             {stream.description && <p className="text-gray-600 dark:text-gray-400 mt-3 whitespace-pre-line">{stream.description}</p>}
+
+            {/* GRID Sessions: one-tap tips (each is an existing gift, 1 coin = 1p) */}
+            {session && !viewer.isHost && status === "live" && (
+              <div className="mt-4 flex flex-wrap items-center gap-2" role="group" aria-label="Tip the host">
+                <span className="text-sm font-bold text-gray-700 dark:text-gray-200 mr-1 inline-flex items-center gap-1"><Coins className="w-4 h-4 text-amber-500" aria-hidden="true" /> Tip the host</span>
+                {TIPS.map((t) => (
+                  <button key={t.giftId} type="button" disabled={busy.startsWith("gift")} onClick={() => sendGift(t.giftId)} className="px-4 py-2 rounded-full text-sm font-bold border border-gray-300 dark:border-zinc-700 text-gray-700 dark:text-gray-200 hover:border-emerald-500 hover:bg-emerald-50 dark:hover:bg-emerald-900/20 disabled:opacity-60" aria-label={`Tip £${t.pounds} (${t.coins} coins)`}>
+                    £{t.pounds}
+                  </button>
+                ))}
+                <span className="text-xs text-gray-500 ml-1">
+                  {host.name.split(" ")[0]} keeps {Math.round(HOST_SHARE * 100)}%
+                  {viewer.signedIn && <> · <button type="button" onClick={() => setCoinsOpen(true)} className="font-semibold text-emerald-700 dark:text-emerald-400 hover:underline">Balance {balance === null ? "…" : `£${(balance / 100).toFixed(2)}`} · top up</button></>}
+                </span>
+              </div>
+            )}
           </div>
 
           {/* Host controls */}
@@ -413,7 +462,19 @@ export default function LiveRoom({
             </div>
           )}
 
-          <div className={`${card} flex flex-col h-[440px]`}>
+          {session?.qaEnabled && (
+            <div className={`${card} overflow-hidden`}>
+              <div className="flex border-b border-gray-100 dark:border-zinc-800 text-sm font-bold" role="tablist" aria-label="Session panels">
+                {(["qa", "chat"] as const).map((t) => (
+                  <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => setTab(t)} className={`flex-1 py-3 ${tab === t ? "text-emerald-700 dark:text-emerald-400 border-b-2 border-emerald-600" : "text-gray-600 dark:text-gray-400 hover:text-gray-900"}`}>
+                    {t === "qa" ? "Q&A" : "Chat"}
+                  </button>
+                ))}
+              </div>
+              {tab === "qa" && <SessionQA streamId={stream.id} ended={status === "ended"} signedIn={viewer.signedIn} isHost={viewer.isHost} loginHref={loginHref} />}
+            </div>
+          )}
+          <div className={`${card} ${session?.qaEnabled && tab !== "chat" ? "hidden" : "flex"} flex-col h-[440px]`}>
             <p className="px-4 pt-3 pb-2 font-bold text-gray-900 dark:text-white border-b border-gray-100 dark:border-zinc-800 flex items-center gap-2"><MessageCircle className="w-4 h-4 text-emerald-600" aria-hidden="true" /> Live chat</p>
             <div className="flex-1 overflow-y-auto px-4 py-2 space-y-1.5 text-sm" role="log" aria-label="Live chat">
               {messages.length === 0 && <p className="text-gray-500 py-6 text-center">Be the first to say hi.</p>}
@@ -446,7 +507,7 @@ export default function LiveRoom({
           </div>
 
           {/* Gifts */}
-          {!viewer.isHost && status !== "ended" && (
+          {!viewer.isHost && status !== "ended" && !session && (
             <div className={`${card} p-4`}>
               <div className="flex items-center justify-between gap-2 mb-3">
                 <p className="font-bold text-gray-900 dark:text-white inline-flex items-center gap-2"><GiftGlyph className="w-4 h-4 text-emerald-600" aria-hidden="true" /> Send a gift</p>
@@ -515,7 +576,12 @@ export default function LiveRoom({
       {/* Mobile quick bar */}
       {!viewer.isHost && status === "live" && (
         <div className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 dark:bg-zinc-950/95 backdrop-blur border-t border-gray-200 dark:border-zinc-800 px-3 py-2 flex gap-2 overflow-x-auto">
-          {GIFTS.slice(0, 4).map((g) => (
+          {session && TIPS.map((t) => (
+            <button key={t.giftId} type="button" onClick={() => sendGift(t.giftId)} className="flex-none px-4 py-2 rounded-full border border-gray-200 dark:border-zinc-700 text-sm font-bold text-gray-800 dark:text-gray-200" aria-label={`Tip £${t.pounds}`}>
+              Tip £{t.pounds}
+            </button>
+          ))}
+          {!session && GIFTS.slice(0, 4).map((g) => (
             <button key={g.id} type="button" onClick={() => sendGift(g.id)} className="flex-none flex items-center gap-1.5 pl-1 pr-3 py-1 rounded-full border border-gray-200 dark:border-zinc-700 text-sm font-semibold text-gray-800 dark:text-gray-200" aria-label={`Send ${g.name}, ${g.coins} coins`}>
               <GiftIcon id={g.id} size="sm" /> {g.coins}
             </button>

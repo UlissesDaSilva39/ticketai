@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { sessionCards } from "@/lib/live/session-cards";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { hiddenUserIds, notInList } from "@/lib/privacy/blocks";
@@ -167,6 +168,10 @@ export async function GET(req: Request) {
     const { data: s } = await supabase.from("saved_posts").select("post_id").eq("user_id", user.id).in("post_id", list.map((p) => p.id));
     for (const row of s || []) saved[row.post_id] = true;
   }
+
+  // GRID Sessions: posts that announce a session carry its card (Remind me / Join).
+  const sessions = await sessionCards(list.map((p) => p.id), user?.id ?? null);
+  for (const p of postsWithEvents) if (sessions.has(p.id)) (p as Record<string, unknown>).session = sessions.get(p.id);
 
   // Product cards for Sell posts (only public listing fields).
   const itemRefs = list.filter((p) => p.item_kind && p.item_id).map((p) => ({ kind: p.item_kind!, id: p.item_id! }));

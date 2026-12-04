@@ -24,7 +24,15 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     // Tell the host's followers (best effort, same follows table as the rest of GRID).
     const { data: me } = await admin.from("profiles").select("full_name, username").eq("id", user.id).maybeSingle();
     const { data: followers } = await admin.from("follows").select("follower_id").eq("target_type", "user").eq("target_id", user.id).limit(1000);
+    // Everyone who tapped "Remind me" (GRID Sessions) hears first, then followers; nobody twice.
+    const { data: rsvps } = await admin.from("live_rsvps").select("user_id").eq("stream_id", id).limit(5000);
+    const told = new Set<string>();
+    for (const r of rsvps ?? []) {
+      told.add(r.user_id);
+      await notifyServer({ userId: r.user_id, type: "live", title: `Starting now: ${s.title}`, body: `${displayName(me)} is live. You asked us to remind you.`, href: `/live/${id}` }).catch(() => undefined);
+    }
     for (const f of followers ?? []) {
+      if (told.has(f.follower_id)) continue;
       await notifyServer({ userId: f.follower_id, type: "live", title: `${displayName(me)} is live: ${s.title}`, body: "Join now and send a gift.", href: `/live/${id}` }).catch(() => undefined);
     }
     return NextResponse.json({ status: "live" });

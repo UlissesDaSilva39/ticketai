@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CalendarClock, CircleCheck, Radio } from "lucide-react";
 import { HOST_SHARE, LIVE_CATEGORIES, formatGbp, parseStreamLink, type LiveCategory } from "@/lib/live/catalog";
+import { SESSION_FORMATS, type SessionFormat } from "@/lib/live/sessions";
 
 type Listing = { kind: "marketplace" | "licence"; id: string; title: string; sub: string; pence: number };
 type LinkRow = { title: string; url: string; price: string };
@@ -14,8 +15,14 @@ const input =
 const label = "block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-1.5";
 const card = "bg-white dark:bg-zinc-900 rounded-2xl border border-gray-200 dark:border-zinc-800 p-5 sm:p-6";
 
-export default function GoLiveForm({ listings }: { listings: Listing[] }) {
+// The same form sets up a GRID LIVE or, with `session`, a GRID Session (format, Q&A, feed post).
+export default function GoLiveForm({ listings, session }: { listings: Listing[]; session?: { format: SessionFormat } }) {
   const router = useRouter();
+  const [format, setFormat] = useState<SessionFormat>(session?.format ?? "masterclass");
+  const [qa, setQa] = useState(true);
+  const [toFeed, setToFeed] = useState(true);
+  const [postText, setPostText] = useState("");
+  const what = session ? "session" : "live";
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [category, setCategory] = useState<LiveCategory>("performance");
@@ -35,7 +42,7 @@ export default function GoLiveForm({ listings }: { listings: Listing[] }) {
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setError("");
-    if (title.trim().length < 3) return setError("Give your live a title.");
+    if (title.trim().length < 3) return setError(`Give your ${what} a title.`);
     if (!source) return setError("Paste your YouTube Live or Twitch channel link.");
     if (when === "later" && !scheduledFor) return setError("Pick when you'll go live.");
     if (goal && goalCoins < 100) return setError("Goals start at 100 coins.");
@@ -53,6 +60,7 @@ export default function GoLiveForm({ listings }: { listings: Listing[] }) {
           scheduledFor: when === "later" ? new Date(scheduledFor).toISOString() : null,
           goalCoins: goal ? goalCoins : null,
           goalLabel,
+          ...(session ? { format, qaEnabled: qa, postToFeed: toFeed, postText } : {}),
           products: [
             ...listings.filter((l) => picked.has(l.id)).map((l) => ({ kind: l.kind, refId: l.id })),
             ...links.filter((l) => l.title.trim() && l.url.trim()).map((l) => ({ kind: "link", title: l.title, url: l.url, pricePence: l.price ? Math.round(parseFloat(l.price) * 100) : null })),
@@ -60,10 +68,10 @@ export default function GoLiveForm({ listings }: { listings: Listing[] }) {
         }),
       });
       const d = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(d.error || "Couldn't set up your live.");
+      if (!res.ok) throw new Error(d.error || `Couldn't set up your ${what}.`);
       router.push(`/live/${d.id}`);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Couldn't set up your live.");
+      setError(err instanceof Error ? err.message : `Couldn't set up your ${what}.`);
       setBusy(false);
     }
   }
@@ -72,17 +80,31 @@ export default function GoLiveForm({ listings }: { listings: Listing[] }) {
     <div className="min-h-screen bg-gray-50 dark:bg-zinc-950 py-8 sm:py-12 px-4">
       <form onSubmit={submit} className="max-w-2xl mx-auto space-y-6">
         <div>
-          <Link href="/live" className="text-xs font-semibold text-gray-500 hover:text-emerald-600 mb-4 inline-block">← GRID LIVE</Link>
-          <h1 className="text-3xl font-bold text-gray-900 dark:text-white flex items-center gap-3"><span className="w-10 h-10 rounded-xl bg-emerald-600 text-white grid place-items-center" aria-hidden="true"><Radio className="w-5 h-5" /></span> Go live</h1>
-          <p className="text-gray-600 dark:text-gray-400 mt-1">Stream on YouTube Live or Twitch; GRID adds chat, gifts, a goal and your shop around it. You keep {Math.round(HOST_SHARE * 100)}% of every gift.</p>
+          <Link href={session ? "/sessions" : "/live"} className="text-xs font-semibold text-gray-500 hover:text-emerald-600 mb-4 inline-block">← {session ? "GRID Sessions" : "GRID LIVE"}</Link>
+          <h1 className="text-3xl font-bold text-gray-900 dark:text-white flex items-center gap-3"><span className="w-10 h-10 rounded-xl bg-emerald-600 text-white grid place-items-center" aria-hidden="true"><Radio className="w-5 h-5" /></span> {session ? "Host a session" : "Go live"}</h1>
+          <p className="text-gray-600 dark:text-gray-400 mt-1">{session ? `Stream on YouTube Live or Twitch; GRID adds Q&A, reminders, tips and a Hire button around it. You keep ${Math.round(HOST_SHARE * 100)}% of every tip.` : `Stream on YouTube Live or Twitch; GRID adds chat, gifts, a goal and your shop around it. You keep ${Math.round(HOST_SHARE * 100)}% of every gift.`}</p>
         </div>
 
         <section className={card + " space-y-4"}>
-          <h2 className="text-lg font-bold text-gray-900 dark:text-white">1. Your live</h2>
+          <h2 className="text-lg font-bold text-gray-900 dark:text-white">1. Your {what}</h2>
           <div>
             <label htmlFor="title" className={label}>Title *</label>
-            <input id="title" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} placeholder="e.g. Friday night tech house set from the studio" className={input} />
+            <input id="title" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} placeholder={session ? "e.g. Vocal mixing masterclass: clean, loud and radio-ready" : "e.g. Friday night tech house set from the studio"} className={input} />
           </div>
+          {session ? (
+          <fieldset>
+            <legend className={label}>Format *</legend>
+            <div className="grid gap-2 sm:grid-cols-2">
+              {SESSION_FORMATS.map((f) => (
+                <label key={f.id} className={`cursor-pointer p-3 rounded-xl border-2 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-emerald-500 ${format === f.id ? "border-emerald-600 bg-emerald-50 dark:bg-emerald-900/20" : "border-gray-200 dark:border-zinc-700"}`}>
+                  <input type="radio" name="format" className="sr-only" checked={format === f.id} onChange={() => setFormat(f.id)} />
+                  <span className="block text-sm font-bold text-gray-900 dark:text-white">{f.label}</span>
+                  <span className="block text-xs text-gray-500">{f.blurb}</span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          ) : (
           <fieldset>
             <legend className={label}>Type *</legend>
             <div className="flex flex-wrap gap-2">
@@ -94,10 +116,29 @@ export default function GoLiveForm({ listings }: { listings: Listing[] }) {
               ))}
             </div>
           </fieldset>
+          )}
           <div>
             <label htmlFor="desc" className={label}>Description</label>
-            <textarea id="desc" value={description} onChange={(e) => setDescription(e.target.value)} maxLength={1000} rows={3} placeholder="What will fans hear? Any new tracks?" className={input} />
+            <textarea id="desc" value={description} onChange={(e) => setDescription(e.target.value)} maxLength={1000} rows={3} placeholder={session ? "What will people learn? Who is it for?" : "What will fans hear? Any new tracks?"} className={input} />
           </div>
+          {session && (
+            <div className="space-y-3">
+              <label className="flex items-start gap-3 cursor-pointer">
+                <input type="checkbox" checked={qa} onChange={(e) => setQa(e.target.checked)} className="mt-0.5 w-5 h-5 accent-emerald-600" />
+                <span><span className="block text-sm font-semibold text-gray-900 dark:text-white">Questions (Q&amp;A)</span><span className="block text-xs text-gray-500">Viewers ask and vote questions up; you mark them answered.</span></span>
+              </label>
+              <label className="flex items-start gap-3 cursor-pointer">
+                <input type="checkbox" checked={toFeed} onChange={(e) => setToFeed(e.target.checked)} className="mt-0.5 w-5 h-5 accent-emerald-600" />
+                <span><span className="block text-sm font-semibold text-gray-900 dark:text-white">Post it to my feed</span><span className="block text-xs text-gray-500">A post with a Remind me button. Everyone who taps it is told when you start.</span></span>
+              </label>
+              {toFeed && (
+                <div>
+                  <label htmlFor="post-text" className={label}>Your post (optional)</label>
+                  <textarea id="post-text" value={postText} onChange={(e) => setPostText(e.target.value)} maxLength={2000} rows={2} placeholder="e.g. Live tomorrow: how I mix vocals for radio. Bring your questions 🎚️" className={input} />
+                </div>
+              )}
+            </div>
+          )}
         </section>
 
         <section className={card + " space-y-4"}>
@@ -124,7 +165,7 @@ export default function GoLiveForm({ listings }: { listings: Listing[] }) {
             <div>
               <label htmlFor="sched" className={label}>Start time *</label>
               <input id="sched" type="datetime-local" value={scheduledFor} onChange={(e) => setScheduledFor(e.target.value)} className={input} />
-              <p className="text-xs text-gray-500 mt-1">Fans can open the page and chat before you start. Your followers are notified when you press Start.</p>
+              <p className="text-xs text-gray-500 mt-1">{session ? "People can tap Remind me and ask questions before you start. They and your followers are notified when you press Start." : "Fans can open the page and chat before you start. Your followers are notified when you press Start."}</p>
             </div>
           )}
         </section>
@@ -146,7 +187,7 @@ export default function GoLiveForm({ listings }: { listings: Listing[] }) {
         </section>
 
         <section className={card + " space-y-4"}>
-          <h2 className="text-lg font-bold text-gray-900 dark:text-white">4. Shop this live</h2>
+          <h2 className="text-lg font-bold text-gray-900 dark:text-white">4. Shop this {what}</h2>
           <p className="text-sm text-gray-600 dark:text-gray-400 -mt-2">Pin products fans can buy without leaving. The first one is pinned at the start; you can change it during the live.</p>
           {listings.length > 0 ? (
             <ul className="space-y-2">
@@ -189,7 +230,7 @@ export default function GoLiveForm({ listings }: { listings: Listing[] }) {
 
         <button type="submit" disabled={busy} className="w-full py-4 rounded-full font-bold text-white bg-emerald-600 hover:bg-emerald-700 transition-colors disabled:opacity-60 inline-flex items-center justify-center gap-2">
           {!busy && (when === "now" ? <Radio className="w-5 h-5" aria-hidden="true" /> : <CalendarClock className="w-5 h-5" aria-hidden="true" />)}
-          {busy ? "Setting up…" : when === "now" ? "Go live now" : "Schedule live"}
+          {busy ? "Setting up…" : when === "now" ? (session ? "Start session now" : "Go live now") : session ? "Schedule session" : "Schedule live"}
         </button>
       </form>
     </div>

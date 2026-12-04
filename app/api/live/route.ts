@@ -4,6 +4,7 @@ import { rateLimit } from "@/lib/rate-limit";
 import { isLiveCategory, parseStreamLink } from "@/lib/live/catalog";
 import { UUID, currentUser, displayName } from "@/lib/live/server";
 import { notifyServer } from "@/lib/notify-server";
+import { SESSION_FORMATS, defaultSessionPost, isSessionFormat, sessionWhen } from "@/lib/live/sessions";
 
 export const dynamic = "force-dynamic";
 
@@ -22,6 +23,9 @@ export async function POST(req: NextRequest) {
   const description = String(b.description ?? "").trim().slice(0, 1000) || null;
   const source = parseStreamLink(String(b.link ?? ""));
   if (title.length < 3) return NextResponse.json({ error: "Give your live a title." }, { status: 400 });
+  // GRID Sessions: a professional format picks the room's category for it.
+  const format = isSessionFormat(b.format) ? b.format : null;
+  if (format) b.category = SESSION_FORMATS.find((f) => f.id === format)!.category;
   if (!isLiveCategory(b.category)) return NextResponse.json({ error: "Choose what kind of live it is." }, { status: 400 });
   if (!source) return NextResponse.json({ error: "Paste your YouTube Live or Twitch channel link." }, { status: 400 });
 
@@ -74,9 +78,13 @@ export async function POST(req: NextRequest) {
       started_at: goLiveNow ? new Date().toISOString() : null,
       goal_coins: goalCoins,
       goal_label: goalLabel,
+      ...(format ? { format, qa_enabled: b.qaEnabled !== false } : {}),
     })
     .select("id")
     .single();
+  if (format && error && /format|qa_enabled|schema cache/i.test(error.message)) {
+    return NextResponse.json({ error: "GRID Sessions are being switched on. Please try again soon." }, { status: 503 });
+  }
   if (error || !data) {
     console.error("[live POST]", error?.message);
     return NextResponse.json({ error: "GRID LIVE is being set up. Please try again soon." }, { status: 500 });
@@ -86,6 +94,13 @@ export async function POST(req: NextRequest) {
     await admin.from("live_products").insert(products.map((p) => ({ ...p, stream_id: data.id })));
   }
   await admin.from("live_messages").insert({ stream_id: data.id, kind: "system", body: goLiveNow ? "The live has started. Say hi!" : "Live scheduled. Chat opens now." });
+  // Sessions are announced in the feed with a session card (Remind me / Join).
+  if (format && b.postToFeed !== false) {
+    const text = String(b.postText ?? "").trim().slice(0, 2000) || defaultSessionPost(format, title, goLiveNow ? null : sessionWhen(scheduledFor));
+    const { supabase } = await currentUser();
+    const { error: postErr } = await supabase.from("posts").insert({ author_id: user.id, author_type: "user", body: text, live_id: data.id });
+    if (postErr) console.error("[sessions] feed post failed:", postErr.message);
+  }
   if (goLiveNow) {
     const { data: me } = await admin.from("profiles").select("full_name, username").eq("id", user.id).maybeSingle();
     const { data: followers } = await admin.from("follows").select("follower_id").eq("target_type", "user").eq("target_id", user.id).limit(1000);

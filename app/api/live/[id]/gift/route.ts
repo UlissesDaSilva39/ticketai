@@ -3,6 +3,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { rateLimit } from "@/lib/rate-limit";
 import { HOST_SHARE, giftById } from "@/lib/live/catalog";
 import { UUID, currentUser, displayName } from "@/lib/live/server";
+import { TIPS } from "@/lib/live/sessions";
 
 export const dynamic = "force-dynamic";
 
@@ -26,14 +27,19 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   if (!gift) return NextResponse.json({ error: "Choose a gift." }, { status: 400 });
 
   const admin = createAdminClient();
-  const { data: me } = await admin.from("profiles").select("full_name, username").eq("id", user.id).maybeSingle();
+  const [{ data: me }, { data: room }] = await Promise.all([
+    admin.from("profiles").select("full_name, username").eq("id", user.id).maybeSingle(),
+    admin.from("live_streams").select("format").eq("id", id).maybeSingle(), // errors (no column yet) leave it a gift
+  ]);
+  // In a GRID Session the same gift reads as a tip: "Maya tipped £3".
+  const tip = room?.format ? TIPS.find((t) => t.giftId === gift.id) : undefined;
   const { data: balance, error } = await admin.rpc("grid_send_gift", {
     p_stream: id,
     p_sender: user.id,
     p_gift: gift.id,
     p_coins: gift.coins,
     p_host_share: HOST_SHARE,
-    p_label: `${displayName(me)} sent ${gift.name}`,
+    p_label: tip ? `${displayName(me)} tipped £${tip.pounds} 🙌` : `${displayName(me)} sent ${gift.name}`,
   });
   if (error) {
     const key = Object.keys(ERRORS).find((k) => error.message.includes(k));
