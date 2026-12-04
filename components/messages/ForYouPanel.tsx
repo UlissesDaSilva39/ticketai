@@ -18,11 +18,16 @@ export default function ForYouPanel() {
   const [d, setD] = useState<Data | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [err, setErr] = useState("");
+  const [waiting, setWaiting] = useState<{ quoteId: string; title: string; pence: number; seller: string; href: string }[]>([]);
   useEffect(() => {
     let live = true;
     fetch("/api/messages/for-you", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
       .then((x) => live && setD(x))
+      .catch(() => undefined);
+    fetch("/api/messages/deals", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : { waiting: [] }))
+      .then((x) => live && setWaiting(x.waiting ?? []))
       .catch(() => undefined);
     return () => {
       live = false;
@@ -43,6 +48,15 @@ export default function ForYouPanel() {
 
   return (
     <div className="mt-6 w-full max-w-2xl grid gap-3 sm:grid-cols-2 text-left" data-testid="for-you">
+      {waiting.length > 0 && (
+        <div className="sm:col-span-2 rounded-xl border border-amber-200 dark:border-amber-900 bg-amber-50 dark:bg-amber-900/20 p-4 flex flex-wrap items-center justify-between gap-3" data-testid="deal-waiting">
+          <span className="text-sm text-amber-900 dark:text-amber-200">
+            <b>{waiting.length === 1 ? "1 booking offer is waiting for you." : `${waiting.length} booking offers are waiting for you.`}</b>{" "}
+            {waiting[0].seller}: {waiting[0].title} · {gbp(waiting[0].pence)}
+          </span>
+          <Link href={waiting[0].href} className="rounded-full bg-emerald-600 hover:bg-emerald-700 px-4 py-2 text-sm font-bold text-white whitespace-nowrap">Review &amp; pay securely</Link>
+        </div>
+      )}
       {d && d.people.length > 0 && (
         <div className={card}>
           <p className={label}>People you follow</p>
