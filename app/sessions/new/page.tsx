@@ -16,5 +16,5 @@ export default async function HostSessionPage({ searchParams }: { searchParams: 
   if (!user) redirect(`/login?redirect=${encodeURIComponent("/sessions/new")}`);
   const { format } = await searchParams;
   const [listings, canSell] = await Promise.all([hostListings(supabase, user.id), canSellTickets(user.id).catch(() => false)]);
-  return <GoLiveForm listings={listings} session={{ format: isSessionFormat(format) ? format : "masterclass", canSellTickets: canSell }} />;
+  return <GoLiveForm listings={listings} sessionMode={{ format: isSessionFormat(format) ? format : "masterclass", canSellTickets: canSell }} />;
 }
