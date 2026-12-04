@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { Bookmark, CalendarDays, Crown, Headphones, Rocket, ShoppingBag, Sparkles, Users, Wallet, Link2, BarChart3, Coins, Mic2, LayoutGrid } from "lucide-react";
 import { LiveSidebarLink } from "@/components/home/LiveNow";
+import FollowFaces from "@/components/sidebar/FollowFaces";
 import { useMe, displayName, initials, roleLabel, compactNumber } from "@/lib/hooks/useMe";
 
 // Same shortcuts, in the same order, as the Home page sidebar.
@@ -53,10 +54,12 @@ export function Sidebar() {
             <Link href="/following" className="py-3 hover:bg-emerald-50/70 dark:hover:bg-zinc-800">
               <span className="block font-bold text-gray-900 dark:text-white">{compactNumber(me.counts.following)}</span>
               <span className="text-[11px] text-gray-500 uppercase tracking-wide">Following</span>
+              <FollowFaces kind="following" />
             </Link>
             <Link href="/connections" className="py-3 hover:bg-emerald-50/70 dark:hover:bg-zinc-800 border-l border-gray-100 dark:border-zinc-800">
               <span className="block font-bold text-gray-900 dark:text-white">{compactNumber(me.counts.followers)}</span>
               <span className="text-[11px] text-gray-500 uppercase tracking-wide">Followers</span>
+              <FollowFaces kind="followers" />
             </Link>
           </div>
         </div>

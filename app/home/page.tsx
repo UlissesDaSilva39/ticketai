@@ -12,6 +12,7 @@ import MobileProBar from "@/components/home/MobileProBar";
 import MatchedForYou from "@/components/home/MatchedForYou";
 import OpenCollabs from "@/components/home/OpenCollabs";
 import ProfileStrength from "@/components/home/ProfileStrength";
+import FollowFaces from "@/components/sidebar/FollowFaces";
 import GridStories from "@/components/grid/GridStories";
 import GridComposer, { type SavedPost } from "@/components/grid/GridComposer";
 import HomeFeed from "@/components/home/HomeFeed";
@@ -139,8 +140,8 @@ export default function HomePage() {
               </div>
 
               <div className="grid grid-cols-2 gap-2 mt-6 pt-5 border-t border-gray-100 dark:border-zinc-800 text-center">
-                <div><p className="font-bold text-gray-900 dark:text-white text-base">{me ? compactNumber(me.counts.following) : "–"}</p><p className="text-[11px] text-gray-500 uppercase tracking-wide">Following</p></div>
-                <div><p className="font-bold text-gray-900 dark:text-white text-base">{me ? compactNumber(me.counts.followers) : "–"}</p><p className="text-[11px] text-gray-500 uppercase tracking-wide">Followers</p></div>
+                <div><p className="font-bold text-gray-900 dark:text-white text-base">{me ? compactNumber(me.counts.following) : "–"}</p><p className="text-[11px] text-gray-500 uppercase tracking-wide">Following</p>{me && <FollowFaces kind="following" />}</div>
+                <div><p className="font-bold text-gray-900 dark:text-white text-base">{me ? compactNumber(me.counts.followers) : "–"}</p><p className="text-[11px] text-gray-500 uppercase tracking-wide">Followers</p>{me && <FollowFaces kind="followers" />}</div>
               </div>
             </div>
             <div className="border-t border-gray-100 dark:border-zinc-800 p-4">
