@@ -6,6 +6,8 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { notifyServer } from "@/lib/notify-server";
 import { hiddenUserIds } from "@/lib/privacy/blocks";
 import { checkAudienceSchedule, checkExtras, checkPollAndLooking, mentionsIn, typeBadge } from "@/lib/posts/kinds";
+import { isItemKind, storedKind } from "@/lib/posts/shop";
+import { ownedItem } from "@/lib/posts/shop-server";
 
 export const dynamic = "force-dynamic";
 
@@ -51,10 +53,11 @@ export async function POST(req: NextRequest) {
   const partC = checkAudienceSchedule(payload);
   if ("error" in partC) return NextResponse.json({ error: partC.error }, { status: 400 });
   const isC = partC.cols.audience !== "everyone" || !!partC.cols.publish_at;
+  const isD = extras.cols.post_type === "sell";
   if ((extras.cols.post_type === "poll" || extras.cols.post_type === "looking_for") && !body) {
     return NextResponse.json({ error: extras.cols.post_type === "poll" ? "Write your question." : "Describe what you're looking for." }, { status: 400 });
   }
-  if (!body && !eventId && !image_url && !video_url && !audio_url && !extras.cols.link_url) {
+  if (!body && !eventId && !image_url && !video_url && !audio_url && !extras.cols.link_url && !isD) {
     return NextResponse.json({ error: "Post needs text, a photo, a video, audio, or an event" }, { status: 400 });
   }
 
@@ -99,6 +102,18 @@ export async function POST(req: NextRequest) {
     }
   }
 
+  // Sell posts: the item must be the member's own and on sale right now.
+  let itemCols: { item_kind: string; item_id: string } | null = null;
+  let soldItem: Awaited<ReturnType<typeof ownedItem>> = null;
+  if (isD) {
+    const k = payload.item_kind, id = payload.item_id;
+    if (!isItemKind(k) || typeof id !== "string" || !/^[0-9a-f-]{36}$/i.test(id)) return NextResponse.json({ error: "Pick what you're selling." }, { status: 400 });
+    const item = await ownedItem(user.id, storedKind(k), id);
+    if (!item) return NextResponse.json({ error: "That item isn't yours or isn't on sale right now." }, { status: 400 });
+    itemCols = { item_kind: item.kind, item_id: item.id };
+    soldItem = item;
+  }
+
   // Backstage-only posts need Backstage switched on (at least one active tier).
   if (partC.cols.audience === "backstage") {
     const { data: tiers } = await createAdminClient().from("backstage_tiers").select("id").eq("artist_id", user.id).eq("active", true).limit(1);
@@ -140,12 +155,13 @@ export async function POST(req: NextRequest) {
   };
   const COLS = "id, author_id, author_type, artist_slug, body, event_id, image_url, video_url, audio_url, audio_title, audio_artist, like_count, comment_count, share_count, created_at";
   const isB = extras.cols.post_type === "poll" || extras.cols.post_type === "looking_for";
-  const EXTRA_COLS = ", post_type, link_url, cta_kind, cta_url, credits, tags, release_date" + (isB ? ", poll_options, poll_closes_at, looking_roles, looking_where, looking_when, looking_budget" : "") + (isC ? ", audience, publish_at" : "");
+  const EXTRA_COLS = ", post_type, link_url, cta_kind, cta_url, credits, tags, release_date" + (isB ? ", poll_options, poll_closes_at, looking_roles, looking_where, looking_when, looking_budget" : "") + (isC ? ", audience, publish_at" : "") + (isD ? ", item_kind, item_id" : "");
   let { data, error } = await supabase
     .from("posts")
     .insert({
       ...baseRow, ...extras.cols, ...partB.cols,
       ...(isC ? partC.cols : {}),
+      ...(itemCols ?? {}),
       // A scheduled post takes its place in the feed at the time it goes live.
       ...(partC.cols.publish_at ? { created_at: partC.cols.publish_at } : {}),
       mentions: mentioned.length ? mentioned.map((m) => m.id) : null,
@@ -153,7 +169,7 @@ export async function POST(req: NextRequest) {
     .select(COLS + EXTRA_COLS)
     .single();
   // Before the post-types SQL is run, save the post without the new details.
-  if (error && /post_type|link_url|cta_|credits|tags|release_date|mentions|poll_|looking_|audience|publish_at|schema cache/i.test(error.message)) {
+  if (error && /post_type|link_url|cta_|credits|tags|release_date|mentions|poll_|looking_|audience|publish_at|item_|posts_type_check|schema cache/i.test(error.message)) {
     if (extras.cols.post_type !== "update" || extras.cols.link_url || isC) {
       return NextResponse.json({ error: "New post types are being switched on. Please post it as an Update for now." }, { status: 503 });
     }
@@ -170,5 +186,6 @@ export async function POST(req: NextRequest) {
 
   if (error) return NextResponse.json({ error: safeMessage(error, undefined, '/api/posts/create') }, { status: 500 });
 
-  return NextResponse.json({ post: data });
+  // Sell posts come back with their product card, so the feed shows it straight away.
+  return NextResponse.json({ post: soldItem ? { ...(data as unknown as Record<string, unknown>), item: soldItem } : data });
 }

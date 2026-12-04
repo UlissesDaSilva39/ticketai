@@ -2,11 +2,11 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { kindOf, uploadMedia, validateAudio, validateFile, type MediaKind, type UploadedMedia } from "./media";
-import { AiWriter, AtSign, AudienceWhen, BoostToggle, emptyLooking, emptyPoll, emptyRelease, GenrePicker, Hash, LookingPanel, PeoplePicker, PollPanel, ReleasePanel, TYPE_HINT, TypeChips, type LookingDetails, type PollDetails, type ReleaseDetails } from "./ComposerExtras";
+import { AiWriter, AtSign, AudienceWhen, BoostToggle, SellPanel, type SellPick, emptyLooking, emptyPoll, emptyRelease, GenrePicker, Hash, LookingPanel, PeoplePicker, PollPanel, ReleasePanel, TYPE_HINT, TypeChips, type LookingDetails, type PollDetails, type ReleaseDetails } from "./ComposerExtras";
 import { embedFor, POST_TYPES, type PostType } from "@/lib/posts/kinds";
 
 // Post types offered in the box (more are added as they're switched on).
-const COMPOSER_TYPES: PostType[] = ["update", "release", "gig", "looking_for", "poll"];
+const COMPOSER_TYPES: PostType[] = ["update", "release", "gig", "looking_for", "poll", "sell"];
 
 export type ShareableEvent = {
   id: string;
@@ -106,6 +106,7 @@ export default function GridComposer({
   const [looking, setLooking] = useState<LookingDetails>(emptyLooking);
   const [poll, setPoll] = useState<PollDetails>(emptyPoll);
   const [audience, setAudience] = useState("everyone");
+  const [sell, setSell] = useState<SellPick>(null);
   const [when, setWhen] = useState("");
   const [genres, setGenres] = useState<string[]>([]);
   const [showGenres, setShowGenres] = useState(false);
@@ -234,18 +235,19 @@ export default function GridComposer({
   }
 
   const linkOk = !release.link.trim() || !!embedFor(release.link);
-  const hasContent = text.trim().length > 0 || pending.length > 0 || !!audio || !!event || (postType === "release" && !!release.link.trim());
+  const hasContent = text.trim().length > 0 || pending.length > 0 || !!audio || !!event || (postType === "release" && !!release.link.trim()) || (postType === "sell" && !!sell);
   const typeReady =
     postType === "release" ? linkOk && (!!audio || !!release.link.trim()) :
     postType === "gig" ? !!event :
     postType === "looking_for" ? looking.roles.length > 0 && text.trim().length > 0 :
     postType === "poll" ? text.trim().length > 0 && poll.options.filter((o) => o.trim()).length >= 2 :
+    postType === "sell" ? !!sell :
     true;
   const canPublish = hasContent && typeReady && text.length <= MAX_TEXT && !busy && (!audio || audio.title.trim().length > 0);
   const expanded = postType !== "update" || text.trim().length > 0 || pending.length > 0 || !!audio || !!event || showGenres;
   const scheduled = !!when;
   const publicNow = audience === "everyone" && !scheduled;
-  const publishLabel = scheduled ? "Schedule" : postType === "release" ? "Release it" : postType === "gig" ? "Post gig" : postType === "poll" ? "Post poll" : postType === "looking_for" ? "Post" : "Publish";
+  const publishLabel = scheduled ? "Schedule" : postType === "release" ? "Release it" : postType === "gig" ? "Post gig" : postType === "poll" ? "Post poll" : postType === "looking_for" ? "Post" : postType === "sell" ? "Post for sale" : "Publish";
 
   function chooseType(t: PostType) {
     setPostType(t);
@@ -308,6 +310,7 @@ export default function GridComposer({
           audience,
           publish_at: when ? new Date(when).toISOString() : null,
           ...(postType === "looking_for" ? { looking_roles: looking.roles, looking_where: looking.where, looking_when: looking.when, looking_budget: looking.budget } : {}),
+          ...(postType === "sell" && sell ? { item_kind: sell.kind, item_id: sell.id } : {}),
           ...(postType === "poll" ? { poll_options: poll.options.map((o) => o.trim()).filter(Boolean), poll_days: poll.days } : {}),
         }),
       });
@@ -331,6 +334,7 @@ export default function GridComposer({
       setWhen("");
       if (wasScheduled) setNote(`Scheduled for ${wasScheduled.toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}. Only you can see it until then.`);
       setPoll(emptyPoll);
+      setSell(null);
       setGenres([]);
       setShowGenres(false);
       // Boost (Premium): pin the new post for 24 hours.
@@ -423,6 +427,7 @@ export default function GridComposer({
             {postType === "release" && <ReleasePanel value={release} onChange={setRelease} hasAudio={!!audio} />}
             {postType === "looking_for" && <LookingPanel value={looking} onChange={setLooking} />}
             {postType === "poll" && <PollPanel value={poll} onChange={setPoll} />}
+            {postType === "sell" && <SellPanel value={sell} onChange={setSell} tier={tier} />}
             {postType === "gig" && !event && (
               <p className="mt-3 rounded-lg bg-emerald-50/60 dark:bg-emerald-900/20 border border-emerald-100 dark:border-emerald-900 px-3 py-2 text-xs text-emerald-900 dark:text-emerald-200">
                 Pick your event with <b>Event</b> below: your post gets a <b>Get tickets</b> button.

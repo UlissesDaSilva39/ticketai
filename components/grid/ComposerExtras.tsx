@@ -4,27 +4,30 @@
 // @tagging, "Write it for me" and Boost. GridComposer uses these.
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { AtSign, BarChart3, Check, Disc3, Handshake, Hash, Loader2, Rocket, Sparkles, Ticket, X } from "lucide-react";
+import { AtSign, BarChart3, Check, Disc3, Handshake, Hash, Loader2, Rocket, Search, ShoppingBag, Sparkles, Ticket, X } from "lucide-react";
 import { JUKE_GENRES } from "@/lib/juke/core";
 import { AUDIENCES, embedFor, LOOKING_ROLES, MAX_POLL_OPTIONS, MAX_TAGS, POLL_DAYS, RELEASE_CTAS, CTAS, serviceCategoriesFor, type CtaKind, type PostType } from "@/lib/posts/kinds";
 import { Clock, Globe2, Lock, Plus, Users } from "lucide-react";
+import { gbp, ITEM_KINDS, type ItemKind, type ShopItem } from "@/lib/posts/shop";
 
 const input = "w-full rounded-md border border-gray-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-2.5 py-1.5 text-sm text-gray-900 dark:text-white focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500";
 const label = "block text-[11px] font-bold uppercase tracking-wide text-gray-500";
 
-const TYPE_ICONS: Record<PostType, typeof Sparkles> = { update: Sparkles, release: Disc3, gig: Ticket, looking_for: Handshake, poll: BarChart3 };
+const TYPE_ICONS: Record<PostType, typeof Sparkles> = { update: Sparkles, release: Disc3, gig: Ticket, looking_for: Handshake, poll: BarChart3, sell: ShoppingBag, wanted: Search };
 export const TYPE_HINT: Record<PostType, string> = {
   update: "Share a track, a gig, or what you're working on…",
   release: "Tell people about your release. Tag who worked on it with @…",
   gig: "What's the show? Who's playing? Why should people come?",
   looking_for: "Describe what you need: the sound, the project, the dates…",
   poll: "Ask your question…",
+  sell: "Tell people about it: what's special, who it's for…",
+  wanted: "What are you looking to buy or license? Be specific…",
 };
 
 /** One row of chips: what kind of post this is. */
 export function TypeChips({ value, onChange, types }: { value: PostType; onChange: (t: PostType) => void; types: { id: PostType; label: string }[] }) {
   return (
-    <div role="radiogroup" aria-label="Post type" className="flex gap-2 overflow-x-auto pb-1 -mx-1 px-1">
+    <div role="radiogroup" aria-label="Post type" className="flex gap-2 overflow-x-auto sm:flex-wrap sm:overflow-visible pb-1 -mx-1 px-1">
       {types.map((t) => {
         const I = TYPE_ICONS[t.id];
         const on = value === t.id;
@@ -365,6 +368,77 @@ export function AudienceWhen({ audience, onAudience, when, onWhen }: { audience:
           <input id="schedule-at" type="datetime-local" value={when} min={min} onChange={(e) => e.target.value && onWhen(e.target.value)} className="bg-transparent text-xs focus:outline-none" />
           <button type="button" aria-label="Post now instead" onClick={() => onWhen("")} className="text-gray-400 hover:text-red-600"><X className="w-3.5 h-3.5" /></button>
         </span>
+      )}
+    </div>
+  );
+}
+
+export type SellPick = { kind: ItemKind; id: string; title: string } | null;
+
+/** Pick one thing you already sell on GRID (or list something new). */
+export function SellPanel({ value, onChange, tier }: { value: SellPick; onChange: (v: SellPick) => void; tier: "free" | "pro" | "premium" }) {
+  const [items, setItems] = useState<Record<ItemKind, ShopItem[]> | null>(null);
+  const [err, setErr] = useState(false);
+  const [tab, setTab] = useState<ItemKind>(value?.kind ?? "listing");
+  useEffect(() => {
+    let live = true;
+    fetch("/api/posts/sellable", { credentials: "include", cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : Promise.reject()))
+      .then((d) => {
+        if (!live) return;
+        const its = d.items as Record<ItemKind, ShopItem[]>;
+        setItems(its);
+        // Open the first tab that has something in it.
+        if (!value) { const first = ITEM_KINDS.find((k) => its[k.id]?.length); if (first) setTab(first.id); }
+      })
+      .catch(() => live && setErr(true));
+    return () => { live = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const list = items?.[tab] ?? [];
+  const kind = ITEM_KINDS.find((k) => k.id === tab)!;
+  return (
+    <div className="mt-3 space-y-2">
+      <div className="rounded-xl border border-gray-200 dark:border-zinc-700 overflow-hidden">
+        <div role="tablist" aria-label="What are you selling?" className="flex gap-1 overflow-x-auto border-b border-gray-100 dark:border-zinc-800 bg-gray-50 dark:bg-zinc-800/60 px-2 pt-2">
+          {ITEM_KINDS.map((k) => (
+            <button key={k.id} type="button" role="tab" aria-selected={tab === k.id} onClick={() => setTab(k.id)}
+              className={`whitespace-nowrap rounded-t-md px-3 py-1.5 text-xs font-bold ${tab === k.id ? "bg-white dark:bg-zinc-900 text-emerald-700 border border-b-0 border-gray-200 dark:border-zinc-700" : "text-gray-600 dark:text-gray-400 hover:text-emerald-700"}`}>
+              {k.label}{items?.[k.id]?.length ? <>{" "}<span className="text-gray-400">({items[k.id].length})</span></> : null}
+            </button>
+          ))}
+        </div>
+        <ul className="max-h-60 overflow-y-auto">
+          {err ? <li className="px-3 py-3 text-sm text-red-600">Couldn&apos;t load your items. Try again.</li>
+            : !items ? <li className="px-3 py-3 text-sm text-gray-500"><Loader2 className="inline w-4 h-4 animate-spin mr-1" aria-hidden="true" />Loading your items…</li>
+            : list.length === 0 ? <li className="px-3 py-3 text-sm text-gray-500">Nothing in {kind.label.toLowerCase()} yet.</li>
+            : list.map((i) => {
+              const on = value?.id === i.id;
+              return (
+                <li key={i.id}>
+                  <button type="button" aria-pressed={on} onClick={() => onChange(on ? null : { kind: tab, id: i.id, title: i.title })} className={`w-full flex items-center gap-3 px-3 py-2 text-left ${on ? "bg-emerald-50 dark:bg-emerald-900/20" : "hover:bg-gray-50 dark:hover:bg-zinc-800"}`}>
+                    {i.cover ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={i.cover} alt="" className="w-10 h-10 rounded-lg object-cover flex-shrink-0" />
+                    ) : <span className="w-10 h-10 rounded-lg bg-gradient-to-br from-emerald-500 to-emerald-800 text-white grid place-items-center flex-shrink-0 text-xs font-bold">{i.label.slice(0, 2).toUpperCase()}</span>}
+                    <span className="flex-1 min-w-0">
+                      <span className="block text-sm font-semibold text-gray-900 dark:text-white truncate">{i.title}</span>
+                      <span className="block text-xs text-gray-500 truncate">{[i.label, i.free ? "Free" : i.pricePence !== null ? `${i.priceFrom ? "from " : ""}${gbp(i.pricePence)}` : null, i.proof].filter(Boolean).join(" · ")}</span>
+                    </span>
+                    <span className={`w-5 h-5 rounded-full border-2 grid place-items-center flex-shrink-0 ${on ? "bg-emerald-600 border-emerald-600 text-white" : "border-gray-300"}`}>{on && <Check className="w-3 h-3" aria-hidden="true" />}</span>
+                  </button>
+                </li>
+              );
+            })}
+        </ul>
+        <div className="px-3 py-2 border-t border-gray-100 dark:border-zinc-800">
+          <Link href={kind.newHref} className="text-xs font-bold text-emerald-700 dark:text-emerald-400 hover:underline">+ List something new in {kind.label}</Link>
+        </div>
+      </div>
+      {tier !== "premium" && (
+        <p className="rounded-lg bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-900 px-3 py-2 text-xs text-amber-900 dark:text-amber-200">
+          ⚡ Premium sellers pay half the GRID fee on services and can Boost sale posts to the top of the feed. <Link href="/pro" className="font-bold underline">See plans</Link>
+        </p>
       )}
     </div>
   );
