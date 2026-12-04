@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createServerSupabase } from "@/lib/supabase/server";
+import { safeMessage } from "@/lib/security/api-error";
 
 export async function POST(req: Request) {
   try {
@@ -27,6 +28,6 @@ export async function POST(req: Request) {
     }
     return NextResponse.json({ ok: true, stored: true });
   } catch (e: any) {
-    return NextResponse.json({ error: e?.message || "server error" }, { status: 500 });
+    return NextResponse.json({ error: safeMessage(e, "server error", '/api/splits') }, { status: 500 });
   }
 }

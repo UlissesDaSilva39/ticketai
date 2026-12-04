@@ -1,5 +1,6 @@
-﻿import { NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import { createServerSupabase } from "@/lib/supabase/server";
+import { safeMessage } from "@/lib/security/api-error";
 
 export const dynamic = "force-dynamic";
 
@@ -34,7 +35,7 @@ export async function POST(req: Request) {
     .limit(100);
 
   if (error || !artists) {
-    return NextResponse.json({ matches: [], error: error?.message });
+    return NextResponse.json({ matches: [], error: safeMessage(error, undefined, '/api/book/match') });
   }
 
   const genreLower = String(genre).toLowerCase().trim();

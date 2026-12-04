@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isBlockedError, BLOCKED_TEXT } from "@/lib/privacy/blocks";
 import { createServerSupabase } from "@/lib/supabase/server";
+import { safeMessage } from "@/lib/security/api-error";
 
 type Body = {
   targetType: "artist" | "promoter" | "venue" | "user";
@@ -52,7 +53,7 @@ export async function POST(req: NextRequest) {
         });
       if (error) {
         if (isBlockedError(error)) return NextResponse.json({ error: BLOCKED_TEXT }, { status: 403 });
-        return NextResponse.json({ error: error.message }, { status: 500 });
+        return NextResponse.json({ error: safeMessage(error, undefined, '/api/follows/toggle') }, { status: 500 });
       }
     } else if (!shouldFollow && existing) {
       const { error } = await supabase
@@ -60,7 +61,7 @@ export async function POST(req: NextRequest) {
         .delete()
         .eq("id", existing.id);
       if (error) {
-        return NextResponse.json({ error: error.message }, { status: 500 });
+        return NextResponse.json({ error: safeMessage(error, undefined, '/api/follows/toggle') }, { status: 500 });
       }
     }
 
@@ -76,7 +77,7 @@ export async function POST(req: NextRequest) {
       count: count ?? 0,
     });
   } catch (err) {
-    const msg = err instanceof Error ? err.message : "unknown";
+    const msg = safeMessage(err, "unknown", '/api/follows/toggle');
     return NextResponse.json({ error: msg }, { status: 500 });
   }
 }

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { stripe } from "@/lib/stripe";
+import { safeMessage } from "@/lib/security/api-error";
 
 const TIERS: Record<string, { days: number; price: number; label: string }> = {
   "7day": { days: 7, price: 999, label: "7-Day Boost" },
@@ -59,7 +60,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ url: session.url, sessionId: session.id });
   } catch (err) {
     console.error("Boost error:", err);
-    const message = err instanceof Error ? err.message : "Boost failed";
+    const message = safeMessage(err, "Boost failed", '/api/events/boost');
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }

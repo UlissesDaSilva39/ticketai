@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireAdmin } from '@/lib/auth/require-admin';
 import { createAdminClient } from '@/lib/supabase/admin';
+import { safeMessage } from "@/lib/security/api-error";
 
 export const dynamic = 'force-dynamic';
 
@@ -37,7 +38,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
       .eq('id', id);
 
     if (updateErr) {
-      return NextResponse.json({ error: updateErr.message }, { status: 500 });
+      return NextResponse.json({ error: safeMessage(updateErr, undefined, '/api/claims/[id]') }, { status: 500 });
     }
 
     if (status === 'approved') {
@@ -48,7 +49,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
 
     return NextResponse.json({ ok: true, status });
   } catch (err) {
-    const message = err instanceof Error ? err.message : 'Unknown error';
+    const message = safeMessage(err, 'Unknown error', '/api/claims/[id]');
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }

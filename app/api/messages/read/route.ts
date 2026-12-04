@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createServerSupabase } from "@/lib/supabase/server";
+import { safeMessage } from "@/lib/security/api-error";
 
 export async function POST(req: NextRequest) {
   const { conversationId } = await req.json();
@@ -11,6 +12,6 @@ export async function POST(req: NextRequest) {
   if (!conv) return NextResponse.json({ error: "Not found" }, { status: 404 });
   const column = conv.participant_a === user.id ? "participant_a_last_read" : "participant_b_last_read";
   const { error } = await supabase.from("conversations").update({ [column]: new Date().toISOString() }).eq("id", conversationId);
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) return NextResponse.json({ error: safeMessage(error, undefined, '/api/messages/read') }, { status: 500 });
   return NextResponse.json({ ok: true });
 }

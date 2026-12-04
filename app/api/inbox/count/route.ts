@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createServerSupabase } from "@/lib/supabase/server";
+import { safeMessage } from "@/lib/security/api-error";
 
 export const dynamic = "force-dynamic";
 
@@ -53,7 +54,7 @@ export async function GET() {
 
     return NextResponse.json({ unread: total, signedIn: true });
   } catch (err) {
-    const msg = err instanceof Error ? err.message : "unknown";
+    const msg = safeMessage(err, "unknown", '/api/inbox/count');
     return NextResponse.json({ error: msg, unread: 0 }, { status: 500 });
   }
 }

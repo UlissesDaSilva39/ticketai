@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import { createServerSupabase } from "@/lib/supabase/server";
+import { safeMessage } from "@/lib/security/api-error";
 
 export const runtime = "nodejs";
 
@@ -163,7 +164,7 @@ Promoter's goal: "${prompt.trim()}"`;
     return NextResponse.json({ result: parsed });
   } catch (err) {
     console.error("AI campaign builder error:", err);
-    const message = err instanceof Error ? err.message : "Failed to generate";
+    const message = safeMessage(err, "Failed to generate", '/api/ai/campaign-builder');
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }

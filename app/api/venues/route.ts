@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { safeMessage } from "@/lib/security/api-error";
 
 const FALLBACK_IMAGES = [
   'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=800&q=80',
@@ -44,6 +45,6 @@ export async function GET(request: Request) {
 
     return NextResponse.json({ venues: formatted });
   } catch (error: any) {
-    return NextResponse.json({ error: error.message || 'Failed to fetch', venues: [] }, { status: 500 });
+    return NextResponse.json({ error: safeMessage(error, 'Failed to fetch', '/api/venues'), venues: [] }, { status: 500 });
   }
 }

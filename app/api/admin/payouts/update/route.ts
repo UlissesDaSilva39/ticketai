@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { audit } from "@/lib/admin/audit";
 import { createServerSupabase } from "@/lib/supabase/server";
+import { safeMessage } from "@/lib/security/api-error";
 
 export async function POST(req: NextRequest) {
   try {
@@ -41,7 +42,7 @@ export async function POST(req: NextRequest) {
     await audit(user.id, "promoter_payout.update", { type: "promoter_payout", id: payoutId }, { status, reference, method });
     return NextResponse.json({ payout: data });
   } catch (err) {
-    const message = err instanceof Error ? err.message : "Update failed";
+    const message = safeMessage(err, "Update failed", '/api/admin/payouts/update');
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }

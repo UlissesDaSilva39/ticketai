@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createServerSupabase } from "@/lib/supabase/server";
+import { safeMessage } from "@/lib/security/api-error";
 
 type Params = { params: Promise<{ slug: string }> };
 
@@ -66,7 +67,7 @@ export async function PATCH(request: Request, { params }: Params) {
     if (error) {
       console.error("artist update failed:", error);
       return NextResponse.json(
-        { ok: false, error: error.message },
+        { ok: false, error: safeMessage(error, undefined, '/api/artists/[slug]/update') },
         { status: 500 }
       );
     }

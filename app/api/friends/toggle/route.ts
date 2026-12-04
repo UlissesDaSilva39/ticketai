@@ -5,6 +5,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { sendFriendRequestEmail } from "@/lib/email";
 import { notifyServer } from "@/lib/notify-server";
 import { checkRateLimit, rateLimitResponse, getClientKey } from "@/lib/rate-limit";
+import { safeMessage } from "@/lib/security/api-error";
 
 export async function POST(req: NextRequest) {
   try {
@@ -41,7 +42,7 @@ export async function POST(req: NextRequest) {
     });
 
     if (insertError) {
-      return isBlockedError(insertError) ? NextResponse.json({ error: BLOCKED_TEXT }, { status: 403 }) : NextResponse.json({ error: insertError.message }, { status: 500 });
+      return isBlockedError(insertError) ? NextResponse.json({ error: BLOCKED_TEXT }, { status: 403 }) : NextResponse.json({ error: safeMessage(insertError, undefined, '/api/friends/toggle') }, { status: 500 });
     }
 
     // Look up sender profile once, use for both in-app notification and email
@@ -89,7 +90,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ status: "pending" });
   } catch (err) {
-    const message = err instanceof Error ? err.message : "Failed";
+    const message = safeMessage(err, "Failed", '/api/friends/toggle');
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }

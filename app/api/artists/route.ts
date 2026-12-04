@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
+import { safeMessage } from "@/lib/security/api-error";
 
 let cachedToken: string | null = null;
 let tokenExpiry: number = 0;
@@ -157,6 +158,6 @@ export async function GET(request: Request) {
 
     return NextResponse.json({ artists: enriched, location: city, count: enriched.length });
   } catch (error: any) {
-    return NextResponse.json({ error: error.message || "Failed" }, { status: 500 });
+    return NextResponse.json({ error: safeMessage(error, "Failed", '/api/artists') }, { status: 500 });
   }
 }

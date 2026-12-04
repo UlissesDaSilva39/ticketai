@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { stripe } from "@/lib/stripe";
+import { safeMessage } from "@/lib/security/api-error";
 
 export async function POST(req: NextRequest) {
   try {
@@ -69,7 +70,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ url: session.url, sessionId: session.id });
   } catch (err) {
     console.error("Resale checkout error:", err);
-    const message = err instanceof Error ? err.message : "Checkout failed";
+    const message = safeMessage(err, "Checkout failed", '/api/resale/checkout');
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }

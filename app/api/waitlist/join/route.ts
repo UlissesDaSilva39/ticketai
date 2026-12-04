@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createServerSupabase } from "@/lib/supabase/server";
+import { safeMessage } from "@/lib/security/api-error";
 
 export async function POST(req: NextRequest) {
   try {
@@ -57,7 +58,7 @@ export async function POST(req: NextRequest) {
       }
 
       return NextResponse.json(
-        { error: error.message || error.code || "Insert failed" },
+        { error: safeMessage(error, "Insert failed", '/api/waitlist/join') },
         { status: 500 }
       );
     }
@@ -65,12 +66,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ entry: data, success: true });
   } catch (err) {
     console.error("Waitlist route error:", err);
-    const message =
-      err instanceof Error ? err.message :
-      typeof err === "object" && err !== null && "message" in err
-        ? String((err as { message: unknown }).message)
-        : "Failed to join";
-    return NextResponse.json({ error: message }, { status: 500 });
+    return NextResponse.json({ error: safeMessage(err, "Failed to join", "/api/waitlist/join") }, { status: 500 });
   }
 }
 

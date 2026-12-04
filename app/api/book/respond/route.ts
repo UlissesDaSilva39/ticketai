@@ -1,7 +1,8 @@
-﻿import { NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { notifyServer } from "@/lib/notify-server";
 import { sendBookingResponseEmail } from "@/lib/email-booking-response";
+import { safeMessage } from "@/lib/security/api-error";
 
 export const dynamic = "force-dynamic";
 
@@ -58,7 +59,7 @@ export async function PATCH(req: Request) {
 
     if (updateErr) {
       console.error("Update error:", updateErr);
-      return NextResponse.json({ error: updateErr.message }, { status: 500 });
+      return NextResponse.json({ error: safeMessage(updateErr, undefined, '/api/book/respond') }, { status: 500 });
     }
 
     const artistName = artist.name || booking.artist_slug;
@@ -106,7 +107,7 @@ export async function PATCH(req: Request) {
 
     return NextResponse.json({ success: true, booking_id: booking_id, status: status });
   } catch (err) {
-    const message = err instanceof Error ? err.message : "Failed";
+    const message = safeMessage(err, "Failed", '/api/book/respond');
     console.error("Respond route error:", err);
     return NextResponse.json({ error: message }, { status: 500 });
   }

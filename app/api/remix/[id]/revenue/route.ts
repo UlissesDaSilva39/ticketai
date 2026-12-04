@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createServerSupabase } from "@/lib/supabase/server";
+import { safeMessage } from "@/lib/security/api-error";
 
 export async function POST(
   req: Request,
@@ -42,9 +43,9 @@ export async function POST(
       .select()
       .single();
 
-    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    if (error) return NextResponse.json({ error: safeMessage(error, undefined, '/api/remix/[id]/revenue') }, { status: 500 });
     return NextResponse.json({ ok: true, entry: data });
   } catch (e: any) {
-    return NextResponse.json({ error: e?.message || "server error" }, { status: 500 });
+    return NextResponse.json({ error: safeMessage(e, "server error", '/api/remix/[id]/revenue') }, { status: 500 });
   }
 }

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createServerSupabase } from "@/lib/supabase/server";
+import { safeMessage } from "@/lib/security/api-error";
 
 export async function PATCH(
   req: Request,
@@ -24,10 +25,10 @@ export async function PATCH(
       .select()
       .single();
 
-    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    if (error) return NextResponse.json({ error: safeMessage(error, undefined, '/api/remix/[id]') }, { status: 500 });
     return NextResponse.json({ ok: true, request: data });
   } catch (e: any) {
-    return NextResponse.json({ error: e?.message || "server error" }, { status: 500 });
+    return NextResponse.json({ error: safeMessage(e, "server error", '/api/remix/[id]') }, { status: 500 });
   }
 }
 
@@ -43,9 +44,9 @@ export async function GET(
       .select("*")
       .eq("id", id)
       .single();
-    if (error) return NextResponse.json({ error: error.message }, { status: 404 });
+    if (error) return NextResponse.json({ error: safeMessage(error, undefined, '/api/remix/[id]') }, { status: 404 });
     return NextResponse.json({ request: data });
   } catch (e: any) {
-    return NextResponse.json({ error: e?.message || "server error" }, { status: 500 });
+    return NextResponse.json({ error: safeMessage(e, "server error", '/api/remix/[id]') }, { status: 500 });
   }
 }

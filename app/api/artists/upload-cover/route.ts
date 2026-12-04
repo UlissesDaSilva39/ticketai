@@ -1,5 +1,6 @@
-﻿import { NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import { createServerSupabase } from "@/lib/supabase/server";
+import { safeMessage } from "@/lib/security/api-error";
 
 export async function POST(request: Request) {
   try {
@@ -27,7 +28,7 @@ export async function POST(request: Request) {
 
     if (uploadError) {
       console.error("upload failed:", uploadError);
-      return NextResponse.json({ ok: false, error: uploadError.message }, { status: 500 });
+      return NextResponse.json({ ok: false, error: safeMessage(uploadError, undefined, '/api/artists/upload-cover') }, { status: 500 });
     }
 
     const { data: urlData } = supabase.storage

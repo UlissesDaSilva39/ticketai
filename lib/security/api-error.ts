@@ -30,3 +30,21 @@ export function apiError(e: unknown, where: string) {
   reportError(e, `${where} ref=${ref}`);
   return NextResponse.json({ error: GENERIC_ERROR, ref }, { status: 500 });
 }
+
+// Words that only appear in internal errors (database, network, code, keys). Messages
+// containing them are never shown to users.
+const INTERNAL = /relation|column|constraint|violat|duplicate key|syntax|PGRST|JWT|permission denied|row[- ]level|schema|policy|function |procedure|operator|uuid|Unexpected token|JSON|ECONN|ENOTFOUND|EAI_AGAIN|fetch failed|socket|timed? ?out|stack|node_modules|\bat \/|sk_|whsec_|api[_ ]?key|secret|token|supabase|postgres|stripe|resend|undefined|null\b|NaN|Cannot |is not a function|is not defined|TypeError|ReferenceError|status code|\b[45]\d\d\b|\.env/i;
+
+/**
+ * A message that is safe to send to the browser. Database, network and code errors are
+ * replaced by `fallback` (and logged privately); short plain messages that GRID wrote
+ * for people, like "Not enough coins", are kept.
+ */
+export function safeMessage(e: unknown, fallback = "Something went wrong. Please try again.", where = "api") {
+  if (e instanceof HttpError) return e.publicMessage;
+  const isPlainError = e instanceof Error && e.name === "Error" && e.constructor === Error;
+  const msg = e instanceof Error ? e.message : "";
+  if (isPlainError && msg && msg.length <= 160 && !INTERNAL.test(msg) && !/[{}<>`$]/.test(msg)) return msg;
+  if (e) reportError(e, where);
+  return fallback;
+}

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createServerSupabase } from "@/lib/supabase/server";
+import { safeMessage } from "@/lib/security/api-error";
 
 export const dynamic = "force-dynamic";
 
@@ -16,7 +17,7 @@ export async function GET(req: NextRequest) {
     .order("position", { ascending: true })
     .limit(20);
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) return NextResponse.json({ error: safeMessage(error, undefined, '/api/merch') }, { status: 500 });
   return NextResponse.json({ items: data || [] });
 }
 
@@ -47,7 +48,7 @@ export async function POST(req: NextRequest) {
     .select("id, title, price_pence, image_url")
     .single();
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) return NextResponse.json({ error: safeMessage(error, undefined, '/api/merch') }, { status: 500 });
   return NextResponse.json({ item: data });
 }
 

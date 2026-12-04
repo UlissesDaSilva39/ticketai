@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createServerSupabase } from '@/lib/supabase/server';
+import { safeMessage } from "@/lib/security/api-error";
 
 export const dynamic = 'force-dynamic';
 
@@ -41,10 +42,10 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
       .select()
       .single();
 
-    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    if (error) return NextResponse.json({ error: safeMessage(error, undefined, '/api/promoters/[id]') }, { status: 500 });
     return NextResponse.json({ promoter: data });
   } catch (err) {
-    const message = err instanceof Error ? err.message : 'Unknown error';
+    const message = safeMessage(err, 'Unknown error', '/api/promoters/[id]');
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }

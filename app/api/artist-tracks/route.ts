@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createServerSupabase } from "@/lib/supabase/server";
+import { safeMessage } from "@/lib/security/api-error";
 
 export const dynamic = "force-dynamic";
 
@@ -15,7 +16,7 @@ export async function GET(req: NextRequest) {
     .order("position", { ascending: true })
     .limit(50);
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) return NextResponse.json({ error: safeMessage(error, undefined, '/api/artist-tracks') }, { status: 500 });
   return NextResponse.json({ tracks: data || [] });
 }
 
@@ -46,7 +47,7 @@ export async function POST(req: NextRequest) {
     .select("id, title, duration_seconds, audio_url, play_count, position, created_at")
     .single();
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) return NextResponse.json({ error: safeMessage(error, undefined, '/api/artist-tracks') }, { status: 500 });
   return NextResponse.json({ track: data });
 }
 
@@ -64,6 +65,6 @@ export async function DELETE(req: NextRequest) {
     .eq("id", id)
     .eq("artist_id", user.id);
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) return NextResponse.json({ error: safeMessage(error, undefined, '/api/artist-tracks') }, { status: 500 });
   return NextResponse.json({ ok: true });
 }

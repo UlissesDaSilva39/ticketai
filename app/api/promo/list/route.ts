@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createServerSupabase } from "@/lib/supabase/server";
+import { safeMessage } from "@/lib/security/api-error";
 
 export async function GET(req: NextRequest) {
   try {
@@ -33,7 +34,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ promos: promos ?? [] });
   } catch (err) {
     console.error("Promo list error:", err);
-    const message = err instanceof Error ? err.message : "Failed to list";
+    const message = safeMessage(err, "Failed to list", '/api/promo/list');
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }

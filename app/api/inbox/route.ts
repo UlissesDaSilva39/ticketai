@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createServerSupabase } from "@/lib/supabase/server";
+import { safeMessage } from "@/lib/security/api-error";
 
 type UnifiedMessage = {
   id: string;
@@ -117,7 +118,7 @@ export async function GET() {
 
     return NextResponse.json({ messages: out, counts });
   } catch (err) {
-    const msg = err instanceof Error ? err.message : "unknown";
+    const msg = safeMessage(err, "unknown", '/api/inbox');
     return NextResponse.json({ error: msg }, { status: 500 });
   }
 }

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
+import { safeMessage } from "@/lib/security/api-error";
 
 export async function POST(request: Request) {
   try {
@@ -58,6 +59,6 @@ export async function POST(request: Request) {
 
     return NextResponse.json({ placement: data });
   } catch (error: any) {
-    return NextResponse.json({ error: error.message || "Failed" }, { status: 500 });
+    return NextResponse.json({ error: safeMessage(error, "Failed", '/api/featured/create') }, { status: 500 });
   }
 }

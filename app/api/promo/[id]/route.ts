@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createServerSupabase } from "@/lib/supabase/server";
+import { safeMessage } from "@/lib/security/api-error";
 
 export async function DELETE(
   _req: NextRequest,
@@ -33,7 +34,7 @@ export async function DELETE(
     return NextResponse.json({ ok: true });
   } catch (err) {
     console.error("Promo delete error:", err);
-    const message = err instanceof Error ? err.message : "Failed to deactivate";
+    const message = safeMessage(err, "Failed to deactivate", '/api/promo/[id]');
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }

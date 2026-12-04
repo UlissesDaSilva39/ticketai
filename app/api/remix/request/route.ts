@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createServerSupabase } from "@/lib/supabase/server";
+import { safeMessage } from "@/lib/security/api-error";
 
 export async function POST(req: Request) {
   try {
@@ -39,12 +40,12 @@ export async function POST(req: Request) {
       .single();
 
     if (error) {
-      return NextResponse.json({ error: error.message }, { status: 500 });
+      return NextResponse.json({ error: safeMessage(error, undefined, '/api/remix/request') }, { status: 500 });
     }
 
     return NextResponse.json({ ok: true, request: data });
   } catch (e: any) {
-    return NextResponse.json({ error: e?.message || "server error" }, { status: 500 });
+    return NextResponse.json({ error: safeMessage(e, "server error", '/api/remix/request') }, { status: 500 });
   }
 }
 
@@ -65,9 +66,9 @@ export async function GET(req: Request) {
     if (mine === "1") q = q.eq("remixer_id", user.id);
 
     const { data, error } = await q;
-    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    if (error) return NextResponse.json({ error: safeMessage(error, undefined, '/api/remix/request') }, { status: 500 });
     return NextResponse.json({ requests: data ?? [] });
   } catch (e: any) {
-    return NextResponse.json({ error: e?.message || "server error" }, { status: 500 });
+    return NextResponse.json({ error: safeMessage(e, "server error", '/api/remix/request') }, { status: 500 });
   }
 }

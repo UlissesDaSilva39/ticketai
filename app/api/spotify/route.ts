@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { safeMessage } from "@/lib/security/api-error";
 
 let cachedToken: string | null = null;
 let tokenExpiry: number = 0;
@@ -45,6 +46,6 @@ export async function GET(request: Request) {
       spotifyUrl: artist.external_urls?.spotify || null,
     });
   } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ error: safeMessage(error, undefined, '/api/spotify') }, { status: 500 });
   }
 }

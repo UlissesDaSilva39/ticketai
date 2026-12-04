@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { safeMessage } from "@/lib/security/api-error";
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
@@ -36,6 +37,6 @@ export async function GET(request: Request) {
     return NextResponse.json({ data: formatted, count: formatted.length });
   } catch (error: any) {
     console.error('Attractions API Error:', error.message);
-    return NextResponse.json({ error: error.message || 'Failed to fetch' }, { status: 500 });
+    return NextResponse.json({ error: safeMessage(error, 'Failed to fetch', '/api/promoters') }, { status: 500 });
   }
 }

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createServerSupabase } from "@/lib/supabase/server";
+import { safeMessage } from "@/lib/security/api-error";
 
 export async function PATCH(req: NextRequest) {
   try {
@@ -51,7 +52,7 @@ export async function PATCH(req: NextRequest) {
 
     return NextResponse.json({ ok: true, read_at: readAt });
   } catch (err) {
-    const msg = err instanceof Error ? err.message : "unknown";
+    const msg = safeMessage(err, "unknown", '/api/inbox/mark-read');
     return NextResponse.json({ error: msg }, { status: 500 });
   }
 }

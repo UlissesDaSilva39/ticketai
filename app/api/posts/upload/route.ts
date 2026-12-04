@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createServerSupabase } from "@/lib/supabase/server";
+import { safeMessage } from "@/lib/security/api-error";
 
 export const dynamic = "force-dynamic";
 
@@ -28,7 +29,7 @@ export async function POST(req: NextRequest) {
     .from("chat-attachments")
     .upload(path, arrayBuffer, { contentType: file.type, cacheControl: "3600" });
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) return NextResponse.json({ error: safeMessage(error, undefined, '/api/posts/upload') }, { status: 500 });
 
   const { data: pub } = supabase.storage.from("chat-attachments").getPublicUrl(path);
 
