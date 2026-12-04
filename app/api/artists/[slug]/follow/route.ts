@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createServerSupabase } from "@/lib/supabase/server";
+import { safeMessage } from "@/lib/security/api-error";
 
 export async function POST(
   _req: Request,
@@ -34,7 +35,7 @@ export async function POST(
     );
 
   if (followErr) {
-    return NextResponse.json({ error: followErr.message }, { status: 500 });
+    return NextResponse.json({ error: safeMessage(followErr, undefined, '/api/artists/[slug]/follow') }, { status: 500 });
   }
 
   return NextResponse.json({ ok: true });

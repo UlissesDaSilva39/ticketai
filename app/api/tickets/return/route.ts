@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { sendResaleNotification } from "@/lib/email";
+import { safeMessage } from "@/lib/security/api-error";
 
 export async function POST(req: NextRequest) {
   try {
@@ -85,7 +86,7 @@ export async function POST(req: NextRequest) {
       notifiedEmail,
     });
   } catch (err) {
-    const message = err instanceof Error ? err.message : "Failed to return ticket";
+    const message = safeMessage(err, "Failed to return ticket", '/api/tickets/return');
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }

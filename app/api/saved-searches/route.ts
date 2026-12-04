@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createServerSupabase } from "@/lib/supabase/server";
+import { safeMessage } from "@/lib/security/api-error";
 
 export const dynamic = "force-dynamic";
 
@@ -23,6 +24,6 @@ export async function POST(req: Request) {
     .insert({ user_id: user.id, query: body.query || null, city: body.city || null, genre: body.genre || null, price_max: body.priceMax || null, notify: body.notify ?? true })
     .select().single();
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) return NextResponse.json({ error: safeMessage(error, undefined, '/api/saved-searches') }, { status: 500 });
   return NextResponse.json({ search: data });
 }

@@ -6,6 +6,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { rateLimit } from "@/lib/rate-limit";
 import { MAX_PRICE_PENCE } from "@/lib/marketplace";
 import { feePercentLabel } from "@/lib/fees";
+import { safeMessage } from "@/lib/security/api-error";
 
 export const dynamic = "force-dynamic";
 
@@ -82,6 +83,6 @@ export async function POST(req: NextRequest) {
   } catch (e) {
     await admin.from("marketplace_orders").update({ status: "cancelled" }).eq("id", order.id);
     console.error("[marketplace/checkout] stripe", e);
-    return NextResponse.json({ error: e instanceof Error ? e.message : "Payment provider error." }, { status: 502 });
+    return NextResponse.json({ error: safeMessage(e, "Payment provider error.", '/api/marketplace/checkout') }, { status: 502 });
   }
 }

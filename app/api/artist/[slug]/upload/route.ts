@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { createClient as createAdminClient } from "@supabase/supabase-js";
+import { safeMessage } from "@/lib/security/api-error";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -68,7 +69,7 @@ export async function POST(
 
   if (upErr) {
     console.error("[artist upload]", upErr);
-    return NextResponse.json({ error: upErr.message }, { status: 500 });
+    return NextResponse.json({ error: safeMessage(upErr, undefined, '/api/artist/[slug]/upload') }, { status: 500 });
   }
 
   const { data: pub } = admin.storage.from("artist-covers").getPublicUrl(path);
@@ -82,7 +83,7 @@ export async function POST(
     .eq("id", artist.id);
 
   if (artistUpdateErr) {
-    return NextResponse.json({ error: artistUpdateErr.message }, { status: 500 });
+    return NextResponse.json({ error: safeMessage(artistUpdateErr, undefined, '/api/artist/[slug]/upload') }, { status: 500 });
   }
 
   if (kind === "avatar") {

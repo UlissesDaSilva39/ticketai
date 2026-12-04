@@ -1,5 +1,6 @@
-﻿import { NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import { createServerSupabase } from "@/lib/supabase/server";
+import { safeMessage } from "@/lib/security/api-error";
 
 export const dynamic = "force-dynamic";
 
@@ -36,12 +37,12 @@ export async function POST(
 
     if (error) {
       console.error("track-view insert failed:", error);
-      return NextResponse.json({ error: error.message }, { status: 500 });
+      return NextResponse.json({ error: safeMessage(error, undefined, '/api/artists/[slug]/track-view') }, { status: 500 });
     }
 
     return NextResponse.json({ ok: true });
   } catch (err) {
-    const msg = err instanceof Error ? err.message : "failed";
+    const msg = safeMessage(err, "failed", '/api/artists/[slug]/track-view');
     console.error("track-view error:", err);
     return NextResponse.json({ error: msg }, { status: 500 });
   }

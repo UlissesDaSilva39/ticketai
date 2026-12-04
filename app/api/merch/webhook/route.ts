@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import Stripe from "stripe";
 import { createClient } from "@supabase/supabase-js";
+import { safeMessage } from "@/lib/security/api-error";
 
 export const runtime = "nodejs";
 
@@ -24,7 +25,7 @@ export async function POST(req: Request) {
     event = stripe.webhooks.constructEvent(body, sig, whSecret);
   } catch (e) {
     return NextResponse.json(
-      { error: "Invalid signature: " + (e instanceof Error ? e.message : "") },
+      { error: "Invalid signature: " + (safeMessage(e, "", '/api/merch/webhook')) },
       { status: 400 }
     );
   }

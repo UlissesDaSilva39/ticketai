@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createServerSupabase } from "@/lib/supabase/server";
+import { safeMessage } from "@/lib/security/api-error";
 
 export async function POST(req: NextRequest) {
   try {
@@ -71,7 +72,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ promo: data });
   } catch (err) {
     console.error("Promo create error:", err);
-    const message = err instanceof Error ? err.message : "Failed to create";
+    const message = safeMessage(err, "Failed to create", '/api/promo/create');
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }

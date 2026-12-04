@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createServerSupabase } from "@/lib/supabase/server";
+import { safeMessage } from "@/lib/security/api-error";
 
 export async function POST(
   req: NextRequest,
@@ -40,10 +41,10 @@ export async function POST(
       .update({ lineup: cleaned })
       .eq("id", id);
 
-    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    if (error) return NextResponse.json({ error: safeMessage(error, undefined, '/api/events/[id]/lineup') }, { status: 500 });
     return NextResponse.json({ ok: true, lineup: cleaned });
   } catch (err) {
-    const message = err instanceof Error ? err.message : "Failed";
+    const message = safeMessage(err, "Failed", '/api/events/[id]/lineup');
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }

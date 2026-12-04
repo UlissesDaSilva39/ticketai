@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createServerSupabase } from "@/lib/supabase/server";
+import { safeMessage } from "@/lib/security/api-error";
 
 export async function POST(req: NextRequest) {
   const { conversationId } = await req.json();
@@ -11,6 +12,6 @@ export async function POST(req: NextRequest) {
     { conversation_id: conversationId, user_id: user.id, updated_at: new Date().toISOString() },
     { onConflict: "conversation_id,user_id" }
   );
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) return NextResponse.json({ error: safeMessage(error, undefined, '/api/messages/typing') }, { status: 500 });
   return NextResponse.json({ ok: true });
 }

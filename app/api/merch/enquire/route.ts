@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { tooMany } from "@/lib/security/route-guard";
+import { safeMessage } from "@/lib/security/api-error";
 
 export async function POST(req: Request) {
   // Stops spam and guessing: 20 per hour per network address.
@@ -33,7 +34,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: true });
   } catch (e) {
     return NextResponse.json(
-      { error: e instanceof Error ? e.message : "Unknown error" },
+      { error: safeMessage(e, "Unknown error", '/api/merch/enquire') },
       { status: 500 }
     );
   }

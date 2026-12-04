@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createServerSupabase } from "@/lib/supabase/server";
+import { safeMessage } from "@/lib/security/api-error";
 
 const VALID_TYPES = ["artist", "promoter", "venue", "user"] as const;
 
@@ -38,7 +39,7 @@ export async function GET(req: NextRequest) {
 
     return NextResponse.json({ following, count: count ?? 0 });
   } catch (err) {
-    const msg = err instanceof Error ? err.message : "unknown";
+    const msg = safeMessage(err, "unknown", '/api/follows/status');
     return NextResponse.json({ error: msg }, { status: 500 });
   }
 }

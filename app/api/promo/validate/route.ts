@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { tooMany } from "@/lib/security/route-guard";
+import { safeMessage } from "@/lib/security/api-error";
 
 export async function POST(req: NextRequest) {
   // Stops spam and guessing: 20 per 10 minutes per network address.
@@ -70,7 +71,7 @@ export async function POST(req: NextRequest) {
     });
   } catch (err) {
     console.error("Promo validate error:", err);
-    const message = err instanceof Error ? err.message : "Failed to validate";
+    const message = safeMessage(err, "Failed to validate", '/api/promo/validate');
     return NextResponse.json({ valid: false, error: message }, { status: 500 });
   }
 }

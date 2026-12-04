@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createServerSupabase } from "@/lib/supabase/server";
+import { safeMessage } from "@/lib/security/api-error";
 
 export const dynamic = "force-dynamic";
 
@@ -16,7 +17,7 @@ export async function GET(req: NextRequest) {
     .order("created_at", { ascending: true })
     .limit(100);
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) return NextResponse.json({ error: safeMessage(error, undefined, '/api/profile-comments') }, { status: 500 });
 
   const authorIds = Array.from(new Set((comments || []).map((c) => c.author_id)));
 
@@ -59,7 +60,7 @@ export async function POST(req: NextRequest) {
     .select("id, profile_id, author_id, body, created_at")
     .single();
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) return NextResponse.json({ error: safeMessage(error, undefined, '/api/profile-comments') }, { status: 500 });
 
   return NextResponse.json({ comment: data });
 }

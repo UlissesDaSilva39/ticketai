@@ -5,6 +5,7 @@ import { stripe } from "@/lib/stripe";
 import { sendTicketEmail } from "@/lib/email";
 import { handleBillingEvent } from "@/lib/pro";
 import { handleMarketplaceEvent } from "@/lib/marketplace";
+import { safeMessage } from "@/lib/security/api-error";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -31,7 +32,7 @@ export async function POST(req: NextRequest) {
       process.env.STRIPE_WEBHOOK_SECRET!,
     );
   } catch (err) {
-    const msg = err instanceof Error ? err.message : "unknown";
+    const msg = safeMessage(err, "unknown", '/api/webhooks/stripe');
     console.error("Stripe webhook signature verification failed:", msg);
     return NextResponse.json({ error: `Webhook Error: ${msg}` }, { status: 400 });
   }

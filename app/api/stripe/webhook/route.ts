@@ -11,6 +11,7 @@ import { handleAdEvent } from "@/lib/ads/server";
 import { handleSubmissionEvent } from "@/lib/submissions/server";
 import { handleBackstageEvent } from "@/lib/backstage/server";
 import { handleServiceEvent } from "@/lib/services/orders";
+import { safeMessage } from "@/lib/security/api-error";
 
 export async function POST(req: NextRequest) {
   const body = await req.text();
@@ -28,7 +29,7 @@ export async function POST(req: NextRequest) {
       process.env.STRIPE_WEBHOOK_SECRET!
     );
   } catch (err) {
-    const message = err instanceof Error ? err.message : "Invalid signature";
+    const message = safeMessage(err, "Invalid signature", '/api/stripe/webhook');
     console.error("Webhook signature verification failed:", message);
     return NextResponse.json({ error: message }, { status: 400 });
   }

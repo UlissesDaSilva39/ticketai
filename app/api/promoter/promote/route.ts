@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createServerSupabase } from "@/lib/supabase/server";
+import { safeMessage } from "@/lib/security/api-error";
 
 function generateReferralCode(prefix: string) {
   const clean = prefix.replace(/[^a-zA-Z0-9]/g, "").slice(0, 6).toUpperCase();
@@ -58,7 +59,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ promoter_event: data });
   } catch (err) {
-    const message = err instanceof Error ? err.message : "Apply failed";
+    const message = safeMessage(err, "Apply failed", '/api/promoter/promote');
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }

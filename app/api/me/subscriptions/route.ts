@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createServerSupabase } from "@/lib/supabase/server";
+import { safeMessage } from "@/lib/security/api-error";
 
 export const dynamic = "force-dynamic";
 
@@ -18,6 +19,6 @@ export async function GET() {
     .eq("status", "active")
     .order("started_at", { ascending: false });
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) return NextResponse.json({ error: safeMessage(error, undefined, '/api/me/subscriptions') }, { status: 500 });
   return NextResponse.json({ subscriptions: data || [] });
 }

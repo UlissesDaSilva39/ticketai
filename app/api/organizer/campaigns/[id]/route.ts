@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createServerSupabase } from "@/lib/supabase/server";
+import { safeMessage } from "@/lib/security/api-error";
 
 const VALID_OBJECTIVES = [
   "ticket_sales",
@@ -232,7 +233,7 @@ export async function PATCH(
       console.error("Campaign PATCH error:", error);
 
       return NextResponse.json(
-        { error: error.message },
+        { error: safeMessage(error, undefined, '/api/organizer/campaigns/[id]') },
         { status: 500 }
       );
     }
@@ -280,7 +281,7 @@ export async function DELETE(
       console.error("Campaign DELETE error:", error);
 
       return NextResponse.json(
-        { error: error.message },
+        { error: safeMessage(error, undefined, '/api/organizer/campaigns/[id]') },
         { status: 500 }
       );
     }

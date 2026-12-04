@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { safeMessage } from "@/lib/security/api-error";
 
 export async function POST(req: NextRequest) {
   try {
@@ -36,7 +37,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ liked, count: count || 0 });
   } catch (err) {
-    const message = err instanceof Error ? err.message : "Failed";
+    const message = safeMessage(err, "Failed", '/api/events/like');
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }

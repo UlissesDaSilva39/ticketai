@@ -1,5 +1,6 @@
-﻿import { NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import { createServerSupabase } from "@/lib/supabase/server";
+import { safeMessage } from "@/lib/security/api-error";
 
 export async function GET() {
   const supabase = await createServerSupabase();
@@ -13,7 +14,7 @@ export async function GET() {
     .is("read_at", null);
 
   if (error) {
-    return NextResponse.json({ count: 0, error: error.message });
+    return NextResponse.json({ count: 0, error: safeMessage(error, undefined, '/api/notifications/unread-count') });
   }
 
   return NextResponse.json({ count: count || 0 });

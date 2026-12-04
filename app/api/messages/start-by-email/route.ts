@@ -1,8 +1,9 @@
-﻿import { NextRequest, NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { checkNewChatAllowance, chatLimitMessage } from "@/lib/chat-limits";
 import { rateLimit } from "@/lib/rate-limit";
+import { safeMessage } from "@/lib/security/api-error";
 
 export async function POST(req: NextRequest) {
   try {
@@ -29,7 +30,7 @@ export async function POST(req: NextRequest) {
     });
 
     if (listErr) {
-      return NextResponse.json({ error: listErr.message }, { status: 500 });
+      return NextResponse.json({ error: safeMessage(listErr, undefined, '/api/messages/start-by-email') }, { status: 500 });
     }
 
     const match = users.users.find(
@@ -78,12 +79,12 @@ export async function POST(req: NextRequest) {
       .single();
 
     if (error) {
-      return NextResponse.json({ error: error.message }, { status: 500 });
+      return NextResponse.json({ error: safeMessage(error, undefined, '/api/messages/start-by-email') }, { status: 500 });
     }
 
     return NextResponse.json({ conversationId: created.id });
   } catch (err) {
-    const message = err instanceof Error ? err.message : "Failed";
+    const message = safeMessage(err, "Failed", '/api/messages/start-by-email');
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }

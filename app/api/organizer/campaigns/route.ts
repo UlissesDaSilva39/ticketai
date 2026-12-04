@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createServerSupabase } from "@/lib/supabase/server";
+import { safeMessage } from "@/lib/security/api-error";
 
 const VALID_OBJECTIVES = [
   "ticket_sales",
@@ -41,7 +42,7 @@ export async function GET() {
       console.error("Campaign GET error:", error);
 
       return NextResponse.json(
-        { error: error.message },
+        { error: safeMessage(error, undefined, '/api/organizer/campaigns') },
         { status: 500 }
       );
     }
@@ -211,7 +212,7 @@ export async function POST(request: Request) {
       console.error("Campaign POST error:", error);
 
       return NextResponse.json(
-        { error: error.message },
+        { error: safeMessage(error, undefined, '/api/organizer/campaigns') },
         { status: 500 }
       );
     }

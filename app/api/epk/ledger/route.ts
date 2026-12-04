@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createServerSupabase } from "@/lib/supabase/server";
+import { safeMessage } from "@/lib/security/api-error";
 
 export async function GET() {
   try {
@@ -65,6 +66,6 @@ export async function GET() {
       transactions: transactions.slice(0, 10) // latest 10
     });
   } catch (e: any) {
-    return NextResponse.json({ error: e?.message || "server error" }, { status: 500 });
+    return NextResponse.json({ error: safeMessage(e, "server error", '/api/epk/ledger') }, { status: 500 });
   }
 }

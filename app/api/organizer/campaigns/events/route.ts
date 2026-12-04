@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createServerSupabase } from "@/lib/supabase/server";
+import { safeMessage } from "@/lib/security/api-error";
 
 export async function GET() {
   try {
@@ -26,7 +27,7 @@ export async function GET() {
       console.error("Campaign events error:", error);
 
       return NextResponse.json(
-        { error: error.message },
+        { error: safeMessage(error, undefined, '/api/organizer/campaigns/events') },
         { status: 500 }
       );
     }

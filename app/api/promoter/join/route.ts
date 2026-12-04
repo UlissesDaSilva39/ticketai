@@ -1,5 +1,6 @@
  import { NextRequest, NextResponse } from "next/server";
 import { createServerSupabase } from "@/lib/supabase/server";
+import { safeMessage } from "@/lib/security/api-error";
 
 export async function POST(req: NextRequest) {
   try {
@@ -46,7 +47,7 @@ export async function POST(req: NextRequest) {
     if (error) throw error;
     return NextResponse.json({ promoter: data });
   } catch (err) {
-    const message = err instanceof Error ? err.message : "Join failed";
+    const message = safeMessage(err, "Join failed", '/api/promoter/join');
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }

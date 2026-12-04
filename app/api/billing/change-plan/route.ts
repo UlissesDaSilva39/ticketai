@@ -52,9 +52,10 @@ export async function POST(req: NextRequest) {
     await syncSubscription(updated, user.id);
     return NextResponse.json({ pro: await getProStatus(user.id) });
   } catch (e) {
-    // Surface Stripe's reason instead of a blank 500.
     const msg = e instanceof Error ? e.message : String(e);
     console.error("[billing/change-plan] Stripe error:", msg);
-    return NextResponse.json({ error: `Stripe couldn't switch your plan: ${msg}` }, { status: 502 });
+    // Card problems ("Your card was declined.") are written by Stripe for customers; anything else stays in the logs.
+    const card = (e as { type?: string })?.type === "StripeCardError";
+    return NextResponse.json({ error: card ? `Stripe couldn't switch your plan: ${msg}` : "Stripe couldn't switch your plan right now. Please try again." }, { status: 502 });
   }
 }

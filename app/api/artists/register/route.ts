@@ -1,6 +1,7 @@
-﻿import { NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { slugify, uniqueSlug } from "@/lib/slug";
+import { safeMessage } from "@/lib/security/api-error";
 
 export async function POST(request: Request) {
   try {
@@ -75,7 +76,7 @@ export async function POST(request: Request) {
     if (error) {
       console.error("artists insert failed:", error);
       return NextResponse.json(
-        { ok: false, error: error.message },
+        { ok: false, error: safeMessage(error, undefined, '/api/artists/register') },
         { status: 500 }
       );
     }

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createServerSupabase } from "@/lib/supabase/server";
+import { safeMessage } from "@/lib/security/api-error";
 
 export const dynamic = "force-dynamic";
 
@@ -51,7 +52,7 @@ async function handle(
     .eq("id", artist.id);
 
   if (updateErr) {
-    return NextResponse.json({ error: updateErr.message }, { status: 500 });
+    return NextResponse.json({ error: safeMessage(updateErr, undefined, '/api/artist/[slug]/update') }, { status: 500 });
   }
 
   return NextResponse.json({ ok: true });

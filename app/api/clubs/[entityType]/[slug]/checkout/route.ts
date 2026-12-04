@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { safeMessage } from "@/lib/security/api-error";
 
 export const dynamic = "force-dynamic";
 
@@ -55,7 +56,7 @@ export async function POST(
       .select()
       .single();
 
-    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    if (error) return NextResponse.json({ error: safeMessage(error, undefined, '/api/clubs/[entityType]/[slug]/checkout') }, { status: 500 });
 
     return NextResponse.json({
       checkout_url: `/clubs/success?tier=${tier.name}&entity=${slug}&dev=1`,
@@ -99,6 +100,6 @@ export async function POST(
 
     return NextResponse.json({ checkout_url: session.url });
   } catch (err: any) {
-    return NextResponse.json({ error: err.message || "Stripe error" }, { status: 500 });
+    return NextResponse.json({ error: safeMessage(err, "Stripe error", '/api/clubs/[entityType]/[slug]/checkout') }, { status: 500 });
   }
 }

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { isBlockedError, BLOCKED_TEXT } from "@/lib/privacy/blocks";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { checkNewChatAllowance, chatLimitMessage } from "@/lib/chat-limits";
+import { safeMessage } from "@/lib/security/api-error";
 
 export async function POST(req: NextRequest) {
   try {
@@ -37,10 +38,10 @@ export async function POST(req: NextRequest) {
       .select("id")
       .single();
 
-    if (error) return isBlockedError(error) ? NextResponse.json({ error: BLOCKED_TEXT }, { status: 403 }) : NextResponse.json({ error: error.message }, { status: 500 });
+    if (error) return isBlockedError(error) ? NextResponse.json({ error: BLOCKED_TEXT }, { status: 403 }) : NextResponse.json({ error: safeMessage(error, undefined, '/api/messages/start') }, { status: 500 });
     return NextResponse.json({ conversationId: created.id });
   } catch (err) {
-    const message = err instanceof Error ? err.message : "Failed";
+    const message = safeMessage(err, "Failed", '/api/messages/start');
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }

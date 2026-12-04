@@ -1,5 +1,6 @@
-﻿import { NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import { createServerSupabase } from "@/lib/supabase/server";
+import { safeMessage } from "@/lib/security/api-error";
 
 type Params = { params: Promise<{ slug: string }> };
 
@@ -75,7 +76,7 @@ export async function POST(request: Request, { params }: Params) {
 
     if (error) {
       console.error("analytics-share insert failed:", error);
-      return NextResponse.json({ ok: false, error: error.message }, { status: 500 });
+      return NextResponse.json({ ok: false, error: safeMessage(error, undefined, '/api/artists/[slug]/analytics-share') }, { status: 500 });
     }
 
     return NextResponse.json({
@@ -118,7 +119,7 @@ export async function GET(request: Request, { params }: Params) {
       .order("created_at", { ascending: false });
 
     if (error) {
-      return NextResponse.json({ ok: false, error: error.message }, { status: 500 });
+      return NextResponse.json({ ok: false, error: safeMessage(error, undefined, '/api/artists/[slug]/analytics-share') }, { status: 500 });
     }
     return NextResponse.json({ ok: true, shares: data ?? [] });
   } catch (err) {
@@ -161,7 +162,7 @@ export async function DELETE(request: Request, { params }: Params) {
       .eq("created_by", user.id);
 
     if (error) {
-      return NextResponse.json({ ok: false, error: error.message }, { status: 500 });
+      return NextResponse.json({ ok: false, error: safeMessage(error, undefined, '/api/artists/[slug]/analytics-share') }, { status: 500 });
     }
     return NextResponse.json({ ok: true });
   } catch (err) {

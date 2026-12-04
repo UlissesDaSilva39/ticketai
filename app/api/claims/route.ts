@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createServerSupabase } from '@/lib/supabase/server';
+import { safeMessage } from "@/lib/security/api-error";
 
 export const dynamic = 'force-dynamic';
 
@@ -49,12 +50,12 @@ export async function POST(req: NextRequest) {
       .single();
 
     if (error) {
-      return NextResponse.json({ error: error.message }, { status: 500 });
+      return NextResponse.json({ error: safeMessage(error, undefined, '/api/claims') }, { status: 500 });
     }
 
     return NextResponse.json({ claim_id: created.id, status: created.status });
   } catch (err) {
-    const message = err instanceof Error ? err.message : 'Unknown error';
+    const message = safeMessage(err, 'Unknown error', '/api/claims');
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }
@@ -73,7 +74,7 @@ export async function GET() {
     .limit(100);
 
   if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ error: safeMessage(error, undefined, '/api/claims') }, { status: 500 });
   }
 
   return NextResponse.json({ claims: data ?? [] });

@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createServerSupabase } from '@/lib/supabase/server';
+import { safeMessage } from "@/lib/security/api-error";
 
 type IncomingItem = {
   id: string;
@@ -63,7 +64,7 @@ export async function POST(req: Request) {
 
     return NextResponse.json({ ok: true, url: session.url, sessionId: session.id });
   } catch (err) {
-    const message = err instanceof Error ? err.message : 'Stripe error';
+    const message = safeMessage(err, 'Stripe error', '/api/merch/checkout');
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }

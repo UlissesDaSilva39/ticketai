@@ -4,6 +4,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { cookies } from "next/headers";
 import { stripe } from "@/lib/stripe";
+import { safeMessage } from "@/lib/security/api-error";
 
 function inferChannel(ref: string | null): string {
   if (!ref) return "Direct";
@@ -194,7 +195,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ url: session.url, sessionId: session.id });
   } catch (err) {
     console.error("Checkout error:", err);
-    const message = err instanceof Error ? err.message : "Checkout failed";
+    const message = safeMessage(err, "Checkout failed", '/api/checkout');
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }

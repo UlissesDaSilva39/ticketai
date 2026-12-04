@@ -5,6 +5,7 @@ import { entitlement } from "@/lib/entitlements/server";
 import { rateLimitShared } from "@/lib/rate-limit-shared";
 import { clean } from "@/lib/support/input";
 import { isSource, readStatement, SOURCES, type Mapping } from "@/lib/royalties/parse";
+import { safeMessage } from "@/lib/security/api-error";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -36,7 +37,7 @@ export async function POST(req: NextRequest) {
   try {
     parsed = readStatement(b.csv, { source: isSource(b.source) ? b.source : undefined, mapping, fx, fallbackPeriod: typeof b.fallbackPeriod === "string" && /^\d{4}-\d{2}-01$/.test(b.fallbackPeriod) ? b.fallbackPeriod : undefined });
   } catch (e) {
-    return NextResponse.json({ error: e instanceof Error ? e.message : "We couldn't read that file." }, { status: 400 });
+    return NextResponse.json({ error: safeMessage(e, "We couldn't read that file.", '/api/royalties/import') }, { status: 400 });
   }
   if (!parsed.lines.length) return NextResponse.json({ error: parsed.missingRates.length ? `Add an exchange rate for ${parsed.missingRates.join(", ")}.` : "No rows with an amount, title and month were found. Check the columns you chose." }, { status: 400 });
 

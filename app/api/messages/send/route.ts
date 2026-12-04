@@ -5,6 +5,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { sendNewMessageEmail } from "@/lib/email";
 import { notifyServer } from "@/lib/notify-server";
 import { checkRateLimit, rateLimitResponse, getClientKey } from "@/lib/rate-limit";
+import { safeMessage } from "@/lib/security/api-error";
 
 export async function POST(req: NextRequest) {
   try {
@@ -49,7 +50,7 @@ export async function POST(req: NextRequest) {
       .select("id, body, sender_id, created_at")
       .single();
 
-    if (error) return isBlockedError(error) ? NextResponse.json({ error: BLOCKED_TEXT }, { status: 403 }) : NextResponse.json({ error: error.message }, { status: 500 });
+    if (error) return isBlockedError(error) ? NextResponse.json({ error: BLOCKED_TEXT }, { status: 403 }) : NextResponse.json({ error: safeMessage(error, undefined, '/api/messages/send') }, { status: 500 });
 
     await supabase
       .from("conversations")
@@ -100,7 +101,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ message: data });
   } catch (err) {
-    const message = err instanceof Error ? err.message : "Failed";
+    const message = safeMessage(err, "Failed", '/api/messages/send');
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }

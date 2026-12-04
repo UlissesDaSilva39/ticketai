@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { notifyUser } from "@/lib/notifications";
 import { tooMany } from "@/lib/security/route-guard";
+import { safeMessage } from "@/lib/security/api-error";
 
 type Params = { params: Promise<{ slug: string }> };
 
@@ -35,7 +36,7 @@ export async function POST(request: Request, { params }: Params) {
     if (error) {
       console.error("message insert failed:", error);
       return NextResponse.json(
-        { ok: false, error: error.message },
+        { ok: false, error: safeMessage(error, undefined, '/api/artists/[slug]/message') },
         { status: 500 }
       );
     }
