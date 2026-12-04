@@ -11,6 +11,7 @@ const FILTERS = [
   { id: "all", label: "All" },
   { id: "unread", label: "Unread" },
   { id: "applications", label: "Applications" },
+  { id: "deals", label: "Deals" },
 ] as const;
 type Filter = (typeof FILTERS)[number]["id"];
 
@@ -38,16 +39,29 @@ export default function InboxShell({ rows, children }: { rows: InboxRow[]; child
   const [q, setQ] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
   const [composing, setComposing] = useState(false);
+  // Open bookings with each person (GRID Services quotes/orders): the Deals filter and row badges.
+  const [deals, setDeals] = useState<Record<string, { label: string; stage: string }>>({});
+  useEffect(() => {
+    let live = true;
+    fetch("/api/messages/deals", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : { byUser: {} }))
+      .then((d) => live && setDeals(d.byUser ?? {}))
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [rows]);
 
   const shown = useMemo(() => {
     const needle = q.trim().toLowerCase();
     return rows.filter((r) => {
       if (filter === "unread" && !r.unread) return false;
       if (filter === "applications" && !r.isApplication) return false;
+      if (filter === "deals" && !deals[r.otherId]) return false;
       if (needle && !`${r.name} ${r.username ?? ""} ${r.lastBody}`.toLowerCase().includes(needle)) return false;
       return true;
     });
-  }, [rows, q, filter]);
+  }, [rows, q, filter, deals]);
 
   const unreadCount = rows.filter((r) => r.unread).length;
 
@@ -117,7 +131,7 @@ export default function InboxShell({ rows, children }: { rows: InboxRow[]; child
                       </button>
                     </>
                   ) : (
-                    "No conversations match."
+                    filter === "deals" ? "No open deals. Send a booking offer from any chat with the + button." : "No conversations match."
                   )}
                 </li>
               ) : (
@@ -145,6 +159,11 @@ export default function InboxShell({ rows, children }: { rows: InboxRow[]; child
                             </span>
                             {r.unread && <span aria-label="Unread" className="ml-auto h-2.5 w-2.5 flex-shrink-0 rounded-full bg-emerald-600" />}
                           </span>
+                          {deals[r.otherId] && (
+                            <span className={`mt-1 inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-bold ${deals[r.otherId].stage === "paid" ? "bg-emerald-50 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300" : "bg-amber-50 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300"}`} data-testid="deal-badge">
+                              💼 {deals[r.otherId].label}
+                            </span>
+                          )}
                         </span>
                       </Link>
                     </li>

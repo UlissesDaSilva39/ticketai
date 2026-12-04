@@ -30,3 +30,25 @@ test("new-chats meter", () => {
   assert.match(meter({ used: 1, limit: 30, tier: "pro" })!.upsell, /Premium/);
   assert.equal(meter({ used: 0, limit: Infinity, tier: "premium" }), null);
 });
+
+import { bookingLink, dealStage, isOpenDeal, quoteLinks } from "../../lib/messages/commerce";
+test("booking links round-trip and are found in messages", () => {
+  const l = bookingLink("https://x.app/", ID);
+  assert.equal(l, `https://x.app/services/dashboard?tab=quotes&quote=${ID}`);
+  assert.deepEqual(quoteLinks(`📋 Booking offer: Vocal mix · £60\n${l}`), [ID]);
+  assert.deepEqual(quoteLinks(`/services/dashboard?quote=${ID}&x=1 and again ?quote=${ID}`), [ID]);
+  assert.deepEqual(quoteLinks("?quote=nope"), []);
+});
+test("deal stages", () => {
+  assert.equal(dealStage("requested", null), "requested");
+  assert.equal(dealStage("offered", null), "offered");
+  assert.equal(dealStage("accepted", null), "awaiting_payment");
+  assert.equal(dealStage("accepted", "pending_payment"), "awaiting_payment");
+  assert.equal(dealStage("accepted", "in_progress"), "paid");
+  assert.equal(dealStage("accepted", "booked"), "paid");
+  assert.equal(dealStage("accepted", "completed"), "done");
+  assert.equal(dealStage("accepted", "refunded"), "closed");
+  assert.equal(dealStage("declined", null), "closed");
+  assert.equal(dealStage("expired", null), "closed");
+  assert.deepEqual(["requested", "offered", "awaiting_payment", "paid", "done", "closed"].map((s) => isOpenDeal(s as never)), [true, true, true, true, false, false]);
+});

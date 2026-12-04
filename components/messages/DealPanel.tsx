@@ -36,7 +36,7 @@ export default function DealPanel({ otherId, otherName, currentUserId }: { other
       .then((d) => {
         if (!live) return;
         setDeal(d);
-        window.dispatchEvent(new CustomEvent(DEAL_READY, { detail: { empty: !d || d.empty, demo: d?.demo ?? null } }));
+        window.dispatchEvent(new CustomEvent(DEAL_READY, { detail: { empty: !d || d.empty, demo: d?.demo ?? null, services: d?.services ?? [] } }));
       })
       .catch(() => undefined);
     const toggle = () => {

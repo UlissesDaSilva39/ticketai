@@ -4,10 +4,12 @@ import { useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { Plus, Send, ShieldCheck, ShoppingBag, Sparkles, X } from "lucide-react";
+import { Briefcase, Plus, Send, ShieldCheck, ShoppingBag, Sparkles, X } from "lucide-react";
+import BookingCard from "./BookingCard";
+import BookingForm from "./BookingForm";
 import ChatItemCard from "./ChatItemCard";
 import { DEAL_READY } from "./DealPanel";
-import { itemLinks, mentionsOffPlatformPayment, shareLink } from "@/lib/messages/commerce";
+import { itemLinks, mentionsOffPlatformPayment, quoteLinks, shareLink } from "@/lib/messages/commerce";
 import { gbp, ITEM_KINDS, type ShopItem } from "@/lib/posts/shop";
 
 type Message = {
@@ -67,6 +69,9 @@ export default function MessageThread({
   const [menu, setMenu] = useState<null | "menu" | "share">(null);
   const [mine, setMine] = useState<Record<string, ShopItem[]> | null>(null);
   const [demo, setDemo] = useState<{ pence: number; href: string } | null>(null);
+  const [theirServices, setTheirServices] = useState<ShopItem[]>([]);
+  const [booking, setBooking] = useState<null | { mode: "offer" | "request"; services: ShopItem[] }>(null);
+  const [noServices, setNoServices] = useState(false);
   const [tipHidden, setTipHidden] = useState(false);
   const tipKey = `grid:pay-tip:${conversationId}`;
 
@@ -76,7 +81,11 @@ export default function MessageThread({
         setTipHidden(localStorage.getItem(tipKey) === "1");
       } catch {}
     }, 0);
-    const ready = (e: Event) => setDemo((e as CustomEvent<{ demo: { pence: number; href: string } | null }>).detail.demo ?? null);
+    const ready = (e: Event) => {
+      const d = (e as CustomEvent<{ demo: { pence: number; href: string } | null; services?: ShopItem[] }>).detail;
+      setDemo(d.demo ?? null);
+      setTheirServices(d.services ?? []);
+    };
     window.addEventListener(DEAL_READY, ready);
     return () => {
       clearTimeout(t);
@@ -99,6 +108,18 @@ export default function MessageThread({
     if (mine) return;
     const d = await fetch("/api/posts/sellable", { cache: "no-store" }).then((r) => (r.ok ? r.json() : { items: {} })).catch(() => ({ items: {} }));
     setMine(d.items ?? {});
+  }
+  async function startOffer() {
+    let items = mine;
+    if (!items) {
+      const d = await fetch("/api/posts/sellable", { cache: "no-store" }).then((r) => (r.ok ? r.json() : { items: {} })).catch(() => ({ items: {} }));
+      items = d.items ?? {};
+      setMine(items);
+    }
+    const services = items?.service ?? [];
+    if (!services.length) return setNoServices(true);
+    setMenu(null);
+    setBooking({ mode: "offer", services });
   }
   function share(i: ShopItem) {
     const link = shareLink(window.location.origin, { kind: i.kind, id: i.id });
@@ -232,7 +253,8 @@ export default function MessageThread({
                           : "bg-gray-100 dark:bg-zinc-800 text-gray-900 dark:text-gray-100 rounded-bl-md")
                       }
                     >
-                      {m.body}
+                      {quoteLinks(m.body).length ? m.body.split("\n").filter((line) => !/[?&]quote=/.test(line)).join("\n") : m.body}
+                      {quoteLinks(m.body).map((q) => <BookingCard key={q} quoteId={q} />)}
                       {itemLinks(m.body).map((r) => `${r.kind}:${r.id}`).filter((k) => k in items).map((k) => <ChatItemCard key={k} item={items[k]} currentUserId={currentUserId} />)}
                       <div className={"text-[10px] mt-1 " + (mine ? "text-emerald-100" : "text-gray-500 dark:text-gray-400")}>
                         {timeShort(m.created_at)}
@@ -273,6 +295,15 @@ export default function MessageThread({
                 <button type="button" role="menuitem" onClick={openShare} className="w-full flex items-start gap-2 rounded-lg p-2 text-left hover:bg-emerald-50 dark:hover:bg-zinc-800">
                   <ShoppingBag className="w-4 h-4 text-emerald-600 mt-0.5" aria-hidden="true" /><span><b className="block text-gray-900 dark:text-white">Share something you sell</b><span className="text-xs text-gray-500">Beat, licence, service, merch, gear or tickets</span></span>
                 </button>
+                <button type="button" role="menuitem" onClick={startOffer} className="w-full flex items-start gap-2 rounded-lg p-2 text-left hover:bg-emerald-50 dark:hover:bg-zinc-800">
+                  <Briefcase className="w-4 h-4 text-emerald-600 mt-0.5" aria-hidden="true" /><span><b className="block text-gray-900 dark:text-white">Send a booking offer</b><span className="text-xs text-gray-500">Your service at your price; payment held by GRID</span></span>
+                </button>
+                {noServices && <p className="px-2 pb-2 text-xs text-gray-600 dark:text-gray-400">To send an offer, <Link href="/services/new" className="font-bold text-emerald-700 hover:underline">list a service</Link> first (2 minutes).</p>}
+                {theirServices.length > 0 && (
+                  <button type="button" role="menuitem" onClick={() => { setMenu(null); setBooking({ mode: "request", services: theirServices }); }} className="w-full flex items-start gap-2 rounded-lg p-2 text-left hover:bg-emerald-50 dark:hover:bg-zinc-800">
+                    <Briefcase className="w-4 h-4 text-emerald-600 mt-0.5" aria-hidden="true" /><span><b className="block text-gray-900 dark:text-white">Request a booking from {otherName.split(" ")[0]}</b><span className="text-xs text-gray-500">Ask for a price; you pay only if you accept</span></span>
+                  </button>
+                )}
                 {demo && (
                   <Link href={demo.href} role="menuitem" className="w-full flex items-start gap-2 rounded-lg p-2 text-left hover:bg-emerald-50 dark:hover:bg-zinc-800">
                     <Sparkles className="w-4 h-4 text-emerald-600 mt-0.5" aria-hidden="true" /><span><b className="block text-gray-900 dark:text-white">Send a paid demo · {gbp(demo.pence)}</b><span className="text-xs text-gray-500">{otherName.split(" ")[0]} replies within 7 days, or you&apos;re refunded</span></span>
@@ -325,6 +356,7 @@ export default function MessageThread({
           <Send className="h-4 w-4" />
         </button>
       </form>
+      {booking && <BookingForm mode={booking.mode} services={booking.services} conversationId={conversationId} otherName={otherName} onClose={() => setBooking(null)} onSent={(m) => { setMessages((prev) => (prev.some((x) => x.id === m.id) ? prev : [...prev, m])); router.refresh(); }} />}
     </div>
   );
 }

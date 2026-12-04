@@ -49,3 +49,29 @@ export function meter(a: { used: number; limit: number; tier: string }) {
     full: left === 0,
   };
 }
+
+// ---------- M2: booking requests in chat (GRID Services quotes, payment held by GRID) ----------
+const QUOTE = new RegExp(`[?&]quote=(${UUID})(?![\\w-])`, "gi");
+/** Booking requests linked in a message (they show as a live booking card). */
+export function quoteLinks(text: string): string[] {
+  return [...new Set([...text.matchAll(QUOTE)].map((m) => m[1].toLowerCase()))].slice(0, 2);
+}
+/** The link a booking message carries (also opens the quote in the Services dashboard). */
+export const bookingLink = (origin: string, quoteId: string) => `${origin.replace(/\/$/, "")}/services/dashboard?tab=quotes&quote=${quoteId}`;
+
+export type DealStage = "requested" | "offered" | "awaiting_payment" | "paid" | "done" | "closed";
+const ORDER_OPEN = ["in_progress", "delivered", "revision", "booked", "awaiting_balance", "performed", "disputed"];
+/** Where a booking stands, from the quote and (once accepted) its order. */
+export function dealStage(quoteStatus: string, orderStatus: string | null): DealStage {
+  if (quoteStatus === "requested") return "requested";
+  if (quoteStatus === "offered") return "offered";
+  if (quoteStatus === "accepted") {
+    if (!orderStatus || orderStatus === "pending_payment") return "awaiting_payment";
+    if (ORDER_OPEN.includes(orderStatus)) return "paid";
+    if (orderStatus === "completed") return "done";
+    return "closed";
+  }
+  return "closed";
+}
+/** Open deals (shown in the Deals filter): anything not finished or closed. */
+export const isOpenDeal = (s: DealStage) => s === "requested" || s === "offered" || s === "awaiting_payment" || s === "paid";
