@@ -5,8 +5,6 @@ import Link from "next/link";
 import { ShieldCheck, ShoppingBag } from "lucide-react";
 import { gbp, ownerHref, type ShopItem } from "@/lib/posts/shop";
 
-const LABEL: Record<ShopItem["kind"], string> = { listing: "Shop", gear: "Gear", service: "GRID Services", licence: "Licensing", event: "Tickets" };
-
 /** A GRID item shared in a chat, with the same checkout as everywhere else on GRID. */
 export default function ChatItemCard({ item, currentUserId, compact = false }: { item: ShopItem | null; currentUserId: string; compact?: boolean }) {
   const [busy, setBusy] = useState(false);
@@ -30,7 +28,7 @@ export default function ChatItemCard({ item, currentUserId, compact = false }: {
   const btn = "flex-1 inline-flex items-center justify-center rounded-full bg-emerald-600 hover:bg-emerald-700 px-3 py-1.5 text-xs font-bold text-white disabled:opacity-60";
   return (
     <div className={`${compact ? "" : "mt-2"} rounded-xl border border-gray-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 p-3 text-left text-gray-900 dark:text-gray-100`} data-testid="chat-item-card">
-      <p className="text-[10px] font-bold uppercase tracking-wide text-emerald-700 dark:text-emerald-400">{LABEL[item.kind]} · {item.label}</p>
+      <p className="text-[10px] font-bold uppercase tracking-wide text-emerald-700 dark:text-emerald-400">{item.kind === "service" ? "Hire · GRID Services" : item.label}</p>
       <div className="mt-1 flex items-center gap-3">
         {item.cover && !compact && (
           // eslint-disable-next-line @next/next/no-img-element
