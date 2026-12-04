@@ -9,6 +9,9 @@ import PostMenu, { Dialog, REPORT_REASONS } from "./PostMenu";
 import ConsentEmbed from "@/components/consent/ConsentEmbed";
 import { ctaFor, embedFor, isPublicNow, pieces, roleLabel as lookingRoleLabel, typeBadge } from "@/lib/posts/kinds";
 import { JUKE_GENRES } from "@/lib/juke/core";
+import { gbp, ownerHref, type ShopItem } from "@/lib/posts/shop";
+import { useRouter } from "next/navigation";
+import { ShoppingBag, ShieldCheck } from "lucide-react";
 
 // A genre picked from the list shows its name ("Afrobeats & Amapiano"); other tags show as #tag.
 const tagLabel = (t: string) => JUKE_GENRES.find((g) => g.id === t)?.label ?? `#${t}`;
@@ -26,9 +29,9 @@ import { eventDate, type SavedPost } from "@/components/grid/GridComposer";
 import { initials, roleLabel } from "@/lib/hooks/useMe";
 
 type Author = { name: string; username: string | null; avatar: string | null; role: string | null; genre: string | null; pro?: boolean; tier?: "pro" | "premium" };
-type FeedPost = SavedPost & { author_type?: string | null; boosted?: boolean; edited_at?: string | null; post_type?: string | null; link_url?: string | null; cta_kind?: string | null; cta_url?: string | null; credits?: string | null; tags?: string[] | null; release_date?: string | null; poll_options?: string[] | null; poll_closes_at?: string | null; poll?: PollState; looking_roles?: string[] | null; looking_where?: string | null; looking_when?: string | null; looking_budget?: string | null; audience?: string | null; publish_at?: string | null };
+type FeedPost = SavedPost & { author_type?: string | null; boosted?: boolean; edited_at?: string | null; post_type?: string | null; link_url?: string | null; cta_kind?: string | null; cta_url?: string | null; credits?: string | null; tags?: string[] | null; release_date?: string | null; poll_options?: string[] | null; poll_closes_at?: string | null; poll?: PollState; looking_roles?: string[] | null; looking_where?: string | null; looking_when?: string | null; looking_budget?: string | null; audience?: string | null; publish_at?: string | null; item_kind?: string | null; item_id?: string | null; item?: ShopItem | null };
 type PollState = { counts: number[]; total: number; pct: number[]; mine: number | null };
-type Tab = "all" | "following";
+type Tab = "all" | "following" | "shop";
 const HIDDEN_KEY = "grid:hidden-posts";
 const readHidden = (): string[] => {
   try {
@@ -101,7 +104,7 @@ export default function HomeFeed({ newPost, me }: { newPost: SavedPost | null; m
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async (offset: number) => {
-    const res = await fetch(`/api/feed?offset=${offset}&limit=${PAGE}${tab === "following" ? "&tab=following" : ""}`, { credentials: "include", cache: "no-store" });
+    const res = await fetch(`/api/feed?offset=${offset}&limit=${PAGE}${tab === "following" ? "&tab=following" : tab === "shop" ? "&tab=shop" : ""}`, { credentials: "include", cache: "no-store" });
     if (!res.ok) throw new Error("Could not load the feed.");
     return (await res.json()) as {
       posts: FeedPost[];
@@ -238,7 +241,7 @@ export default function HomeFeed({ newPost, me }: { newPost: SavedPost | null; m
 
   const tabs = (
     <div className="flex items-center gap-2" role="tablist" aria-label="Feed">
-      {([["all", "For you"], ["following", "Following"]] as const).map(([id, label]) => (
+      {([["all", "For you"], ["following", "Following"], ["shop", "Shop"]] as const).map(([id, label]) => (
         <button
           key={id}
           type="button"
@@ -290,8 +293,8 @@ export default function HomeFeed({ newPost, me }: { newPost: SavedPost | null; m
       <div className="space-y-4">
         {me && tabs}
         <div className="bg-white dark:bg-zinc-900 rounded-xl border border-gray-200 dark:border-zinc-800 p-8 text-center">
-          <p className="font-bold text-gray-900 dark:text-white">{tab === "following" ? "Nothing from people you follow yet" : "No posts yet"}</p>
-          <p className="text-sm text-gray-500 mt-1">{tab === "following" ? "Follow artists, producers and venues to see their updates here." : "Share your first update above, or follow some artists to fill your feed."}</p>
+          <p className="font-bold text-gray-900 dark:text-white">{tab === "following" ? "Nothing from people you follow yet" : tab === "shop" ? "Nothing for sale yet" : "No posts yet"}</p>
+          <p className="text-sm text-gray-500 mt-1">{tab === "following" ? "Follow artists, producers and venues to see their updates here." : tab === "shop" ? "Sell a beat, a service, a licence, gear or tickets: pick Sell in the post box above." : "Share your first update above, or follow some artists to fill your feed."}</p>
           {tab === "following" && <Link href="/network" className="mt-4 inline-block px-5 py-2 rounded-full text-sm font-bold text-white bg-emerald-600 hover:bg-emerald-700">Find people to follow</Link>}
         </div>
         {toastEl}
@@ -636,6 +639,7 @@ function PostCard({
           )}
 
           <PostExtras post={post} />
+          {post.item_kind && post.item !== undefined && <ShopCard item={post.item} isMine={isMine} signedIn={signedIn} />}
           {post.poll_options && post.poll_options.length > 1 && <PollView post={post} signedIn={signedIn} />}
           {post.looking_roles && post.looking_roles.length > 0 && <LookingView post={post} authorName={name} isMine={isMine} signedIn={signedIn} />}
 
@@ -996,3 +1000,85 @@ function AudienceNote({ post }: { post: FeedPost }) {
 }
 const isFuture = (ms: number) => ms > Date.now();
 const isScheduled = (p: FeedPost) => !!p.publish_at && isFuture(Date.parse(p.publish_at));
+
+const LICENCE_NAMES = { creator: ["Creator", "YouTube, TikTok, podcasts"], commercial: ["Commercial", "Ads & brand content"], sync: ["Sync", "Film, TV & games"] } as const;
+
+/** Product card on a Sell post: price, proof and one button into GRID's existing checkout. */
+function ShopCard({ item, isMine, signedIn }: { item: ShopItem | null; isMine: boolean; signedIn: boolean }) {
+  const offered = item?.licence ? (Object.keys(LICENCE_NAMES) as (keyof typeof LICENCE_NAMES)[]).filter((k) => item.licence![k] !== null) : [];
+  const [licence, setLicence] = useState<keyof typeof LICENCE_NAMES | null>(offered.includes("commercial") ? "commercial" : offered[0] ?? null);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const router = useRouter();
+  if (!item || !item.available) {
+    return <p className="mt-3 rounded-xl border border-dashed border-gray-300 dark:border-zinc-700 px-3 py-3 text-sm text-gray-500 flex items-center gap-2"><ShoppingBag className="w-4 h-4" aria-hidden="true" />This item is no longer on sale.</p>;
+  }
+  async function buy() {
+    if (!signedIn) return router.push("/login?redirect=/home");
+    setBusy(true);
+    setErr(null);
+    const r = await fetch("/api/marketplace/checkout", { method: "POST", headers: { "Content-Type": "application/json" }, credentials: "include", body: JSON.stringify({ listingId: item!.id }) }).catch(() => null);
+    const d = await r?.json().catch(() => ({}));
+    if (r?.status === 401) return router.push("/login?redirect=/home");
+    if (!r?.ok || !d?.url) { setBusy(false); setErr(d?.error || "Couldn't start checkout. Try again."); return; }
+    window.location.href = d.url;
+  }
+  const price = item.free ? "Free" : item.pricePence !== null ? gbp(item.pricePence) : null;
+  const primary = "inline-flex items-center justify-center gap-1.5 h-9 px-4 rounded-full text-sm font-bold text-white bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 whitespace-nowrap";
+  const secondaryCls = "inline-flex items-center justify-center h-9 px-4 rounded-full text-sm font-bold border border-emerald-600 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-900/20 whitespace-nowrap";
+  return (
+    <div className="mt-3 rounded-xl border border-gray-200 dark:border-zinc-700 overflow-hidden">
+      <div className="flex items-center gap-3 p-3">
+        {item.cover ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={item.cover} alt="" loading="lazy" className="w-16 h-16 rounded-lg object-cover flex-shrink-0 bg-gray-100" />
+        ) : <span className="w-16 h-16 rounded-lg bg-gradient-to-br from-emerald-500 to-emerald-800 text-white grid place-items-center flex-shrink-0"><ShoppingBag className="w-7 h-7" aria-hidden="true" /></span>}
+        <div className="flex-1 min-w-0">
+          <p className="text-[10px] font-bold uppercase tracking-wide text-emerald-700 dark:text-emerald-400">{item.label}</p>
+          <p className="text-sm font-bold text-gray-900 dark:text-white truncate">{item.title}</p>
+          <p className="text-xs text-gray-500 truncate">{[item.detail, item.proof].filter(Boolean).join(" · ")}</p>
+        </div>
+        {item.kind !== "licence" && price && (
+          <div className="text-right flex-shrink-0">
+            {item.priceFrom && <p className="text-[11px] text-gray-500 leading-none">From</p>}
+            <p className="text-lg font-extrabold text-gray-900 dark:text-white">{price}</p>
+          </div>
+        )}
+      </div>
+      {item.kind === "licence" && item.licence && (
+        <div className="px-3 pb-1 grid grid-cols-3 gap-2" role="radiogroup" aria-label="Licence type">
+          {(Object.keys(LICENCE_NAMES) as (keyof typeof LICENCE_NAMES)[]).map((k) => {
+            const p = item.licence![k];
+            const on = licence === k;
+            return (
+              <button key={k} type="button" role="radio" aria-checked={on} disabled={p === null} onClick={() => setLicence(k)}
+                className={`rounded-lg border p-2 text-center disabled:opacity-40 ${on ? "border-emerald-500 bg-emerald-50 dark:bg-emerald-900/20" : "border-gray-200 dark:border-zinc-700"}`}>
+                <span className="block text-xs font-bold text-gray-900 dark:text-white">{LICENCE_NAMES[k][0]}</span>
+                <span className="block text-[10px] text-gray-500 leading-tight">{LICENCE_NAMES[k][1]}</span>
+                <span className="block text-base font-extrabold mt-0.5 text-gray-900 dark:text-white">{p !== null ? gbp(p) : "—"}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+      <div className="px-3 pb-3 pt-2 flex flex-wrap items-center justify-between gap-2">
+        <p className="flex items-center gap-1.5 text-[11px] text-gray-500 min-w-0"><ShieldCheck className="w-3.5 h-3.5 text-emerald-600 flex-shrink-0" aria-hidden="true" />{item.safe}</p>
+        <div className="flex gap-2 ml-auto">
+          {isMine ? (
+            <Link href={ownerHref(item)} className={secondaryCls}>Manage your listing</Link>
+          ) : item.kind === "licence" ? (
+            licence && <Link href={`${item.action.href}?licence=${licence}`} className={primary}>License now · {gbp(item.licence![licence]!)}</Link>
+          ) : (
+            <>
+              {item.secondary && <Link href={item.secondary.href} className={secondaryCls}>{item.secondary.label}</Link>}
+              {item.action.checkout
+                ? <button type="button" onClick={buy} disabled={busy} className={primary}>{busy ? "Opening checkout…" : item.action.label}</button>
+                : <Link href={item.action.href} className={primary}>{item.action.label}</Link>}
+            </>
+          )}
+        </div>
+      </div>
+      {err && <p role="alert" className="px-3 pb-3 text-xs text-red-600">{err}</p>}
+    </div>
+  );
+}

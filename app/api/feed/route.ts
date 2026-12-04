@@ -3,6 +3,7 @@ import { createServerSupabase } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { hiddenUserIds, notInList } from "@/lib/privacy/blocks";
 import { pollResults, visibleTo } from "@/lib/posts/kinds";
+import { loadItems } from "@/lib/posts/shop-server";
 
 export async function GET(req: Request) {
   const supabase = await createServerSupabase();
@@ -16,6 +17,8 @@ export async function GET(req: Request) {
     "id, body, author_id, author_type, image_url, video_url, audio_url, audio_title, audio_artist, event_id, like_count, comment_count, share_count, created_at";
   // "Following" tab: only people you follow, plus your own posts.
   const followingOnly = url.searchParams.get("tab") === "following" && !!user;
+  // "Shop" tab: only posts with something to buy.
+  const shopOnly = url.searchParams.get("tab") === "shop";
   let authorFilter: string[] | null = null;
   if (followingOnly) {
     const { data: f } = await supabase.from("follows").select("target_id").eq("follower_id", user!.id).eq("target_type", "user").limit(2000);
@@ -44,14 +47,20 @@ export async function GET(req: Request) {
     if (authorFilter) q = q.in("author_id", authorFilter);
     if (hidden.length) q = q.not("author_id", "in", notInList(hidden));
     if (useAudience) q = q.or(audienceOr).or(publishOr);
+    if (shopOnly) q = q.eq("post_type", "sell");
     return q;
   };
   // Newer columns arrive with later migrations (edited_at: 20261208; post types: 20261228).
   // Until they're run, load what exists so the feed always works.
   const EXTRA_COLUMNS = "post_type, link_url, cta_kind, cta_url, credits, tags, release_date";
   const EXTRA_B = "poll_options, poll_closes_at, looking_roles, looking_where, looking_when, looking_budget";
-  let POST_COLUMNS = `${BASE_COLUMNS}, edited_at, ${EXTRA_COLUMNS}, ${EXTRA_B}, audience, publish_at`;
+  let POST_COLUMNS = `${BASE_COLUMNS}, edited_at, ${EXTRA_COLUMNS}, ${EXTRA_B}, audience, publish_at, item_kind, item_id`;
   let first = await query(POST_COLUMNS);
+  if (first.error && /item_kind|item_id/.test(first.error.message)) {
+    POST_COLUMNS = `${BASE_COLUMNS}, edited_at, ${EXTRA_COLUMNS}, ${EXTRA_B}, audience, publish_at`;
+    first = await query(POST_COLUMNS);
+  }
+  if (shopOnly && first.error) return NextResponse.json({ posts: [], authors: {}, liked: {}, following: {}, saved: {}, viewerId: user?.id ?? null });
   if (first.error && /audience|publish_at/.test(first.error.message)) {
     useAudience = false;
     POST_COLUMNS = `${BASE_COLUMNS}, edited_at, ${EXTRA_COLUMNS}, ${EXTRA_B}`;
@@ -69,12 +78,12 @@ export async function GET(req: Request) {
     POST_COLUMNS = BASE_COLUMNS;
     first = await query(POST_COLUMNS);
   }
-  const posts = first.data as unknown as { id: string; body: string | null; author_id: string; author_type: string | null; image_url: string | null; video_url: string | null; audio_url: string | null; audio_title: string | null; audio_artist: string | null; event_id: string | null; like_count: number | null; comment_count: number | null; share_count: number | null; created_at: string; edited_at?: string | null; post_type?: string | null; link_url?: string | null; cta_kind?: string | null; cta_url?: string | null; credits?: string | null; tags?: string[] | null; release_date?: string | null; poll_options?: string[] | null; poll_closes_at?: string | null; looking_roles?: string[] | null; looking_where?: string | null; looking_when?: string | null; looking_budget?: string | null; audience?: string | null; publish_at?: string | null }[] | null;
+  const posts = first.data as unknown as { id: string; body: string | null; author_id: string; author_type: string | null; image_url: string | null; video_url: string | null; audio_url: string | null; audio_title: string | null; audio_artist: string | null; event_id: string | null; like_count: number | null; comment_count: number | null; share_count: number | null; created_at: string; edited_at?: string | null; post_type?: string | null; link_url?: string | null; cta_kind?: string | null; cta_url?: string | null; credits?: string | null; tags?: string[] | null; release_date?: string | null; poll_options?: string[] | null; poll_closes_at?: string | null; looking_roles?: string[] | null; looking_where?: string | null; looking_when?: string | null; looking_budget?: string | null; audience?: string | null; publish_at?: string | null; item_kind?: string | null; item_id?: string | null }[] | null;
 
   // Boosted posts (Premium perk) are pinned at the top of the first page.
   type Row = NonNullable<typeof posts>[number] & { boosted?: boolean };
   let list: Row[] = posts || [];
-  if (offset === 0 && !followingOnly) {
+  if (offset === 0 && !followingOnly && !shopOnly) {
     const { data: boosts } = await supabase
       .from("post_boosts")
       .select("post_id, ends_at")
@@ -159,6 +168,10 @@ export async function GET(req: Request) {
     for (const row of s || []) saved[row.post_id] = true;
   }
 
+  // Product cards for Sell posts (only public listing fields).
+  const itemRefs = list.filter((p) => p.item_kind && p.item_id).map((p) => ({ kind: p.item_kind!, id: p.item_id! }));
+  const items = itemRefs.length ? await loadItems(itemRefs) : new Map();
+
   // Poll results (and the viewer's own vote) for polls on this page.
   const pollIds = list.filter((p) => Array.isArray(p.poll_options) && p.poll_options.length).map((p) => p.id);
   const polls: Record<string, { counts: number[]; total: number; pct: number[]; mine: number | null }> = {};
@@ -171,5 +184,8 @@ export async function GET(req: Request) {
     }
   }
 
-  return NextResponse.json({ posts: postsWithEvents.map((p) => (polls[p.id] ? { ...p, poll: polls[p.id] } : p)), authors, liked, following, saved, viewerId: user?.id ?? null });
+  return NextResponse.json({ posts: postsWithEvents.map((p) => {
+    const item = p.item_kind && p.item_id ? items.get(`${p.item_kind}:${p.item_id}`) ?? null : undefined;
+    return { ...p, ...(polls[p.id] ? { poll: polls[p.id] } : {}), ...(item !== undefined ? { item } : {}) };
+  }), authors, liked, following, saved, viewerId: user?.id ?? null });
 }
