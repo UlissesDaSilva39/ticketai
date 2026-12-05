@@ -175,7 +175,7 @@ export default function InboxShell({ rows, children }: { rows: InboxRow[]; child
           </aside>
 
           {/* RIGHT: the open conversation (hidden on phones when none is open) */}
-          <section className={`${activeId ? "flex" : "hidden md:flex"} min-h-0 flex-col`}>{children}</section>
+          <section className={`${activeId ? "flex" : "hidden md:flex"} min-h-0 min-w-0 flex-col`}>{children}</section>
         </div>
       </div>
 
