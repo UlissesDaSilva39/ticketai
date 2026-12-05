@@ -3,8 +3,8 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import { eventItem, licenceItem, listingItem, serviceItem, type ItemKind, type ShopItem } from "./shop";
 
-const LISTING_COLS = "id, seller_id, kind, title, price_pence, pay_what_you_want, cover_url, status, sales_count, condition, accepts_offers, shipping_pence, collection, quantity";
-const SERVICE_COLS = "id, seller_id, title, specialty, packages, mode, city, cover_url, status, rating_avg, rating_count, orders_completed";
+export const LISTING_COLS = "id, seller_id, kind, title, price_pence, pay_what_you_want, cover_url, status, sales_count, condition, accepts_offers, shipping_pence, collection, quantity";
+export const SERVICE_COLS = "id, seller_id, title, specialty, packages, mode, city, cover_url, status, rating_avg, rating_count, orders_completed";
 const LICENCE_COLS = "id, owner_id, track_title, artist_name, genre, cover_url, price_creator, price_commercial, price_sync, deals_count, status";
 const EVENT_COLS = "id, organizer_id, title, start_date, venue_name, venue_city, hero_image, ticket_types, status";
 
