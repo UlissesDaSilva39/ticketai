@@ -11,7 +11,7 @@ const HIDE_KEY = "grid:promo-post:hidden-until";
 type Tier = "free" | "pro" | "premium";
 
 /** A "Promoted" post from GRID inviting free members to Pro, and Pro members to Premium. */
-export default function PromoPost() {
+export default function PromoPost({ compact = false }: { compact?: boolean }) {
   const { me } = useMe();
   const [tier, setTier] = useState<Tier | null>(null);
   const [hidden, setHidden] = useState(true);
@@ -66,7 +66,7 @@ export default function PromoPost() {
         </span>
       </div>
       <p className="mt-3 text-sm text-gray-800 dark:text-gray-200"><b>{headline}</b> {body}</p>
-      <ul className="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-1 text-xs text-gray-700 dark:text-gray-300">
+      <ul className={`mt-2 grid grid-cols-1 ${compact ? "" : "sm:grid-cols-2"} gap-1 text-xs text-gray-700 dark:text-gray-300`}>
         {perks.map((x) => <li key={x} className="flex items-center gap-1"><Check className="w-3.5 h-3.5 shrink-0 text-emerald-600" aria-hidden="true" />{x}</li>)}
       </ul>
       <div className="mt-3 flex flex-wrap gap-2">
