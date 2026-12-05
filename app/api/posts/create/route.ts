@@ -5,7 +5,7 @@ import { safeMessage } from "@/lib/security/api-error";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { notifyServer } from "@/lib/notify-server";
 import { hiddenUserIds } from "@/lib/privacy/blocks";
-import { checkAudienceSchedule, checkExtras, checkPollAndLooking, mentionsIn, typeBadge } from "@/lib/posts/kinds";
+import { checkAudienceSchedule, checkExtras, checkPollAndLooking, checkWanted, mentionsIn, typeBadge } from "@/lib/posts/kinds";
 import { isItemKind, storedKind } from "@/lib/posts/shop";
 import { ownedItem } from "@/lib/posts/shop-server";
 
@@ -54,6 +54,10 @@ export async function POST(req: NextRequest) {
   if ("error" in partC) return NextResponse.json({ error: partC.error }, { status: 400 });
   const isC = partC.cols.audience !== "everyone" || !!partC.cols.publish_at;
   const isD = extras.cols.post_type === "sell";
+  const isW = extras.cols.post_type === "wanted";
+  const wanted = isW ? checkWanted(payload) : null;
+  if (wanted && "error" in wanted) return NextResponse.json({ error: wanted.error }, { status: 400 });
+  if (isW && !body) return NextResponse.json({ error: "Describe what you're looking for." }, { status: 400 });
   if ((extras.cols.post_type === "poll" || extras.cols.post_type === "looking_for") && !body) {
     return NextResponse.json({ error: extras.cols.post_type === "poll" ? "Write your question." : "Describe what you're looking for." }, { status: 400 });
   }
@@ -155,13 +159,14 @@ export async function POST(req: NextRequest) {
   };
   const COLS = "id, author_id, author_type, artist_slug, body, event_id, image_url, video_url, audio_url, audio_title, audio_artist, like_count, comment_count, share_count, created_at";
   const isB = extras.cols.post_type === "poll" || extras.cols.post_type === "looking_for";
-  const EXTRA_COLS = ", post_type, link_url, cta_kind, cta_url, credits, tags, release_date" + (isB ? ", poll_options, poll_closes_at, looking_roles, looking_where, looking_when, looking_budget" : "") + (isC ? ", audience, publish_at" : "") + (isD ? ", item_kind, item_id" : "");
+  const EXTRA_COLS = ", post_type, link_url, cta_kind, cta_url, credits, tags, release_date" + (isB ? ", poll_options, poll_closes_at, looking_roles, looking_where, looking_when, looking_budget" : "") + (isC ? ", audience, publish_at" : "") + (isD ? ", item_kind, item_id" : "") + (isW ? ", wanted_kind, wanted_licence, wanted_budget_pence, wanted_by" : "");
   let { data, error } = await supabase
     .from("posts")
     .insert({
       ...baseRow, ...extras.cols, ...partB.cols,
       ...(isC ? partC.cols : {}),
       ...(itemCols ?? {}),
+      ...(wanted && "cols" in wanted ? wanted.cols : {}),
       // A scheduled post takes its place in the feed at the time it goes live.
       ...(partC.cols.publish_at ? { created_at: partC.cols.publish_at } : {}),
       mentions: mentioned.length ? mentioned.map((m) => m.id) : null,
@@ -169,7 +174,7 @@ export async function POST(req: NextRequest) {
     .select(COLS + EXTRA_COLS)
     .single();
   // Before the post-types SQL is run, save the post without the new details.
-  if (error && /post_type|link_url|cta_|credits|tags|release_date|mentions|poll_|looking_|audience|publish_at|item_|posts_type_check|schema cache/i.test(error.message)) {
+  if (error && /post_type|link_url|cta_|credits|tags|release_date|mentions|poll_|looking_|audience|publish_at|item_|wanted_|posts_type_check|schema cache/i.test(error.message)) {
     if (extras.cols.post_type !== "update" || extras.cols.link_url || isC) {
       return NextResponse.json({ error: "New post types are being switched on. Please post it as an Update for now." }, { status: 503 });
     }
