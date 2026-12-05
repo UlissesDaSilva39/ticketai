@@ -44,4 +44,6 @@ export const ACTIVITY: Record<string, string> = {
   "member.invite": "invited", "member.accept": "joined", "member.decline": "declined the invitation",
   "member.role": "changed the role of", "member.remove": "removed", "member.leave": "left the team", "owner.transfer": "made the owner:",
   "contact.create": "added a contact", "contact.delete": "deleted a contact", "contact.export": "downloaded the contacts", "task.create": "added a task", "task.done": "completed a task",
+  "booking.create": "added to the calendar", "booking.confirmed": "confirmed", "booking.cancelled": "cancelled", "booking.pencil": "pencilled", "booking.delete": "removed from the calendar",
+  "contract.create": "started a contract", "contract.sent": "marked as sent", "contract.signed": "marked as signed", "contract.cancelled": "cancelled the contract", "contract.delete": "deleted a draft contract",
 };

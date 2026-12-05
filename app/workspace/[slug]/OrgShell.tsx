@@ -3,7 +3,7 @@ import { Building2 } from "lucide-react";
 import { kindLabel, roleLabel, type Role } from "@/lib/orgs/core";
 import type { Org } from "@/lib/orgs/server";
 
-const TABS = [{ id: "", label: "Overview" }, { id: "contacts", label: "Contacts" }, { id: "tasks", label: "Tasks" }, { id: "team", label: "Team" }];
+const TABS = [{ id: "", label: "Overview" }, { id: "contacts", label: "Contacts" }, { id: "tasks", label: "Tasks" }, { id: "calendar", label: "Calendar" }, { id: "contracts", label: "Contracts" }, { id: "team", label: "Team" }];
 
 /** Header and tabs for one organisation (same look as the rest of GRID). */
 export default function OrgShell({ org, role, tab, children }: { org: Org; role: Role; tab: string; children: React.ReactNode }) {
