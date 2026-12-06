@@ -22,7 +22,7 @@ import ProBadge from "@/components/ProBadge";
 import { LiveNowStrip, LiveSidebarLink } from "@/components/home/LiveNow";
 import SponsoredCard from "@/components/ads/SponsoredCard";
 import StartEarning from "@/components/home/StartEarning";
-import { Bot, BarChart3, Coins, Headphones, Link2, Mic2, Rocket, Wallet, Sparkles, LayoutGrid } from "lucide-react";
+import { Bot, BarChart3, Coins, Headphones, Link2, Mic2, Rocket, Wallet, Sparkles, LayoutGrid, PenLine } from "lucide-react";
 
 const NAV_LINK = "flex items-center gap-3 px-2.5 py-2 rounded-lg hover:bg-emerald-50/70 dark:hover:bg-zinc-800 transition-colors group";
 
@@ -155,6 +155,7 @@ export default function HomePage() {
                 <li><Link href="/insights" className={NAV_LINK}><BarChart3 className="w-5 h-5 text-emerald-600" aria-hidden="true" /> <span className="group-hover:text-emerald-700 dark:group-hover:text-emerald-400">Insights</span></Link></li>
                 <li><Link href="/royalties" className={NAV_LINK}><Coins className="w-5 h-5 text-emerald-600" aria-hidden="true" /> <span className="group-hover:text-emerald-700 dark:group-hover:text-emerald-400">Royalties</span></Link></li>
                 <li><Link href="/submit" className={NAV_LINK}><Mic2 className="w-5 h-5 text-emerald-600" aria-hidden="true" /> <span className="group-hover:text-emerald-700 dark:group-hover:text-emerald-400">Pitch your track</span></Link></li>
+                <li><Link href="/writers" className={NAV_LINK}><PenLine className="w-5 h-5 text-emerald-600" aria-hidden="true" /> <span className="group-hover:text-emerald-700 dark:group-hover:text-emerald-400">Writers Room</span></Link></li>
                 <li><Link href="/juke" className={NAV_LINK}><Sparkles className="w-5 h-5 text-emerald-600" aria-hidden="true" /> <span className="group-hover:text-emerald-700 dark:group-hover:text-emerald-400">JUKE: For you</span></Link></li>
                 <li><Link href="/boost" className={NAV_LINK}><Rocket className="w-5 h-5 text-emerald-600" aria-hidden="true" /> <span className="group-hover:text-emerald-700 dark:group-hover:text-emerald-400">Boost</span></Link></li>
                 <li><Link href="/marketplace" className={NAV_LINK}><MarketIcon className="w-5 h-5 text-emerald-600" /> <span className="group-hover:text-emerald-700 dark:group-hover:text-emerald-400">Marketplace</span></Link></li>

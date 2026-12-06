@@ -28,6 +28,7 @@ export const TOOL_GROUPS: ToolGroup[] = [
       { name: "Royalties", path: "/royalties", blurb: "Track what your music earns everywhere." },
       { name: "Rights", path: "/rights", blurb: "Your songs, recordings and who owns what." },
       { name: "Splits", path: "/splits", blurb: "Agree release splits with your collaborators." },
+      { name: "Writers Room", path: "/writers", blurb: "Co-write songs, agree and sign split sheets." },
     ],
   },
   {
