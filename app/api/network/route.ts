@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createServerSupabase } from "@/lib/supabase/server";
+import { hiddenUserIds } from "@/lib/privacy/blocks";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getEntitlements } from "@/lib/entitlements/server";
 import { roleLabel } from "@/lib/display";
@@ -34,6 +35,8 @@ export async function GET() {
   } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
 
+  // People I blocked or who blocked me never appear anywhere on My Network.
+  const hidden = new Set(await hiddenUserIds(user.id));
   const [{ data: me }, { data: friendships }, { data: following }, { count: followers }, { count: events }] = await Promise.all([
     supabase.from("profiles").select("genre, city").eq("id", user.id).maybeSingle(),
     supabase.from("friendships").select("user_id, friend_id, status, created_at").or(`user_id.eq.${user.id},friend_id.eq.${user.id}`),
@@ -57,10 +60,11 @@ export async function GET() {
 
   // Invitations
   const incomingIds = incoming.map((i) => i.id);
-  const { data: inviters } = incomingIds.length ? await supabase.from("profiles").select(COLS).in("id", incomingIds) : { data: [] as Row[] };
+  const { data: inviterRows } = incomingIds.length ? await supabase.from("profiles").select(COLS).in("id", incomingIds) : { data: [] as Row[] };
+  const inviters = ((inviterRows ?? []) as Row[]).filter((p) => !hidden.has(p.id));
 
   // Suggestion pool: public members I'm not connected to and don't follow yet.
-  const exclude = new Set([user.id, ...connected, ...sent, ...incomingIds, ...followingSet]);
+  const exclude = new Set([user.id, ...connected, ...sent, ...incomingIds, ...followingSet, ...hidden]);
   const { data: pool } = await supabase
     .from("profiles")
     .select(COLS)
@@ -106,7 +110,7 @@ export async function GET() {
         [f.user_id, f.friend_id],
         [f.friend_id, f.user_id],
       ] as const) {
-        if (!shownIds.includes(person) || !connected.has(other)) continue;
+        if (!shownIds.includes(person) || !connected.has(other) || hidden.has(other)) continue;
         if (!theirConnections.has(person)) theirConnections.set(person, new Set());
         theirConnections.get(person)!.add(other);
       }
@@ -129,7 +133,7 @@ export async function GET() {
     .order("viewed_at", { ascending: false })
     .limit(50);
   const latestByViewer = new Map<string, string>();
-  for (const v of viewRows ?? []) if (!latestByViewer.has(v.viewer_id)) latestByViewer.set(v.viewer_id, v.viewed_at);
+  for (const v of viewRows ?? []) if (!hidden.has(v.viewer_id) && !latestByViewer.has(v.viewer_id)) latestByViewer.set(v.viewer_id, v.viewed_at);
   const viewerIds = [...latestByViewer.keys()].slice(0, 10);
   const { data: viewerProfiles } = viewerIds.length
     ? await admin.from("profiles").select("id, full_name, username, avatar_url, headline, role, genre, city").in("id", viewerIds)
@@ -173,7 +177,7 @@ export async function GET() {
       connections: connected.size,
       following: followingSet.size,
       followers: followers ?? 0,
-      invitations: incoming.length,
+      invitations: inviters.length,
       sent: sent.size,
       events: events ?? 0,
       pages: pagesCount,
