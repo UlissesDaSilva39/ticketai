@@ -4,6 +4,8 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { rateLimit } from "@/lib/rate-limit";
 import { UUID } from "@/lib/privacy/blocks";
 import { access, activity, canWork, currentSheet, DEMO_BUCKET, people, sheetHash, writers } from "@/lib/writers/server";
+import { listingIncome } from "@/lib/writers/licensing";
+import { TEMPLATE_NAME, type CowriteFields } from "@/lib/writers/agreements";
 
 export const dynamic = "force-dynamic";
 type Row = Record<string, unknown>;
@@ -31,6 +33,18 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
     return NextResponse.json({ invitedOnly: true, song: { id, title: song.title, genre: song.genre }, owner: ppl.get(song.owner_id as string), role: mine?.role ?? null });
   }
   const admin = createAdminClient();
+  const [agreements, wlRes] = await Promise.all([
+    quiet(admin.from("writer_agreements").select("id, template, version, status, fields, created_by, created_at").eq("song_id", id).neq("status", "void").order("created_at", { ascending: false }).limit(30)),
+    admin.from("writer_song_listings").select("listing_id, lead_id").eq("song_id", id).maybeSingle(),
+  ]);
+  const agrIds = agreements.map((x) => x.id as string);
+  const [agrParties, agrSigs] = agrIds.length ? await Promise.all([
+    quiet(admin.from("writer_agreement_parties").select("agreement_id, user_id").in("agreement_id", agrIds)),
+    quiet(admin.from("writer_agreement_signatures").select("agreement_id, user_id").in("agreement_id", agrIds)),
+  ]) : [[], []];
+  const wl = wlRes.error ? null : wlRes.data;
+  const { data: listingRow } = wl ? await admin.from("licence_listings").select("id, status, price_creator, price_commercial, price_sync, deals_count, artist_name").eq("id", wl.listing_id).maybeSingle() : { data: null };
+  const income = wl ? (await listingIncome(admin, user.id, [wl.listing_id as string])).get(wl.listing_id as string) ?? { mine: 0, total: 0, sales: 0 } : null;
   const [notes, demos, history, cur] = await Promise.all([
     quiet(admin.from("writer_song_notes").select("id, author_id, kind, body, created_at").eq("song_id", id).order("created_at", { ascending: false }).limit(60)),
     quiet(admin.from("writer_song_demos").select("id, uploader_id, title, file_path, created_at").eq("song_id", id).order("created_at", { ascending: false }).limit(30)),
@@ -48,6 +62,13 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
     notes: notes.map((n) => ({ id: n.id, kind: n.kind, body: n.body, at: n.created_at, author: n.author_id ? ppl.get(n.author_id as string) ?? null : null })),
     demos: demos.map((d, i) => ({ id: d.id, title: d.title, at: d.created_at, by: d.uploader_id ? ppl.get(d.uploader_id as string)?.name ?? null : null, url: signed[i]?.signedUrl ?? null })),
     lyricsHistory: history.map((h) => ({ version: h.version, at: h.created_at, by: h.editor_id ? ppl.get(h.editor_id as string)?.name ?? null : null })),
+    agreements: agreements.map((x) => ({
+      id: x.id, template: x.template, name: TEMPLATE_NAME[x.template as "cowrite"], version: x.version, status: x.status, mine: x.created_by === user.id,
+      sheetVersion: x.template === "cowrite" ? (x.fields as CowriteFields).sheetVersion : null,
+      parties: agrParties.filter((p) => p.agreement_id === x.id).length, signed: agrSigs.filter((p) => p.agreement_id === x.id).length,
+      needsMe: x.status === "pending" && agrParties.some((p) => p.agreement_id === x.id && p.user_id === user.id) && !agrSigs.some((p) => p.agreement_id === x.id && p.user_id === user.id),
+    })),
+    listing: listingRow ? { id: listingRow.id, status: listingRow.status, artistName: listingRow.artist_name, prices: { creator: listingRow.price_creator, commercial: listingRow.price_commercial, sync: listingRow.price_sync }, sales: income?.sales ?? 0, myEarnedPence: income?.mine ?? 0, totalPence: income?.total ?? 0, leadId: wl!.lead_id } : null,
     sheet: cur ? {
       id: cur.sheet.id, version: cur.sheet.version, status: cur.sheet.status, masterNote: cur.sheet.master_note, createdAt: cur.sheet.created_at, lockedAt: cur.sheet.locked_at,
       shares: cur.shares.map((s) => {

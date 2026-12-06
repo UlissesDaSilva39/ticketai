@@ -3,10 +3,12 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { AlertTriangle, ArrowLeft, BadgePoundSterling, Check, Clock, Download, FileSignature, History, Lock, MessageSquare, Music2, PenLine, Plus, Search, Share2, Upload, X } from "lucide-react";
+import { ArrowLeft, BadgePoundSterling, Check, Clock, Download, FileSignature, History, Lock, MessageSquare, Music2, PenLine, Plus, Search, Share2, Upload, X } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { WRITER_ROLES, checkShares, roleName, type WriterRole } from "@/lib/writers/core";
 import { Face, Faces, type Who } from "@/components/writers/Avatars";
+import AgreementsTab, { type AgreementRow } from "./AgreementsTab";
+import LicenseTab from "./LicenseTab";
 
 type Member = Who & { role: string; status: string };
 type Share = Who & { role: string; pct: number; pro: string | null; ipi: string | null; signedAt: string | null; typedName: string | null };
@@ -19,6 +21,8 @@ type Room = {
   demos?: { id: string; title: string; at: string; by: string | null; url: string | null }[];
   lyricsHistory?: { version: number; at: string; by: string | null }[];
   sheet?: { id: string; version: number; status: string; masterNote: string | null; createdAt: string; lockedAt: string | null; shares: Share[] } | null;
+  agreements?: AgreementRow[];
+  listing?: { id: string; status: string; artistName: string; prices: { creator: number | null; commercial: number | null; sync: number | null }; sales: number; myEarnedPence: number; totalPence: number; leadId: string } | null;
 };
 type Tab = "lyrics" | "demos" | "splits" | "agreements" | "license";
 
@@ -86,6 +90,8 @@ export default function SongRoom({ id }: { id: string }) {
           <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => setTab(t)} className={`px-3 py-3 text-sm font-semibold whitespace-nowrap inline-flex items-center gap-1.5 border-b-2 ${tab === t ? "border-emerald-600 text-emerald-700 dark:text-emerald-400" : "border-transparent text-gray-600 dark:text-gray-400 hover:text-gray-900"}`}>
             <Icon className="w-4 h-4" aria-hidden="true" />{label}
             {t === "splits" && r.sheet && r.sheet.status !== "signed" && <span className="ml-1 w-2 h-2 rounded-full bg-amber-500" aria-label="needs signatures" />}
+            {t === "agreements" && (r.agreements ?? []).some((x) => x.needsMe) && <span className="ml-1 w-2 h-2 rounded-full bg-amber-500" aria-label="needs your signature" />}
+            {t === "license" && r.listing?.status === "active" && <span className="ml-1 text-[9px] font-bold uppercase bg-emerald-600 text-white rounded px-1">On sale</span>}
           </button>
         ))}
       </div>
@@ -95,7 +101,11 @@ export default function SongRoom({ id }: { id: string }) {
           {tab === "lyrics" && <Lyrics r={r} onSaved={load} />}
           {tab === "demos" && <Demos r={r} onSaved={load} />}
           {tab === "splits" && <Splits r={r} writers={writers} onSaved={load} />}
-          {(tab === "agreements" || tab === "license") && <ComingNext tab={tab} />}
+          {tab === "agreements" && <AgreementsTab songId={id} rows={r.agreements ?? []} sheetSigned={r.sheet?.status === "signed"} sheetVersion={r.sheet?.version ?? null} writers={writers} meId={r.me!.id} openId={sp.get("a")} onChanged={load} />}
+          {tab === "license" && <LicenseTab songId={id} isLead={!!r.me?.isOwner} leadName={r.owner?.name ?? "The Lead Writer"} stage={r.song.stage ?? "writing"} sheetSigned={r.sheet?.status === "signed"}
+            shares={(r.sheet?.shares ?? []).map((x) => ({ id: x.id, name: x.name, pct: x.pct }))}
+            agreementSigned={(r.agreements ?? []).some((x) => x.template === "cowrite" && x.status === "signed" && x.sheetVersion === r.sheet?.version && r.sheet?.status === "signed")}
+            demos={(r.demos ?? []).map((d) => ({ id: d.id, title: d.title }))} listing={r.listing ?? null} defaultArtist={writers.map((w) => w.name).join(" & ")} onChanged={load} />}
         </div>
         <aside className="col-span-12 lg:col-span-4 space-y-4 min-w-0">
           <Notes r={r} onSaved={load} />
@@ -312,17 +322,6 @@ function Splits({ r, writers, onSaved }: { r: Room; writers: Who[]; onSaved: () 
         <button type="button" onClick={() => { setRows(initial); setEditing(true); setMsg(null); }} className="rounded-full border border-gray-300 dark:border-zinc-700 text-sm font-bold px-4 py-2 hover:border-emerald-500">Propose a change</button>
       </div>
       <p className="mt-3 text-xs text-gray-500 flex items-center gap-1"><Lock className="w-3.5 h-3.5" aria-hidden="true" />Once everyone signs, the sheet is locked. A change needs everyone to sign again, and every version is kept.</p>
-    </section>
-  );
-}
-
-function ComingNext({ tab }: { tab: "agreements" | "license" }) {
-  return (
-    <section className={`${card} p-6 text-center`} data-testid="coming-next">
-      {tab === "agreements" ? <FileSignature className="w-8 h-8 mx-auto text-emerald-600" aria-hidden="true" /> : <BadgePoundSterling className="w-8 h-8 mx-auto text-emerald-600" aria-hidden="true" />}
-      <h2 className="mt-2 font-bold text-gray-900 dark:text-white">{tab === "agreements" ? "Co-writing agreements are coming next" : "Licensing is coming next"}</h2>
-      <p className="mt-1 text-sm text-gray-500 max-w-md mx-auto">{tab === "agreements" ? "Create a Co-Writing & Split Agreement or an Arranger Agreement from GRID templates, filled in from this room, and sign it together." : "When everyone has signed the split sheet, publish the song on GRID Licensing as a one-stop track. Each sale is paid to every writer in their share automatically."}</p>
-      <p className="mt-3 text-[11px] text-gray-500 inline-flex items-center gap-1"><AlertTriangle className="w-3.5 h-3.5" aria-hidden="true" />Templates, not legal advice.</p>
     </section>
   );
 }

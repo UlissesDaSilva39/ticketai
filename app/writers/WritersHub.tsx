@@ -6,9 +6,10 @@ import { useRouter } from "next/navigation";
 import { BadgePoundSterling, Check, Crown, FileSignature, Music2, PenLine, Plus, Users, X } from "lucide-react";
 import { STAGES, WRITER_ROLES, stageIndex } from "@/lib/writers/core";
 import { Faces, type Who } from "@/components/writers/Avatars";
+import { gbp } from "@/lib/posts/shop";
 
-type Song = { id: string; title: string; genre: string | null; stage: string; updatedAt: string; mine: boolean; invited: boolean; invitedBy: string | null; inviteRole: string | null; writers: Who[]; sheet: { status: string; signed: number; total: number; needsMe: boolean } | null };
-type Data = { ready: boolean; songs: Song[]; invites: Song[]; limit: number | null; owned: number; tier: string };
+type Song = { id: string; title: string; genre: string | null; stage: string; earnings: { mine: number; total: number; sales: number } | null; updatedAt: string; mine: boolean; invited: boolean; invitedBy: string | null; inviteRole: string | null; writers: Who[]; sheet: { status: string; signed: number; total: number; needsMe: boolean } | null };
+type Data = { ready: boolean; songs: Song[]; invites: Song[]; limit: number | null; owned: number; tier: string; earnedPence?: number; sales?: number };
 
 const card = "bg-white dark:bg-zinc-900 rounded-xl border border-gray-200 dark:border-zinc-800 shadow-sm";
 const GRADS = ["from-sky-400 to-indigo-700", "from-amber-400 to-rose-600", "from-emerald-400 to-emerald-800", "from-fuchsia-400 to-purple-800", "from-orange-300 to-red-700"];
@@ -20,9 +21,11 @@ function nextStep(s: Song): { label: string; href: string; main: boolean } {
   if (s.writers.length < 2) return { label: "Invite a co-writer", href: `${base}?invite=1`, main: false };
   if (!s.sheet) return { label: "Agree splits", href: `${base}?tab=splits`, main: true };
   if (s.sheet.status !== "signed") return { label: "See split sheet", href: `${base}?tab=splits`, main: false };
-  return { label: "Open song", href: base, main: false };
+  if (s.earnings) return { label: "See earnings", href: `${base}?tab=license`, main: false };
+  return { label: "License it", href: `${base}?tab=license`, main: true };
 }
 function statusLine(s: Song) {
+  if (s.earnings) return `Licensed ${s.earnings.sales} time${s.earnings.sales === 1 ? "" : "s"} · ${gbp(s.earnings.mine)} earned`;
   if (s.sheet && s.sheet.status !== "signed") return `Splits: ${s.sheet.signed} of ${s.sheet.total} signed`;
   if (s.sheet?.status === "signed") return "Splits signed by everyone";
   return s.genre ? s.genre : "Writing";
@@ -66,13 +69,13 @@ export default function WritersHub({ rail }: { rail: React.ReactNode }) {
         <section className="rounded-2xl bg-gradient-to-br from-emerald-700 via-emerald-800 to-zinc-950 text-white p-6" data-testid="writers-hero">
           <p className="text-xs font-bold uppercase tracking-widest text-emerald-200">GRID Writers Room</p>
           <h1 className="text-2xl font-bold mt-1">Write together. Split fairly. Get paid.</h1>
-          <p className="text-emerald-50/90 mt-2 text-sm">For composers, lyricists, arrangers and producers: co-write songs, agree splits and sign them, all in GRID.</p>
+          <p className="text-emerald-50/90 mt-2 text-sm">For composers, lyricists, arrangers and producers: co-write songs, agree splits, sign agreements and license your music, all in GRID.</p>
           <div className="mt-4 flex flex-wrap gap-3">
             <button type="button" onClick={() => { setErr(""); setCreating(true); }} className="px-5 py-2.5 rounded-full font-bold bg-white text-emerald-800 hover:bg-emerald-50 inline-flex items-center gap-1"><Plus className="w-4 h-4" aria-hidden="true" />Start a song</button>
             <Link href="/network" className="px-5 py-2.5 rounded-full font-bold border-2 border-white/70 hover:bg-white/10 inline-flex items-center gap-1"><Users className="w-4 h-4" aria-hidden="true" />Find co-writers</Link>
           </div>
           <div className="mt-5 grid grid-cols-4 gap-2 text-center text-[11px]">
-            {[[PenLine, "Write"], [Users, "Split"], [FileSignature, "Sign"], [BadgePoundSterling, "License"]].map(([I, l], i) => { const Icon = I as typeof PenLine; return <div key={l as string} className="rounded-lg bg-white/10 py-2"><Icon className="w-4 h-4 mx-auto" aria-hidden="true" /><b className="block mt-1">{i + 1}. {l as string}</b>{i === 3 && <span className="block text-[9px] text-emerald-200">coming soon</span>}</div>; })}
+            {[[PenLine, "Write"], [Users, "Split"], [FileSignature, "Sign"], [BadgePoundSterling, "License"]].map(([I, l], i) => { const Icon = I as typeof PenLine; return <div key={l as string} className="rounded-lg bg-white/10 py-2"><Icon className="w-4 h-4 mx-auto" aria-hidden="true" /><b className="block mt-1">{i + 1}. {l as string}</b></div>; })}
           </div>
         </section>
 
@@ -123,11 +126,19 @@ export default function WritersHub({ rail }: { rail: React.ReactNode }) {
       <aside className="col-span-12 lg:col-span-3 space-y-4 min-w-0" aria-label="About the Writers Room">
         <section className={`${card} p-4`}>
           <h2 className="text-xs font-bold uppercase tracking-wide text-gray-500">How the Writers Room works</h2>
-          {["Start a song room and invite co-writers", "Write lyrics, share demos and notes together", "Agree splits. Everyone signs the split sheet in GRID", "Download the signed sheet and register the song with your society (e.g. PRS for Music)"].map((x, i) => (
+          {["Start a song room and invite co-writers", "Write lyrics, share demos and notes together", "Agree splits. Everyone signs the split sheet in GRID", "Sign a co-writing agreement from our templates", "License it on GRID. Each writer is paid their share automatically"].map((x, i) => (
             <p key={x} className="mt-2 text-sm text-gray-800 dark:text-gray-200 flex gap-2"><span className="w-5 h-5 shrink-0 rounded-full bg-emerald-600 text-white text-[10px] font-bold grid place-items-center">{i + 1}</span>{x}</p>
           ))}
-          <p className="mt-3 text-[11px] text-gray-500">Coming next: co-writing agreements, licensing your songs with automatic split payments, and briefs from film, TV and brands.</p>
+          <p className="mt-3 text-[11px] text-gray-500">Coming next: briefs from film, TV and brands, and a co-writer directory.</p>
         </section>
+        {d && (d.earnedPence ?? 0) + (d.sales ?? 0) > 0 && (
+          <section className={`${card} p-4`} data-testid="writers-earnings">
+            <h2 className="text-xs font-bold uppercase tracking-wide text-gray-500">Your songwriting earnings</h2>
+            <b className="block text-2xl mt-1 text-gray-900 dark:text-white">{gbp(d.earnedPence ?? 0)}</b>
+            <span className="text-xs text-gray-500">Your share of {d.sales} licence{d.sales === 1 ? "" : "s"} sold on GRID</span>
+            <Link href="/earnings" className="mt-2 block text-xs font-bold text-emerald-700 dark:text-emerald-400 hover:underline">See earnings →</Link>
+          </section>
+        )}
         {d && d.tier === "free" && (
           <section className={`${card} p-4`} data-testid="writers-pro">
             <span className="text-[10px] font-bold uppercase bg-amber-100 text-amber-800 rounded px-1.5 py-0.5">Pro</span>
