@@ -43,11 +43,14 @@ const input =
 export default function DealForm({
   listing,
   licensorName,
+  agreementLicensor,
   viewer,
   initialType,
 }: {
   listing: Listing;
   licensorName: string;
+  /** Writers Room songs: the full "Lead Writer acting for…" wording used in the agreement. */
+  agreementLicensor?: string | null;
   viewer: { signedIn: boolean; isOwner: boolean };
   initialType: LicenceType | null;
 }) {
@@ -73,7 +76,7 @@ export default function DealForm({
             isrc: listing.isrc,
             composer: listing.composer,
             publisher: listing.publisher,
-            licensorName,
+            licensorName: agreementLicensor ?? licensorName,
             licenseeName: legalName.trim() || "[your full legal name]",
             projectTitle: projectTitle.trim() || "[your project]",
             licenceFeePence: amount,
@@ -81,7 +84,7 @@ export default function DealForm({
             feeRate: listing.feeRate,
           })
         : "",
-    [type, listing, licensorName, legalName, projectTitle, amount]
+    [type, listing, licensorName, agreementLicensor, legalName, projectTitle, amount]
   );
 
   const ready = !!type && projectTitle.trim().length >= 2 && legalName.trim().length >= 2 && agreed;

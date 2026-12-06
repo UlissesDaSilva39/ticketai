@@ -1,3 +1,4 @@
+import { writerLicensorName } from "@/lib/writers/licensing";
 import { NextRequest, NextResponse } from "next/server";
 import { entitlement } from "@/lib/entitlements/server";
 import { feePercentLabel } from "@/lib/fees";
@@ -70,7 +71,7 @@ export async function POST(req: NextRequest) {
     isrc: listing.isrc,
     composer: listing.composer,
     publisher: listing.publisher,
-    licensorName: displayName(owner),
+    licensorName: (await writerLicensorName(admin, listing.id, displayName(owner))) ?? displayName(owner),
     licenseeName: legalName,
     projectTitle,
     licenceFeePence: amount,

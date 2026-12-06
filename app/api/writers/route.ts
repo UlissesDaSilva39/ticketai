@@ -5,6 +5,7 @@ import { getEntitlements } from "@/lib/entitlements/server";
 import { rateLimit } from "@/lib/rate-limit";
 import { isWriterRole, MAX_MEMBERS } from "@/lib/writers/core";
 import { people } from "@/lib/writers/server";
+import { listingIncome } from "@/lib/writers/licensing";
 
 export const dynamic = "force-dynamic";
 type Row = Record<string, unknown>;
@@ -35,6 +36,9 @@ export async function GET() {
     sheetIds.length ? quiet(admin.from("writer_split_shares").select("sheet_id, user_id").in("sheet_id", sheetIds)) : Promise.resolve([] as Row[]),
     sheetIds.length ? quiet(admin.from("writer_split_signatures").select("sheet_id, user_id").in("sheet_id", sheetIds)) : Promise.resolve([] as Row[]),
   ]);
+  const listings = ids.length ? await quiet(admin.from("writer_song_listings").select("song_id, listing_id").in("song_id", ids)) : [];
+  const income = await listingIncome(admin, user.id, listings.map((l) => l.listing_id as string));
+  const earnedOf = (songId: string) => { const l = listings.find((x) => x.song_id === songId); return l ? income.get(l.listing_id as string) ?? { mine: 0, total: 0, sales: 0 } : null; };
   const ppl = await people([...all.map((s) => s.owner_id as string), ...members.map((m) => m.user_id as string), ...memberships.map((m) => m.invited_by as string).filter(Boolean)]);
   const songOf = (s: Row) => {
     const writersIds = [s.owner_id as string, ...members.filter((m) => m.song_id === s.id).map((m) => m.user_id as string)];
@@ -46,6 +50,7 @@ export async function GET() {
       id: s.id, title: s.title, genre: s.genre, stage: s.stage, updatedAt: s.updated_at, mine: s.owner_id === user.id, invited: !!invite,
       invitedBy: invite ? ppl.get(invite.invited_by as string)?.name ?? null : null, inviteRole: invite?.role ?? null,
       writers: writersIds.map((id) => ppl.get(id)).filter(Boolean),
+      earnings: earnedOf(s.id as string),
       sheet: sh ? { status: sh.status, signed: got.length, total: need.length, needsMe: need.includes(user.id) && !got.includes(user.id) } : null,
     };
   };
@@ -57,6 +62,8 @@ export async function GET() {
     invites: list.filter((s) => s.invited),
     limit: Number.isFinite(limit) ? limit : null,
     owned: (owned.data ?? []).length,
+    earnedPence: [...income.values()].reduce((t, x) => t + x.mine, 0),
+    sales: [...income.values()].reduce((t, x) => t + x.sales, 0),
     tier: ent.tier,
   }, { headers: { "cache-control": "no-store" } });
 }

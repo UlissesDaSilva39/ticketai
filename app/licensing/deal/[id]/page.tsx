@@ -5,6 +5,8 @@ import { createServerSupabase } from "@/lib/supabase/server";
 import { displayName, pricesOf } from "@/lib/licensing/server";
 import { isLicenceType } from "@/lib/licensing/agreement";
 import DealForm from "./DealForm";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { writerLicensorName } from "@/lib/writers/licensing";
 
 export const dynamic = "force-dynamic";
 
@@ -65,6 +67,7 @@ export default async function LicenceDealPage({
             feeRate: await entitlement(listing.owner_id, "seller_fee_rate"),
           }}
           licensorName={displayName(owner)}
+          agreementLicensor={await writerLicensorName(createAdminClient(), listing.id, displayName(owner))}
           viewer={user ? { signedIn: true, isOwner: user.id === listing.owner_id } : { signedIn: false, isOwner: false }}
           initialType={initialType}
         />

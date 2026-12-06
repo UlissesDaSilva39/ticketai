@@ -64,3 +64,34 @@ export async function sheetHash(song: Row, sheet: Row, shares: Row[]) {
 }
 
 export { hiddenUserIds };
+
+import { buildArranger, buildCowrite, type ArrangerFields, type CowriteFields, type WriterLine } from "./agreements";
+import { roleName } from "./core";
+
+/** The split sheet with a given version (any status). */
+export async function sheetByVersion(songId: string, version: number) {
+  const admin = createAdminClient();
+  const { data: sheet } = await admin.from("writer_split_sheets").select("*").eq("song_id", songId).eq("version", version).maybeSingle();
+  if (!sheet) return null;
+  const { data: shares } = await admin.from("writer_split_shares").select("user_id, role, share_pct, pro, ipi").eq("sheet_id", sheet.id);
+  return { sheet, shares: shares ?? [] };
+}
+
+/** The agreement's text: frozen once sent; drafts are rendered from their fields. */
+export async function agreementText(song: Row, agr: Row): Promise<string> {
+  if (agr.body_text) return agr.body_text as string;
+  const date = new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+  if (agr.template === "cowrite") {
+    const f = agr.fields as CowriteFields;
+    const s = await sheetByVersion(song.id as string, f.sheetVersion);
+    const ppl = await people([...(s?.shares ?? []).map((x) => x.user_id as string), f.leadId]);
+    const writersList: WriterLine[] = (s?.shares ?? []).map((x) => ({ userId: x.user_id as string, name: ppl.get(x.user_id as string)?.name ?? "Writer", role: roleName(String(x.role)), pct: Number(x.share_pct), pro: (x.pro as string) ?? null, ipi: (x.ipi as string) ?? null }));
+    return buildCowrite({ title: song.title as string, writers: writersList, masterNote: (s?.sheet.master_note as string) ?? null, leadName: ppl.get(f.leadId)?.name ?? "the Lead Writer", date, version: agr.version as number, f });
+  }
+  const f = agr.fields as ArrangerFields;
+  const { activeIds } = await writers(song.id as string, song.owner_id as string);
+  const ppl = await people(activeIds);
+  return buildArranger({ title: song.title as string, arrangerName: ppl.get(f.arrangerId)?.name ?? "the Arranger", commissioners: activeIds.filter((x) => x !== f.arrangerId).map((x) => ppl.get(x)?.name ?? "Writer"), date, version: agr.version as number, f });
+}
+
+export const sha256 = (t: string) => createHash("sha256").update(t).digest("hex");

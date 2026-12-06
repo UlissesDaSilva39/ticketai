@@ -1,3 +1,4 @@
+import { writerLicenceIncome } from "@/lib/writers/licensing";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { effectiveRelease, type HeldOrder } from "@/lib/gear/catalog";
 
@@ -52,6 +53,16 @@ export async function sellerBalance(db: SupabaseClient, sellerId: string): Promi
     ...(backstageRes.error ? [] : (backstageRes.data ?? []).map((b) => ({ id: b.id, listing_id: "backstage", amount_pence: b.artist_earn_pence, paid_at: b.paid_at, source: "backstage" as const }))),
     ...(sessionsRes.error ? [] : (sessionsRes.data ?? []).map((p) => ({ id: p.id, listing_id: p.stream_id, amount_pence: p.host_earn_pence, paid_at: p.settled_at, source: "live" as const }))),
   ];
+  // Writers Room songs: each licence sale is split between the writers on its signed split sheet.
+  let licenceDeals = licencesRes.error ? [] : licencesRes.data ?? [];
+  try {
+    const wl = await writerLicenceIncome(db, sellerId, licenceDeals);
+    if (wl) licenceDeals = [...wl.own, ...wl.extra];
+  } catch (e) {
+    // Couldn't work out the splits right now: hold licence income back rather than over-pay.
+    console.error("[sellerBalance] writer splits:", e instanceof Error ? e.message : e);
+    licenceDeals = [];
+  }
   const gifts = giftsRes.error
     ? []
     : (giftsRes.data ?? []).map((g) => ({ id: g.id, listing_id: g.stream_id, amount_pence: g.host_earn_pence, paid_at: g.created_at, source: "live" as const }));
@@ -60,7 +71,7 @@ export async function sellerBalance(db: SupabaseClient, sellerId: string): Promi
     ...(orders ?? [])
       .map((o) => ({ id: o.id, listing_id: o.listing_id, amount_pence: o.amount_pence, paid_at: effectiveRelease({ ...o, held: !!(o as { held?: boolean }).held } as HeldOrder), source: "marketplace" as const }))
       .filter((o) => o.paid_at !== null),
-    ...(licencesRes.error ? [] : licencesRes.data ?? []).map((o) => ({ ...o, source: "licensing" as const })),
+    ...licenceDeals.map((o) => ({ ...o, source: "licensing" as const })),
     ...gifts,
     ...extra,
   ];
