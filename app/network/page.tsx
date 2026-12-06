@@ -9,6 +9,20 @@ import PersonAvatar from "@/components/network/PersonAvatar";
 import CatchUp from "@/components/network/CatchUp";
 import { roleLabel } from "@/lib/display";
 import { openToLabels } from "@/lib/open-to";
+import { CalendarPlus, Headphones, Pause, Play, Rocket } from "lucide-react";
+import { SessionsRow, HireSection, ShopSection, BoostProfileCard, type NetworkExtrasData } from "@/components/network/NetworkExtras";
+import PromoPost from "@/components/messages/PromoPost";
+import GrowRail from "@/components/messages/GrowRail";
+import MiniMix from "@/components/notifications/MiniMix";
+import WhatsNew from "@/components/notifications/WhatsNew";
+import NewsToast, { type Toast } from "@/components/notifications/NewsToast";
+import { gbp } from "@/lib/posts/shop";
+
+const NETWORK_TOASTS: Toast[] = [
+  { title: "Get booked from your network", body: "List a service (mixing, DJ sets, vocals) and people can book and pay you safely.", cta: "Offer a service", href: "/services/new" },
+  { title: "Be the first face people see", body: "Boost your profile to the top of People you may know, with a Featured label.", cta: "Boost my profile", href: "/boost" },
+  { title: "Host a paid GRID Session", body: "Run a live masterclass or A&R session for your network and keep 90% of ticket sales.", cta: "Host a session", href: "/sessions/new" },
+];
 
 // My Network: connection requests, music-focused suggestions, and the people
 // directory (Discover / Connections / Following / Followers). Real data only.
@@ -103,6 +117,30 @@ export default function NetworkPage() {
   const [data, setData] = useState<NetworkData | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [showAllInvites, setShowAllInvites] = useState(false);
+  const [extras, setExtras] = useState<NetworkExtrasData | null>(null);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const [nowPlaying, setNowPlaying] = useState<{ id: string; playing: boolean } | null>(null);
+
+  // Sessions, services, items for sale, and Listen / Book / Featured for each suggested person.
+  const peopleKey = data ? data.groups.flatMap((g) => g.people.map((p) => p.id)).join(",") : null;
+  useEffect(() => {
+    if (peopleKey === null) return;
+    let live = true;
+    fetch(`/api/network/extras?ids=${encodeURIComponent(peopleKey)}`, { credentials: "include", cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => live && d && setExtras(d))
+      .catch(() => undefined);
+    return () => { live = false; };
+  }, [peopleKey]);
+
+  function listen(trackId: string, src: string) {
+    const a = audioRef.current;
+    if (!a) return;
+    if (nowPlaying?.id === trackId) { if (a.paused) a.play().catch(() => undefined); else a.pause(); return; }
+    a.src = src;
+    setNowPlaying({ id: trackId, playing: false });
+    a.play().catch(() => setNowPlaying(null));
+  }
 
   const load = useCallback(() => {
     fetch("/api/network", { credentials: "include", cache: "no-store" })
@@ -124,7 +162,8 @@ export default function NetworkPage() {
 
   return (
     <div className="bg-gray-50 dark:bg-zinc-950 min-h-screen">
-      <div className="mx-auto max-w-[1128px] px-4 py-6 grid grid-cols-12 gap-6">
+      <audio ref={audioRef} preload="none" onPlay={() => setNowPlaying((n) => (n ? { ...n, playing: true } : n))} onPause={() => setNowPlaying((n) => (n ? { ...n, playing: false } : n))} onEnded={() => setNowPlaying(null)} />
+      <div className="mx-auto max-w-[1400px] px-4 py-6 grid grid-cols-12 gap-6">
         {/* LEFT: Manage my network */}
         <aside className="col-span-12 md:col-span-4 lg:col-span-3 space-y-3">
           <nav aria-label="Manage my network" className="bg-white dark:bg-zinc-900 rounded-2xl border border-gray-200 dark:border-zinc-800 shadow-sm overflow-hidden">
@@ -174,7 +213,7 @@ export default function NetworkPage() {
         </aside>
 
         {/* MAIN */}
-        <main className="col-span-12 md:col-span-8 lg:col-span-9 space-y-4 min-w-0">
+        <main className="col-span-12 md:col-span-8 lg:col-span-6 space-y-4 min-w-0">
           {(view === "grow" || view === "catchup") && (
             <section className="rounded-2xl bg-gradient-to-br from-emerald-700 via-emerald-800 to-zinc-950 text-white p-6 sm:p-8">
               <p className="text-xs font-bold uppercase tracking-widest text-emerald-200">My network</p>
@@ -182,6 +221,7 @@ export default function NetworkPage() {
               <p className="text-emerald-50/90 mt-2 max-w-xl">Connect with artists, A&amp;R, promoters and venues. The right connection can be your next gig or release.</p>
               <div className="mt-5 flex flex-wrap items-center gap-3">
                 <button type="button" onClick={() => setView("discover")} className="px-5 py-2.5 rounded-full font-bold bg-white text-emerald-800 hover:bg-emerald-50">Find people</button>
+                <Link href="/boost" data-cta="network-hero-boost" className="px-5 py-2.5 rounded-full font-bold border-2 border-white/70 text-white hover:bg-white/10 inline-flex items-center gap-1.5"><Rocket className="w-4 h-4" aria-hidden="true" />Boost my profile</Link>
                 {data && (
                   <p className="text-sm text-emerald-50/90">
                     <strong className="text-white">{data.counts.connections.toLocaleString("en-GB")}</strong> connections · <strong className="text-white">{data.counts.followers.toLocaleString("en-GB")}</strong> followers
@@ -255,6 +295,8 @@ export default function NetworkPage() {
                 )}
               </section>
 
+              {extras && <SessionsRow d={extras} />}
+
               {/* Who viewed your profile (Premium shows who; others see blurred hints) */}
               {data?.viewers && <ProfileViewers v={data.viewers} />}
 
@@ -270,9 +312,10 @@ export default function NetworkPage() {
                         </button>
                       </div>
                       <ul className="mt-3 grid grid-cols-2 sm:grid-cols-3 gap-3">
-                        {g.people.map((p) => (
+                        {[...g.people].sort((a, b) => Number(!!extras?.people[b.id]?.featured) - Number(!!extras?.people[a.id]?.featured)).map((p) => (
                           <li key={p.id} className="relative flex flex-col items-center overflow-hidden rounded-2xl border border-gray-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-center transition hover:shadow-md hover:border-emerald-400">
                             {/* banner strip, green when the person is "Open to…" */}
+                            {extras?.people[p.id]?.featured && <span className="absolute top-2 left-2 z-10 text-[9px] font-bold uppercase tracking-wide bg-amber-100 text-amber-800 rounded px-1.5 py-0.5" data-testid="featured">Featured</span>}
                             <div className={`h-14 w-full ${p.openTo.length ? "bg-gradient-to-r from-emerald-600 to-emerald-400" : "bg-gradient-to-r from-emerald-100 to-emerald-50 dark:from-emerald-900/50 dark:to-zinc-800"}`} />
                             <Link href={`/u/${p.username}`} className="-mt-9 flex flex-col items-center px-3">
                               <span className="rounded-full bg-white dark:bg-zinc-900 p-1">
@@ -288,9 +331,34 @@ export default function NetworkPage() {
                               </span>
                             )}
                             <Mutuals count={p.mutualCount} first={p.mutualFirst} />
-                            <div className="mt-auto w-full px-3 pb-3 pt-3">
-                              <PersonActions personId={p.id} connection={p.connection} following={p.following} compact />
-                            </div>
+                            {(() => {
+                              const x = extras?.people[p.id];
+                              const t = x?.track;
+                              const on = !!t && nowPlaying?.id === t.id;
+                              return (
+                                <>
+                                  {t && (
+                                    <button type="button" onClick={() => listen(t.id, t.audio)} className="mt-2 mx-3 flex w-[calc(100%-1.5rem)] items-center gap-2 rounded-lg bg-gray-50 dark:bg-zinc-800 p-1.5 text-left hover:bg-emerald-50 dark:hover:bg-zinc-700" aria-label={on && nowPlaying?.playing ? `Pause ${t.title}` : `Listen to ${t.title}`}>
+                                      <span className="w-7 h-7 shrink-0 rounded bg-emerald-600 grid place-items-center">{on && nowPlaying?.playing ? <Pause className="w-3.5 h-3.5 text-white fill-white" /> : <Play className="w-3.5 h-3.5 text-white fill-white" />}</span>
+                                      <span className="min-w-0 text-[11px]"><b className="block truncate text-gray-900 dark:text-white">{t.title}</b><span className="text-gray-500">{on && nowPlaying?.playing ? "Playing" : "Listen"}</span></span>
+                                    </button>
+                                  )}
+                                  {x?.service && (
+                                    <span className="mt-1.5 px-3 text-[11px] font-bold text-emerald-700 dark:text-emerald-400 flex items-center justify-center gap-1 truncate">
+                                      <Headphones className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />{x.service.pricePence !== null ? `From ${gbp(x.service.pricePence)}` : "Bookable"}
+                                    </span>
+                                  )}
+                                  <div className="mt-auto w-full px-3 pb-3 pt-3 space-y-1.5">
+                                    <PersonActions personId={p.id} connection={p.connection} following={p.following} compact />
+                                    {x?.service && (
+                                      <Link href={x.service.href} title={x.service.title} className="flex items-center justify-center gap-1 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold py-1.5" data-testid="card-book">
+                                        <CalendarPlus className="w-3.5 h-3.5" aria-hidden="true" />Book
+                                      </Link>
+                                    )}
+                                  </div>
+                                </>
+                              );
+                            })()}
                           </li>
                         ))}
                       </ul>
@@ -299,6 +367,8 @@ export default function NetworkPage() {
               {data && data.groups.length === 0 && (
                 <p className="text-center text-sm text-gray-500">No new suggestions right now — try “Find people”.</p>
               )}
+              {extras && <HireSection d={extras} />}
+              {extras && <ShopSection d={extras} />}
             </>
           )}
 
@@ -308,7 +378,17 @@ export default function NetworkPage() {
             <PeopleDirectory tab={view} onBack={() => setView("grow")} />
           )}
         </main>
+
+        {/* RIGHT: promotions, music and GRID products */}
+        <aside className="col-span-12 md:col-span-8 md:col-start-5 lg:col-start-auto lg:col-span-3 space-y-4 min-w-0" aria-label="More on GRID">
+          <BoostProfileCard />
+          <PromoPost compact />
+          <MiniMix />
+          <WhatsNew />
+          <div className="bg-white dark:bg-zinc-900 rounded-xl border border-gray-200 dark:border-zinc-800 shadow-sm p-4"><GrowRail /></div>
+        </aside>
       </div>
+      <NewsToast items={NETWORK_TOASTS} storageKey="grid:news-toast:network" />
     </div>
   );
 }
