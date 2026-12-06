@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { AtSign, BarChart3, Check, Disc3, Handshake, Hash, Loader2, Rocket, Search, ShoppingBag, Sparkles, Ticket, X } from "lucide-react";
 import { JUKE_GENRES } from "@/lib/juke/core";
-import { AUDIENCES, embedFor, LOOKING_ROLES, MAX_POLL_OPTIONS, MAX_TAGS, POLL_DAYS, RELEASE_CTAS, CTAS, serviceCategoriesFor, type CtaKind, type PostType } from "@/lib/posts/kinds";
+import { AUDIENCES, embedFor, WANTED_KINDS, WANTED_LICENCES, LOOKING_ROLES, MAX_POLL_OPTIONS, MAX_TAGS, POLL_DAYS, RELEASE_CTAS, CTAS, serviceCategoriesFor, type CtaKind, type PostType } from "@/lib/posts/kinds";
 import { Clock, Globe2, Lock, Plus, Users } from "lucide-react";
 import { gbp, ITEM_KINDS, type ItemKind, type ShopItem } from "@/lib/posts/shop";
 
@@ -440,6 +440,35 @@ export function SellPanel({ value, onChange, tier }: { value: SellPick; onChange
           ⚡ Premium sellers pay half the GRID fee on services and can Boost sale posts to the top of the feed. <Link href="/pro" className="font-bold underline">See plans</Link>
         </p>
       )}
+    </div>
+  );
+}
+
+export type WantedDetails = { kind: string; licence: string; budget: string; by: string };
+export const emptyWanted: WantedDetails = { kind: "", licence: "commercial", budget: "", by: "" };
+
+/** What you want to buy, the budget and when you need it. Sellers reply with offers. */
+export function WantedPanel({ value, onChange }: { value: WantedDetails; onChange: (v: WantedDetails) => void }) {
+  return (
+    <div className="mt-3 rounded-xl border border-gray-200 dark:border-zinc-700 p-3 space-y-3">
+      <div>
+        <p className={label}>What do you want?</p>
+        <div className="mt-1 flex flex-wrap gap-1.5">
+          {WANTED_KINDS.map((k) => {
+            const on = value.kind === k.id;
+            return <button key={k.id} type="button" aria-pressed={on} onClick={() => onChange({ ...value, kind: on ? "" : k.id })} className={`inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-bold border ${on ? "bg-emerald-600 border-emerald-600 text-white" : "border-gray-200 dark:border-zinc-700 text-gray-700 dark:text-gray-300 hover:border-emerald-500"}`}>{on && <Check className="w-3 h-3" aria-hidden="true" />}{k.label}</button>;
+          })}
+        </div>
+      </div>
+      <div className="grid sm:grid-cols-3 gap-2">
+        {value.kind === "licence" && (
+          <div><label className={label} htmlFor="w-licence">Licence</label>
+            <select id="w-licence" value={value.licence} onChange={(e) => onChange({ ...value, licence: e.target.value })} className={`mt-1 ${input}`}>{WANTED_LICENCES.map((l) => <option key={l.id} value={l.id}>{l.label}</option>)}</select></div>
+        )}
+        <div><label className={label} htmlFor="w-budget">Budget (£, up to)</label><input id="w-budget" inputMode="decimal" maxLength={10} value={value.budget} onChange={(e) => onChange({ ...value, budget: e.target.value })} placeholder="e.g. 300" className={`mt-1 ${input}`} /></div>
+        <div><label className={label} htmlFor="w-by">Needed by</label><input id="w-by" type="date" value={value.by} onChange={(e) => onChange({ ...value, by: e.target.value })} className={`mt-1 ${input}`} /></div>
+      </div>
+      <p className="text-[11px] text-gray-500">Sellers tap <b className="text-gray-700 dark:text-gray-300">Send an offer</b> and their message comes to you. Items already on GRID that fit your budget show under your post.</p>
     </div>
   );
 }

@@ -247,3 +247,47 @@ export function visibleTo(p: { author_id: string; audience?: string | null; publ
   return false;
 }
 export const isPublicNow = (p: { audience?: string | null; publish_at?: string | null }, now = Date.now()) => (p.audience ?? "everyone") === "everyone" && (!p.publish_at || Date.parse(p.publish_at) <= now);
+
+// ── Wanted (shop part D2) ───────────────────────────────────────────────
+export const WANTED_KINDS = [
+  { id: "beat", label: "Beat" },
+  { id: "licence", label: "Licence" },
+  { id: "service", label: "Service" },
+  { id: "sample_pack", label: "Sample pack" },
+  { id: "gear", label: "Gear" },
+  { id: "merch", label: "Merch" },
+] as const;
+export type WantedKind = (typeof WANTED_KINDS)[number]["id"];
+export const WANTED_LICENCES = [
+  { id: "creator", label: "Creator" },
+  { id: "commercial", label: "Commercial" },
+  { id: "sync", label: "Sync" },
+] as const;
+export const wantedLabel = (k: string | null | undefined, licence?: string | null) => {
+  const base = WANTED_KINDS.find((x) => x.id === k)?.label ?? "Anything";
+  const l = WANTED_LICENCES.find((x) => x.id === licence)?.label;
+  return k === "licence" && l ? `${base} · ${l}` : base;
+};
+
+/** Wanted fields: what, licence type, budget (£ → pence) and needed-by date. */
+export function checkWanted(b: Record<string, unknown>, now = Date.now()) {
+  const kind = WANTED_KINDS.find((k) => k.id === b.wanted_kind)?.id;
+  if (!kind) return { error: "Pick what you want to buy." } as const;
+  const licence = kind === "licence" ? WANTED_LICENCES.find((l) => l.id === b.wanted_licence)?.id ?? null : null;
+  let budget: number | null = null;
+  const raw = typeof b.wanted_budget === "string" || typeof b.wanted_budget === "number" ? String(b.wanted_budget).replace(/[£,\s]/g, "") : "";
+  if (raw) {
+    if (!/^\d+(\.\d{1,2})?$/.test(raw)) return { error: "The budget should be an amount like 300 or 49.99." } as const;
+    budget = Math.round(Number(raw) * 100);
+    if (budget < 100 || budget > 10_000_000) return { error: "The budget should be between £1 and £100,000." } as const;
+  }
+  let by: string | null = null;
+  if (typeof b.wanted_by === "string" && b.wanted_by) {
+    const t = Date.parse(b.wanted_by + "T23:59:59Z");
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(b.wanted_by) || isNaN(t)) return { error: "Pick a valid date." } as const;
+    if (t < now) return { error: "The date has already passed." } as const;
+    if (t > now + 366 * 86400000) return { error: "Pick a date within a year." } as const;
+    by = b.wanted_by;
+  }
+  return { cols: { wanted_kind: kind, wanted_licence: licence, wanted_budget_pence: budget, wanted_by: by } } as const;
+}
