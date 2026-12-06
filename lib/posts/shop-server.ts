@@ -1,11 +1,12 @@
 // Server-only: items a member sells (for the post box), ownership checks, and
 // product cards for the feed. Uses the server key; only public listing fields leave here.
 import { createAdminClient } from "@/lib/supabase/admin";
-import { eventItem, licenceItem, listingItem, serviceItem, type ItemKind, type ShopItem } from "./shop";
+import { eventItem, licenceItem, listingItem, remixItem, serviceItem, type ItemKind, type ShopItem } from "./shop";
 
 export const LISTING_COLS = "id, seller_id, kind, title, price_pence, pay_what_you_want, cover_url, status, sales_count, condition, accepts_offers, shipping_pence, collection, quantity";
 export const SERVICE_COLS = "id, seller_id, title, specialty, packages, mode, city, cover_url, status, rating_avg, rating_count, orders_completed";
 const LICENCE_COLS = "id, owner_id, track_title, artist_name, genre, cover_url, price_creator, price_commercial, price_sync, deals_count, status";
+const REMIX_COLS = "id, owner_id, title, bpm, song_key, cover_url, stems_price_pence, artist_pct, status";
 const EVENT_COLS = "id, organizer_id, title, start_date, venue_name, venue_city, hero_image, ticket_types, status";
 
 const quiet = async <T,>(q: PromiseLike<{ data: T[] | null; error: unknown }>) => { const r = await q; return r.error ? [] : r.data ?? []; };
@@ -44,17 +45,22 @@ export async function ownedItem(userId: string, kind: string, id: string): Promi
 export async function loadItems(refs: { kind: string; id: string }[]) {
   const by = (k: string) => [...new Set(refs.filter((r) => r.kind === k && /^[0-9a-f-]{36}$/i.test(r.id)).map((r) => r.id))];
   const admin = createAdminClient();
-  const ids = { listing: [...by("listing"), ...by("gear")], service: by("service"), licence: by("licence"), event: by("event") };
-  const [listings, services, licences, events] = await Promise.all([
+  const ids = { listing: [...by("listing"), ...by("gear")], service: by("service"), licence: by("licence"), event: by("event"), remix: by("remix") };
+  const [listings, services, licences, events, remixes, stems, subs] = await Promise.all([
     ids.listing.length ? quiet<Row>(admin.from("marketplace_listings").select(LISTING_COLS).in("id", ids.listing)) : Promise.resolve([]),
     ids.service.length ? quiet<Row>(admin.from("service_listings").select(SERVICE_COLS).in("id", ids.service)) : Promise.resolve([]),
     ids.licence.length ? quiet<Row>(admin.from("licence_listings").select(LICENCE_COLS).in("id", ids.licence)) : Promise.resolve([]),
     ids.event.length ? quiet<Row>(admin.from("events").select(EVENT_COLS).in("id", ids.event)) : Promise.resolve([]),
+    ids.remix.length ? quiet<Row>(admin.from("remix_tracks").select(REMIX_COLS).in("id", ids.remix)) : Promise.resolve([]),
+    ids.remix.length ? quiet<Row>(admin.from("remix_stems").select("track_id").in("track_id", ids.remix)) : Promise.resolve([]),
+    ids.remix.length ? quiet<Row>(admin.from("remix_submissions").select("track_id").in("track_id", ids.remix).eq("status", "approved")) : Promise.resolve([]),
   ]);
   const map = new Map<string, ShopItem>();
   for (const l of listings) { const i = listingItem(l); map.set(`${i.kind}:${i.id}`, i); }
   for (const s of services) { const i = serviceItem(s); map.set(`service:${i.id}`, i); }
   for (const l of licences) { const i = licenceItem(l); map.set(`licence:${i.id}`, i); }
   for (const e of events) { const i = eventItem(e); map.set(`event:${i.id}`, i); }
+  const count = (rows: Row[], id: unknown) => rows.filter((x) => x.track_id === id).length;
+  for (const r of remixes) { const i = remixItem(r, { stems: count(stems, r.id), remixes: count(subs, r.id) }); map.set(`remix:${i.id}`, i); }
   return map;
 }

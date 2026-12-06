@@ -1,4 +1,5 @@
 import { writerLicenceIncome } from "@/lib/writers/licensing";
+import { remixLicenceIncome } from "@/lib/remix/licensing";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { effectiveRelease, type HeldOrder } from "@/lib/gear/catalog";
 
@@ -21,10 +22,10 @@ export type SellerBalance = {
   bySource: Record<IncomeSource, number>;
 };
 
-export type IncomeSource = "marketplace" | "licensing" | "live" | "reviews" | "tips" | "backstage" | "services";
+export type IncomeSource = "marketplace" | "licensing" | "live" | "reviews" | "tips" | "backstage" | "services" | "remix";
 
 export async function sellerBalance(db: SupabaseClient, sellerId: string): Promise<SellerBalance> {
-  const [{ data: ordersFull, error: ordersErr }, payoutsRes, licencesRes, giftsRes, repliesRes, tipsRes, backstageRes, servicesRes, sessionsRes] = await Promise.all([
+  const [{ data: ordersFull, error: ordersErr }, payoutsRes, licencesRes, giftsRes, repliesRes, tipsRes, backstageRes, servicesRes, sessionsRes, remixRes] = await Promise.all([
     db.from("marketplace_orders").select("id, listing_id, amount_pence, paid_at, status, held, delivery_method, shipped_at, received_at, release_at, released_at, problem_at, refunded_at").eq("seller_id", sellerId).eq("status", "paid"),
     db.from("marketplace_payouts").select("id, amount_pence, status, created_at, paid_at").eq("seller_id", sellerId).order("created_at", { ascending: false }),
     // Licence deals earn into the same balance (table may not exist yet: treat as none).
@@ -41,6 +42,8 @@ export async function sellerBalance(db: SupabaseClient, sellerId: string): Promi
     db.from("service_orders").select("id, seller_earn_pence, completed_at").eq("seller_id", sellerId).eq("released", true),
     // GRID Sessions: tickets, answered priority questions and played feedback slots (host's share).
     db.from("session_purchases").select("id, stream_id, host_earn_pence, settled_at").eq("host_id", sellerId).eq("status", "earned"),
+    // GRID Remix: stems sold to remixers (artist's share after GRID's fee).
+    db.from("remix_purchases").select("id, track_id, amount_pence, paid_at").eq("seller_id", sellerId).eq("status", "paid").gt("amount_pence", 0),
   ]);
   // Before the gear migration has run the new columns don't exist yet: fall back to the old query.
   const orders = ordersErr
@@ -52,15 +55,19 @@ export async function sellerBalance(db: SupabaseClient, sellerId: string): Promi
     ...(servicesRes.error ? [] : (servicesRes.data ?? []).map((s) => ({ id: s.id, listing_id: "service", amount_pence: s.seller_earn_pence, paid_at: s.completed_at, source: "services" as const }))),
     ...(backstageRes.error ? [] : (backstageRes.data ?? []).map((b) => ({ id: b.id, listing_id: "backstage", amount_pence: b.artist_earn_pence, paid_at: b.paid_at, source: "backstage" as const }))),
     ...(sessionsRes.error ? [] : (sessionsRes.data ?? []).map((p) => ({ id: p.id, listing_id: p.stream_id, amount_pence: p.host_earn_pence, paid_at: p.settled_at, source: "live" as const }))),
+    ...(remixRes.error ? [] : (remixRes.data ?? []).map((p) => ({ id: p.id, listing_id: p.track_id, amount_pence: p.amount_pence, paid_at: p.paid_at, source: "remix" as const }))),
   ];
   // Writers Room songs: each licence sale is split between the writers on its signed split sheet.
   let licenceDeals = licencesRes.error ? [] : licencesRes.data ?? [];
   try {
     const wl = await writerLicenceIncome(db, sellerId, licenceDeals);
     if (wl) licenceDeals = [...wl.own, ...wl.extra];
+    // Official remixes: each sale is split between the original artist and the remixer.
+    const rl = await remixLicenceIncome(db, sellerId, licenceDeals);
+    if (rl) licenceDeals = [...rl.own, ...rl.extra];
   } catch (e) {
     // Couldn't work out the splits right now: hold licence income back rather than over-pay.
-    console.error("[sellerBalance] writer splits:", e instanceof Error ? e.message : e);
+    console.error("[sellerBalance] licence splits:", e instanceof Error ? e.message : e);
     licenceDeals = [];
   }
   const gifts = giftsRes.error
@@ -75,7 +82,7 @@ export async function sellerBalance(db: SupabaseClient, sellerId: string): Promi
     ...gifts,
     ...extra,
   ];
-  const bySource: Record<IncomeSource, number> = { marketplace: 0, licensing: 0, live: 0, reviews: 0, tips: 0, backstage: 0, services: 0 };
+  const bySource: Record<IncomeSource, number> = { marketplace: 0, licensing: 0, live: 0, reviews: 0, tips: 0, backstage: 0, services: 0, remix: 0 };
   for (const o of paid) bySource[o.source] += o.amount_pence;
   const payouts = payoutsRes.error ? [] : payoutsRes.data ?? [];
 

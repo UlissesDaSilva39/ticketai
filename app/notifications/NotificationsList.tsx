@@ -27,7 +27,7 @@ const TABS = [
 ] as const;
 type Tab = (typeof TABS)[number]["id"];
 
-const ICONS: Record<string, string> = { message: "💬", messages: "💬", referral: "🎉", booking: "📅", service_order: "📅", follow: "➕", friend_accepted: "🤝", like: "♥", comment: "💭", event: "🎫", event_reminder: "🎫", live: "🔴", payment: "💷", marketplace_sale: "💷", marketplace: "🛍️", licence: "📜", withdrawal: "🏦", coins: "🪙", group: "👥", pro: "⭐", writers: "✍️" };
+const ICONS: Record<string, string> = { message: "💬", messages: "💬", referral: "🎉", booking: "📅", service_order: "📅", follow: "➕", friend_accepted: "🤝", like: "♥", comment: "💭", event: "🎫", event_reminder: "🎫", live: "🔴", payment: "💷", marketplace_sale: "💷", marketplace: "🛍️", licence: "📜", withdrawal: "🏦", coins: "🪙", group: "👥", pro: "⭐", writers: "✍️", remix: "🎛️" };
 
 const MESSAGE_TYPES = new Set(["message", "messages"]);
 // Bookings, sales and payouts: the "Bookings & money" tab.
@@ -51,6 +51,7 @@ function actionsFor(n: NotificationRow): Action[] {
   }
   if (t === "pro") return [{ label: "See plans", href: "/pro", main: true }];
   if (t === "writers") return href ? [{ label: "Open song", href, main: true }] : [];
+  if (t === "remix") return href ? [{ label: "Open", href, main: true }] : [];
   return [];
 }
 

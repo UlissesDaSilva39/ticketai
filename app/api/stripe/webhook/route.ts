@@ -5,6 +5,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { handleBillingEvent } from "@/lib/pro";
 import { handleMarketplaceEvent } from "@/lib/marketplace";
 import { handleLicenceEvent } from "@/lib/licensing/server";
+import { handleRemixEvent } from "@/lib/remix/server";
 import { handleCoinsEvent } from "@/lib/live/server";
 import { handlePromotionEvent } from "@/lib/promote/server";
 import { handleAdEvent } from "@/lib/ads/server";
@@ -42,6 +43,8 @@ export async function POST(req: NextRequest) {
     if (await handleMarketplaceEvent(event)) return NextResponse.json({ received: true });
     // GRID Licensing deals (payment, expiry, refunds and chargebacks).
     if (await handleLicenceEvent(event)) return NextResponse.json({ received: true });
+    // GRID Remix stems purchases.
+    if (await handleRemixEvent(event)) return NextResponse.json({ received: true });
     // GRID LIVE coin packs.
     if (await handleCoinsEvent(event)) return NextResponse.json({ received: true });
     // Paid promotions ("Boost anything") and self-serve ad campaigns.

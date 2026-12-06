@@ -4,7 +4,7 @@
 // @tagging, "Write it for me" and Boost. GridComposer uses these.
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { AtSign, BarChart3, Check, Disc3, Handshake, Hash, Loader2, Rocket, Search, ShoppingBag, Sparkles, Ticket, X } from "lucide-react";
+import { AtSign, BarChart3, Check, Disc3, Handshake, Hash, Layers, Loader2, Rocket, Search, ShoppingBag, Sparkles, Ticket, X } from "lucide-react";
 import { JUKE_GENRES } from "@/lib/juke/core";
 import { AUDIENCES, embedFor, LOOKING_ROLES, MAX_POLL_OPTIONS, MAX_TAGS, POLL_DAYS, RELEASE_CTAS, CTAS, serviceCategoriesFor, type CtaKind, type PostType } from "@/lib/posts/kinds";
 import { Clock, Globe2, Lock, Plus, Users } from "lucide-react";
@@ -13,7 +13,7 @@ import { gbp, ITEM_KINDS, type ItemKind, type ShopItem } from "@/lib/posts/shop"
 const input = "w-full rounded-md border border-gray-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-2.5 py-1.5 text-sm text-gray-900 dark:text-white focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500";
 const label = "block text-[11px] font-bold uppercase tracking-wide text-gray-500";
 
-const TYPE_ICONS: Record<PostType, typeof Sparkles> = { update: Sparkles, release: Disc3, gig: Ticket, looking_for: Handshake, poll: BarChart3, sell: ShoppingBag, wanted: Search };
+const TYPE_ICONS: Record<PostType, typeof Sparkles> = { update: Sparkles, release: Disc3, gig: Ticket, looking_for: Handshake, poll: BarChart3, sell: ShoppingBag, wanted: Search, remix: Layers };
 export const TYPE_HINT: Record<PostType, string> = {
   update: "Share a track, a gig, or what you're working on…",
   release: "Tell people about your release. Tag who worked on it with @…",
@@ -22,6 +22,7 @@ export const TYPE_HINT: Record<PostType, string> = {
   poll: "Ask your question…",
   sell: "Tell people about it: what's special, who it's for…",
   wanted: "What are you looking to buy or license? Be specific…",
+  remix: "Tell producers about the track and the remix you'd love to hear…",
 };
 
 /** One row of chips: what kind of post this is. */
@@ -440,6 +441,52 @@ export function SellPanel({ value, onChange, tier }: { value: SellPick; onChange
           ⚡ Premium sellers pay half the GRID fee on services and can Boost sale posts to the top of the feed. <Link href="/pro" className="font-bold underline">See plans</Link>
         </p>
       )}
+    </div>
+  );
+}
+
+export type RemixPick = { id: string; title: string } | null;
+type RemixTrack = { id: string; title: string; status: string; stemsPricePence: number; artistPct: number; stems: number; remixes: number };
+
+/** Pick one of your tracks open for remixes (or open a new one). */
+export function RemixPanel({ value, onChange }: { value: RemixPick; onChange: (v: RemixPick) => void }) {
+  const [tracks, setTracks] = useState<RemixTrack[] | null>(null);
+  const [err, setErr] = useState(false);
+  useEffect(() => {
+    let live = true;
+    fetch("/api/remix/tracks?mine=1", { credentials: "include", cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : Promise.reject()))
+      .then((d) => live && setTracks(((d.tracks ?? []) as RemixTrack[]).filter((t) => t.status === "open")))
+      .catch(() => live && setErr(true));
+    return () => { live = false; };
+  }, []);
+  return (
+    <div className="mt-3 rounded-xl border border-emerald-200 dark:border-emerald-900 bg-emerald-50/60 dark:bg-emerald-900/10 overflow-hidden" data-testid="remix-panel">
+      <p className="px-3 pt-3 text-sm font-bold text-emerald-900 dark:text-emerald-200">Open a track for remixes</p>
+      <p className="px-3 text-xs text-emerald-900/80 dark:text-emerald-200/80">Your post gets a <b>Buy stems</b> button. Approved remixes are split automatically.</p>
+      <ul className="mt-2 max-h-52 overflow-y-auto">
+        {err ? <li className="px-3 py-2 text-sm text-red-600">Couldn&apos;t load your tracks. Try again.</li>
+          : !tracks ? <li className="px-3 py-2 text-sm text-gray-500"><Loader2 className="inline w-4 h-4 animate-spin mr-1" aria-hidden="true" />Loading your tracks…</li>
+          : tracks.length === 0 ? <li className="px-3 py-2 text-sm text-gray-600 dark:text-gray-400">You haven&apos;t opened a track for remixes yet.</li>
+          : tracks.map((t) => {
+            const on = value?.id === t.id;
+            return (
+              <li key={t.id}>
+                <button type="button" aria-pressed={on} onClick={() => onChange(on ? null : { id: t.id, title: t.title })} className={`w-full flex items-center gap-3 px-3 py-2 text-left ${on ? "bg-white dark:bg-zinc-900" : "hover:bg-white/70 dark:hover:bg-zinc-800"}`}>
+                  <span className="w-10 h-10 rounded-lg bg-gradient-to-br from-amber-400 to-rose-600 text-white grid place-items-center flex-shrink-0"><Layers className="w-5 h-5" aria-hidden="true" /></span>
+                  <span className="flex-1 min-w-0">
+                    <span className="block text-sm font-semibold text-gray-900 dark:text-white truncate">{t.title}</span>
+                    <span className="block text-xs text-gray-500 truncate">{[t.stemsPricePence ? `Stems ${gbp(t.stemsPricePence)}` : "Free stems", `Split you ${t.artistPct}% / remixer ${100 - t.artistPct}%`, `${t.stems} stem${t.stems === 1 ? "" : "s"}`].join(" · ")}</span>
+                  </span>
+                  <span className={`w-5 h-5 rounded-full border-2 grid place-items-center flex-shrink-0 ${on ? "bg-emerald-600 border-emerald-600 text-white" : "border-gray-300"}`}>{on && <Check className="w-3 h-3" aria-hidden="true" />}</span>
+                </button>
+              </li>
+            );
+          })}
+      </ul>
+      <div className="px-3 py-2 border-t border-emerald-100 dark:border-emerald-900">
+        <Link href="/remix/new" className="text-xs font-bold text-emerald-700 dark:text-emerald-400 hover:underline">+ Open a new track for remixes (upload stems, set price and split)</Link>
+      </div>
     </div>
   );
 }

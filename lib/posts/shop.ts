@@ -17,7 +17,7 @@ export const storedKind = (k: ItemKind) => (k === "merch" ? "listing" : k);
 
 export type LicencePrices = { creator: number | null; commercial: number | null; sync: number | null };
 export type ShopItem = {
-  kind: "listing" | "gear" | "service" | "licence" | "event";
+  kind: "listing" | "gear" | "service" | "licence" | "event" | "remix";
   id: string;
   sellerId: string;
   title: string;
@@ -111,6 +111,22 @@ export function eventItem(r: Row, now = Date.now()): ShopItem {
   };
 }
 
+/** A track open for remixes: the stems price, BPM/key, split and how many remixes. */
+export function remixItem(r: Row, c: { stems?: number; remixes?: number } = {}): ShopItem {
+  const price = num(r.stems_price_pence) ?? 0;
+  const pct = num(r.artist_pct) ?? 50;
+  const remixes = c.remixes ?? 0;
+  return {
+    kind: "remix", id: String(r.id), sellerId: String(r.owner_id), title: String(r.title), label: "Open for remixes",
+    detail: [num(r.bpm) ? `${r.bpm} BPM` : null, r.song_key, c.stems ? plural(c.stems, "stem") : null].filter(Boolean).join(" · ") || null,
+    cover: (r.cover_url as string) ?? null, pricePence: price, priceFrom: false, free: price === 0,
+    proof: `Split ${pct}/${100 - pct}${remixes ? ` · ${plural(remixes, "remix", "remixes")}` : ""}`,
+    safe: "GRID Remix Licence included · stems download after payment",
+    action: { label: price ? `Buy stems · ${gbp(price)}` : "Get free stems", href: `/remix/track/${r.id}#get` },
+    secondary: { label: "Remixes", href: `/remix/track/${r.id}` }, licence: null, available: r.status === "open",
+  };
+}
+
 /** Which button the owner sees on their own item (no buying from yourself). */
 export const ownerHref = (i: ShopItem) =>
-  i.kind === "listing" ? "/seller" : i.kind === "gear" ? `/marketplace/gear/${i.id}` : i.kind === "service" ? `/services/${i.id}/edit` : i.kind === "licence" ? "/licensing?tab=mine" : `/organizer/events/${i.id}`;
+  i.kind === "listing" ? "/seller" : i.kind === "gear" ? `/marketplace/gear/${i.id}` : i.kind === "service" ? `/services/${i.id}/edit` : i.kind === "licence" ? "/licensing?tab=mine" : i.kind === "remix" ? `/remix/track/${i.id}` : `/organizer/events/${i.id}`;
