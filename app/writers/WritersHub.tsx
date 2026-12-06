@@ -3,10 +3,14 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { BadgePoundSterling, Check, Crown, FileSignature, Music2, PenLine, Plus, Users, X } from "lucide-react";
+import { BadgePoundSterling, Check, Clapperboard, Crown, FileSignature, Music2, PenLine, Plus, Users, X } from "lucide-react";
 import { STAGES, WRITER_ROLES, stageIndex } from "@/lib/writers/core";
 import { Faces, type Who } from "@/components/writers/Avatars";
 import { gbp } from "@/lib/posts/shop";
+import BriefCard, { type BriefRow } from "@/components/writers/BriefCard";
+import WriterProfileCard from "@/components/writers/WriterProfileCard";
+import { Face } from "@/components/writers/Avatars";
+import { roleName } from "@/lib/writers/core";
 
 type Song = { id: string; title: string; genre: string | null; stage: string; earnings: { mine: number; total: number; sales: number } | null; updatedAt: string; mine: boolean; invited: boolean; invitedBy: string | null; inviteRole: string | null; writers: Who[]; sheet: { status: string; signed: number; total: number; needsMe: boolean } | null };
 type Data = { ready: boolean; songs: Song[]; invites: Song[]; limit: number | null; owned: number; tier: string; earnedPence?: number; sales?: number };
@@ -38,6 +42,14 @@ export default function WritersHub({ rail }: { rail: React.ReactNode }) {
   const [form, setForm] = useState({ title: "", genre: "", bpm: "", key: "", role: "composer" });
   const [busy, setBusy] = useState("");
   const [err, setErr] = useState("");
+  const [briefs, setBriefs] = useState<BriefRow[] | null>(null);
+  const [cowriters, setCowriters] = useState<{ id: string; name: string; avatar: string | null; roles: string[]; hireRate: string | null }[]>([]);
+  useEffect(() => {
+    let live = true;
+    fetch("/api/writers/briefs?limit=3", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).then((x) => live && setBriefs(x?.ready ? x.briefs : [])).catch(() => live && setBriefs([]));
+    fetch("/api/writers/find?limit=3", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).then((x) => live && setCowriters(x?.writers ?? [])).catch(() => undefined);
+    return () => { live = false; };
+  }, []);
 
   const load = useCallback(async () => {
     const r = await fetch("/api/writers", { cache: "no-store" }).catch(() => null);
@@ -72,7 +84,7 @@ export default function WritersHub({ rail }: { rail: React.ReactNode }) {
           <p className="text-emerald-50/90 mt-2 text-sm">For composers, lyricists, arrangers and producers: co-write songs, agree splits, sign agreements and license your music, all in GRID.</p>
           <div className="mt-4 flex flex-wrap gap-3">
             <button type="button" onClick={() => { setErr(""); setCreating(true); }} className="px-5 py-2.5 rounded-full font-bold bg-white text-emerald-800 hover:bg-emerald-50 inline-flex items-center gap-1"><Plus className="w-4 h-4" aria-hidden="true" />Start a song</button>
-            <Link href="/network" className="px-5 py-2.5 rounded-full font-bold border-2 border-white/70 hover:bg-white/10 inline-flex items-center gap-1"><Users className="w-4 h-4" aria-hidden="true" />Find co-writers</Link>
+            <Link href="/writers/find" className="px-5 py-2.5 rounded-full font-bold border-2 border-white/70 hover:bg-white/10 inline-flex items-center gap-1"><Users className="w-4 h-4" aria-hidden="true" />Find co-writers</Link>
           </div>
           <div className="mt-5 grid grid-cols-4 gap-2 text-center text-[11px]">
             {[[PenLine, "Write"], [Users, "Split"], [FileSignature, "Sign"], [BadgePoundSterling, "License"]].map(([I, l], i) => { const Icon = I as typeof PenLine; return <div key={l as string} className="rounded-lg bg-white/10 py-2"><Icon className="w-4 h-4 mx-auto" aria-hidden="true" /><b className="block mt-1">{i + 1}. {l as string}</b></div>; })}
@@ -121,6 +133,28 @@ export default function WritersHub({ rail }: { rail: React.ReactNode }) {
             );
           })}
         </section>
+
+        <section className={`${card} p-4`} data-testid="hub-briefs">
+          <div className="flex items-center justify-between"><h2 className="font-bold text-gray-900 dark:text-white flex items-center gap-1.5"><Clapperboard className="w-4 h-4 text-emerald-600" aria-hidden="true" />Briefs: music wanted</h2><Link href="/writers/briefs" className="text-sm font-bold text-emerald-700 dark:text-emerald-400 hover:underline">All briefs</Link></div>
+          <p className="text-xs text-gray-500">Film, TV, brands and artists looking for songs. Pitch a song from your Writers Room.</p>
+          {briefs === null ? <div className="mt-3 h-16 rounded-xl bg-gray-50 dark:bg-zinc-800 animate-pulse" /> : briefs.length === 0 ? <p className="mt-2 text-sm text-gray-500">No open briefs right now.</p> : <div className="mt-2 space-y-2">{briefs.map((b) => <BriefCard key={b.id} b={b} />)}</div>}
+          <Link href="/writers/briefs" className="mt-3 block text-xs text-gray-500">Need music? <b className="text-emerald-700 dark:text-emerald-400">Post a brief for free →</b></Link>
+        </section>
+
+        <section className={`${card} p-4`} data-testid="hub-cowriters">
+          <div className="flex items-center justify-between"><h2 className="font-bold text-gray-900 dark:text-white">Find co-writers</h2><Link href="/writers/find" className="text-sm font-bold text-emerald-700 dark:text-emerald-400 hover:underline">See all</Link></div>
+          {cowriters.length === 0 ? <p className="mt-2 text-sm text-gray-500">Composers, lyricists, arrangers and producers open to co-writing will show here. <Link href="/writers/find" className="text-emerald-700 font-bold">Browse writers</Link></p> : (
+            <ul className="mt-3 grid grid-cols-1 sm:grid-cols-3 gap-3">{cowriters.map((w) => (
+              <li key={w.id} className="rounded-xl border border-gray-200 dark:border-zinc-800 p-3 text-center">
+                <span className="mx-auto block w-fit"><Face p={w} size="w-12 h-12 text-xs" /></span>
+                <b className="block mt-1 text-sm text-gray-900 dark:text-white">{w.name}</b>
+                <span className="block text-[11px] text-gray-500">{w.roles.map(roleName).join(" · ")}</span>
+                {w.hireRate && <span className="mt-1 inline-block rounded-full bg-emerald-50 dark:bg-emerald-900/30 px-2 py-0.5 text-[10px] font-semibold text-emerald-800">{w.hireRate}</span>}
+                <Link href="/writers/find" className="mt-2 block rounded-full border-2 border-emerald-600 text-emerald-700 dark:text-emerald-400 text-xs font-bold py-1">Invite to a song</Link>
+              </li>
+            ))}</ul>
+          )}
+        </section>
       </main>
 
       <aside className="col-span-12 lg:col-span-3 space-y-4 min-w-0" aria-label="About the Writers Room">
@@ -129,7 +163,6 @@ export default function WritersHub({ rail }: { rail: React.ReactNode }) {
           {["Start a song room and invite co-writers", "Write lyrics, share demos and notes together", "Agree splits. Everyone signs the split sheet in GRID", "Sign a co-writing agreement from our templates", "License it on GRID. Each writer is paid their share automatically"].map((x, i) => (
             <p key={x} className="mt-2 text-sm text-gray-800 dark:text-gray-200 flex gap-2"><span className="w-5 h-5 shrink-0 rounded-full bg-emerald-600 text-white text-[10px] font-bold grid place-items-center">{i + 1}</span>{x}</p>
           ))}
-          <p className="mt-3 text-[11px] text-gray-500">Coming next: briefs from film, TV and brands, and a co-writer directory.</p>
         </section>
         {d && (d.earnedPence ?? 0) + (d.sales ?? 0) > 0 && (
           <section className={`${card} p-4`} data-testid="writers-earnings">
@@ -139,11 +172,12 @@ export default function WritersHub({ rail }: { rail: React.ReactNode }) {
             <Link href="/earnings" className="mt-2 block text-xs font-bold text-emerald-700 dark:text-emerald-400 hover:underline">See earnings →</Link>
           </section>
         )}
+        <WriterProfileCard compact />
         {d && d.tier === "free" && (
           <section className={`${card} p-4`} data-testid="writers-pro">
             <span className="text-[10px] font-bold uppercase bg-amber-100 text-amber-800 rounded px-1.5 py-0.5">Pro</span>
             <p className="mt-2 font-bold text-gray-900 dark:text-white flex items-center gap-1"><Crown className="w-4 h-4 text-amber-500" aria-hidden="true" />Writers Room Pro</p>
-            {[`Unlimited songs (Free: ${d.limit ?? 2})`, "Pro badge on your profile", "30 new chats a week to find co-writers"].map((x) => <p key={x} className="text-xs mt-1 flex items-center gap-1 text-gray-700 dark:text-gray-300"><Check className="w-3.5 h-3.5 text-emerald-600" aria-hidden="true" />{x}</p>)}
+            {[`Unlimited songs (Free: ${d.limit ?? 2})`, "Pitch your songs to briefs", "30 new chats a week to find co-writers"].map((x) => <p key={x} className="text-xs mt-1 flex items-center gap-1 text-gray-700 dark:text-gray-300"><Check className="w-3.5 h-3.5 text-emerald-600" aria-hidden="true" />{x}</p>)}
             <Link href="/pro" data-cta="writers-pro" className="mt-3 block text-center rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold py-1.5">See plans</Link>
           </section>
         )}
