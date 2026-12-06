@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { BadgePoundSterling, Check, Clapperboard, Crown, FileSignature, Music2, PenLine, Plus, Users, X } from "lucide-react";
+import { BadgePoundSterling, Check, Disc3, ShoppingBag, Clapperboard, Crown, FileSignature, Music2, PenLine, Plus, Users, X } from "lucide-react";
 import { STAGES, WRITER_ROLES, stageIndex } from "@/lib/writers/core";
 import { Faces, type Who } from "@/components/writers/Avatars";
 import { gbp } from "@/lib/posts/shop";
@@ -85,6 +85,9 @@ export default function WritersHub({ rail }: { rail: React.ReactNode }) {
           <div className="mt-4 flex flex-wrap gap-3">
             <button type="button" onClick={() => { setErr(""); setCreating(true); }} className="px-5 py-2.5 rounded-full font-bold bg-white text-emerald-800 hover:bg-emerald-50 inline-flex items-center gap-1"><Plus className="w-4 h-4" aria-hidden="true" />Start a song</button>
             <Link href="/writers/find" className="px-5 py-2.5 rounded-full font-bold border-2 border-white/70 hover:bg-white/10 inline-flex items-center gap-1"><Users className="w-4 h-4" aria-hidden="true" />Find co-writers</Link>
+            <Link href="/licensing" className="px-5 py-2.5 rounded-full font-bold bg-amber-400 text-zinc-900 hover:bg-amber-300 inline-flex items-center gap-1" data-testid="hero-buy"><ShoppingBag className="w-4 h-4" aria-hidden="true" />Buy music</Link>
+            <Link href="/licensing/new" className="px-5 py-2.5 rounded-full font-bold bg-emerald-400 text-emerald-950 hover:bg-emerald-300 inline-flex items-center gap-1" data-testid="hero-sell"><BadgePoundSterling className="w-4 h-4" aria-hidden="true" />Sell my music</Link>
+            <Link href="/remix" className="px-5 py-2.5 rounded-full font-bold border-2 border-white/70 hover:bg-white/10 inline-flex items-center gap-1" data-testid="hero-remix"><Disc3 className="w-4 h-4" aria-hidden="true" />Remix my tracks</Link>
           </div>
           <div className="mt-5 grid grid-cols-4 gap-2 text-center text-[11px]">
             {[[PenLine, "Write"], [Users, "Split"], [FileSignature, "Sign"], [BadgePoundSterling, "License"]].map(([I, l], i) => { const Icon = I as typeof PenLine; return <div key={l as string} className="rounded-lg bg-white/10 py-2"><Icon className="w-4 h-4 mx-auto" aria-hidden="true" /><b className="block mt-1">{i + 1}. {l as string}</b></div>; })}

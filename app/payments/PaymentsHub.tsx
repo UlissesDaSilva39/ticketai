@@ -3,11 +3,11 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AlertTriangle, ArrowDownLeft, ArrowUpRight, Check, ChevronDown, Clock, Crown, HandCoins, Headphones, Landmark, Radio, ShieldCheck, ShoppingBag, Stamp, TrendingUp, Wallet } from "lucide-react";
+import { AlertTriangle, Disc3, ArrowDownLeft, ArrowUpRight, Check, ChevronDown, Clock, Crown, HandCoins, Headphones, Landmark, Radio, ShieldCheck, ShoppingBag, Stamp, TrendingUp, Wallet } from "lucide-react";
 import { gbp } from "@/lib/posts/shop";
 import type { FeeSavings, HeldItem } from "@/lib/payments/hub";
 
-type Source = "marketplace" | "licensing" | "live" | "reviews" | "tips" | "backstage" | "services";
+type Source = "marketplace" | "licensing" | "live" | "reviews" | "tips" | "backstage" | "services" | "remix";
 type Earnings = {
   balance: { totalPence: number; pendingPence: number; availablePence: number; nextClearAt: string | null; thisMonthPence: number; lastMonthPence: number; bySource: Record<Source, number> };
   payouts: { id: string; amount_pence: number; status: string; created_at: string; paid_at: string | null }[];
@@ -17,7 +17,7 @@ type Earnings = {
 };
 
 const card = "bg-white dark:bg-zinc-900 rounded-xl border border-gray-200 dark:border-zinc-800 shadow-sm";
-const SOURCE_LABEL: Record<Source, string> = { marketplace: "Marketplace sale", licensing: "Licence sold", live: "GRID Sessions & live", reviews: "Paid review", tips: "Tip", backstage: "Backstage membership", services: "Service order" };
+const SOURCE_LABEL: Record<Source, string> = { marketplace: "Marketplace sale", licensing: "Licence sold", live: "GRID Sessions & live", reviews: "Paid review", tips: "Tip", backstage: "Backstage membership", services: "Service order", remix: "Remix stems sold" };
 // Ways to earn, shown only for the ones this member hasn't earned from yet.
 const WAYS: { id: Source; Icon: typeof Wallet; title: string; sub: string; cta: string; href: string }[] = [
   { id: "services", Icon: Headphones, title: "Offer a service", sub: "Mixing, DJ sets, vocals: people book and pay you safely", cta: "Create a service", href: "/services/new" },
@@ -25,6 +25,7 @@ const WAYS: { id: Source; Icon: typeof Wallet; title: string; sub: string; cta: 
   { id: "licensing", Icon: Stamp, title: "License your tracks", sub: "Sell creator, commercial and sync licences", cta: "License a track", href: "/licensing?tab=sell" },
   { id: "backstage", Icon: Crown, title: "Start Backstage", sub: "Monthly fan memberships for exclusive posts", cta: "Set up Backstage", href: "/backstage" },
   { id: "marketplace", Icon: ShoppingBag, title: "Sell beats & sample packs", sub: "Instant downloads, paid straight to your balance", cta: "Start selling", href: "/marketplace" },
+  { id: "remix", Icon: Disc3, title: "Sell stems for remixes", sub: "Open a track for remixes and earn on every official remix", cta: "Remix my tracks", href: "/remix" },
   { id: "tips", Icon: HandCoins, title: "Get tips on your posts", sub: "Fans can tip you on every track you post", cta: "Post a track", href: "/home" },
 ];
 const day = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : "");

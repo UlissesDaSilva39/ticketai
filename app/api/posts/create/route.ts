@@ -53,7 +53,7 @@ export async function POST(req: NextRequest) {
   const partC = checkAudienceSchedule(payload);
   if ("error" in partC) return NextResponse.json({ error: partC.error }, { status: 400 });
   const isC = partC.cols.audience !== "everyone" || !!partC.cols.publish_at;
-  const isD = extras.cols.post_type === "sell";
+  const isD = extras.cols.post_type === "sell" || extras.cols.post_type === "remix";
   if ((extras.cols.post_type === "poll" || extras.cols.post_type === "looking_for") && !body) {
     return NextResponse.json({ error: extras.cols.post_type === "poll" ? "Write your question." : "Describe what you're looking for." }, { status: 400 });
   }
@@ -107,8 +107,10 @@ export async function POST(req: NextRequest) {
   let soldItem: Awaited<ReturnType<typeof ownedItem>> = null;
   if (isD) {
     const k = payload.item_kind, id = payload.item_id;
-    if (!isItemKind(k) || typeof id !== "string" || !/^[0-9a-f-]{36}$/i.test(id)) return NextResponse.json({ error: "Pick what you're selling." }, { status: 400 });
-    const item = await ownedItem(user.id, storedKind(k), id);
+    const isRemix = extras.cols.post_type === "remix";
+    // Remix posts carry one of the member's tracks open for remixes; Sell posts any other item.
+    if ((isRemix ? k !== "remix" : !isItemKind(k)) || typeof id !== "string" || !/^[0-9a-f-]{36}$/i.test(id)) return NextResponse.json({ error: isRemix ? "Pick the track you've opened for remixes." : "Pick what you're selling." }, { status: 400 });
+    const item = await ownedItem(user.id, isRemix ? "remix" : storedKind(k as Parameters<typeof storedKind>[0]), id);
     if (!item) return NextResponse.json({ error: "That item isn't yours or isn't on sale right now." }, { status: 400 });
     itemCols = { item_kind: item.kind, item_id: item.id };
     soldItem = item;

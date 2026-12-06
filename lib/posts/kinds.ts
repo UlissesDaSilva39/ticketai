@@ -9,6 +9,7 @@ export const POST_TYPES = [
   { id: "poll", label: "Poll", badge: "Poll" },
   { id: "sell", label: "Sell", badge: "For sale" },
   { id: "wanted", label: "Wanted", badge: "Wanted" },
+  { id: "remix", label: "Remix", badge: "Open for remixes" },
 ] as const;
 export type PostType = (typeof POST_TYPES)[number]["id"];
 export const isPostType = (v: unknown): v is PostType => POST_TYPES.some((t) => t.id === v);
