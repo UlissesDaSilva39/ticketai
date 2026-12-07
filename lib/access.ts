@@ -40,6 +40,8 @@ const PUBLIC_PATTERNS: RegExp[] = [
   new RegExp(`^/artists/${not("me")}${SEG}$`),
   new RegExp(`^/artist/${not("dashboard", "register")}${SEG}$`),
   new RegExp(`^/u/${SEG}$`),
+  // Public EPKs for promoters (the editor at /epk stays members-only)
+  new RegExp(`^/epk/${SEG}$`),
   new RegExp(`^/people/${SEG}$`),
   new RegExp(`^/djs/${SEG}$`),
   new RegExp(`^/promoters/${not("join")}${SEG}$`),
