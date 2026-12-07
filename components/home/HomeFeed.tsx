@@ -9,7 +9,7 @@ import Link from "next/link";
 import { Clock, Heart, Lock, MessageCircle, Rocket, Share2, Users } from "lucide-react";
 import PostMenu, { Dialog, REPORT_REASONS } from "./PostMenu";
 import ConsentEmbed from "@/components/consent/ConsentEmbed";
-import { ctaFor, embedFor, isPublicNow, pieces, roleLabel as lookingRoleLabel, typeBadge } from "@/lib/posts/kinds";
+import { ctaFor, embedFor, isPublicNow, isSpotifyUrl, pieces, roleLabel as lookingRoleLabel, typeBadge } from "@/lib/posts/kinds";
 import { JUKE_GENRES } from "@/lib/juke/core";
 import { gbp, ownerHref, type ShopItem } from "@/lib/posts/shop";
 import { useRouter } from "next/navigation";
@@ -318,6 +318,7 @@ export default function HomeFeed({ newPost, me }: { newPost: SavedPost | null; m
             setPosts((cur) => cur.map((p) => (p.id === post.id ? { ...p, comment_count: count ?? (p.comment_count ?? 0) + 1 } : p)))
           }
           isMine={!!viewerId && post.author_id === viewerId}
+          proListen={(!!viewerId && post.author_id === viewerId) || me?.tier === "pro" || me?.tier === "premium"}
           canBoost={!!viewerId && post.author_id === viewerId && me?.tier === "premium" && !post.boosted && isPublicNow(post)}
           onBoosted={() => setPosts((cur) => [{ ...post, boosted: true }, ...cur.filter((p) => p.id !== post.id)])}
           following={!!following[post.author_id]}
@@ -358,6 +359,7 @@ function PostCard({
   onHype,
   onCommented,
   isMine,
+  proListen,
   following,
   onFollow,
   onShared,
@@ -386,6 +388,8 @@ function PostCard({
   onHype: () => void;
   onCommented: (count?: number) => void;
   isMine: boolean;
+  /** Pro/Premium (or the post's author): Spotify buttons open Spotify; others go to the upgrade page. */
+  proListen: boolean;
   following: boolean;
   onFollow: () => void;
   onShared: (count: number) => void;
@@ -640,7 +644,7 @@ function PostCard({
             </div>
           )}
 
-          <PostExtras post={post} />
+          <PostExtras post={post} proListen={proListen} />
           {(post as { session?: SessionCard }).session && <SessionPostCard s={(post as { session?: SessionCard }).session!} signedIn={signedIn} />}
           {post.item_kind && post.item !== undefined && <ShopCard item={post.item} isMine={isMine} signedIn={signedIn} />}
           {post.poll_options && post.poll_options.length > 1 && <PollView post={post} signedIn={signedIn} />}
@@ -837,7 +841,7 @@ function releaseText(date: string | null | undefined) {
 }
 
 /** Player, credits, genres and the post's button (new post types; old posts show nothing here). */
-function PostExtras({ post }: { post: FeedPost }) {
+function PostExtras({ post, proListen }: { post: FeedPost; proListen: boolean }) {
   const embed = embedFor(post.link_url);
   const cta = ctaFor(post);
   const hasMeta = !!(post.credits || post.release_date || (post.tags && post.tags.length));
@@ -867,7 +871,9 @@ function PostExtras({ post }: { post: FeedPost }) {
             )}
           </div>
           {cta && (
-            cta.external
+            cta.external && !proListen && isSpotifyUrl(cta.href)
+              ? <Link href="/pro?from=spotify" title="Upgrade to GRID Pro to open Spotify links" data-testid="spotify-pro-gate" className={ACTION_PRIMARY}><Lock className="w-3.5 h-3.5" aria-hidden />{cta.label}</Link>
+              : cta.external
               ? <a href={cta.href} target="_blank" rel="noopener noreferrer nofollow ugc" className={ACTION_PRIMARY}>{cta.label}</a>
               : <Link href={cta.href} className={ACTION_PRIMARY}>{cta.label}</Link>
           )}
