@@ -17,7 +17,19 @@ async function load(id: string) {
   return data;
 }
 
-// PATCH /api/posts/<id> { body }  — the author edits the text of their post.
+/**
+ * A photo/video sent with an edit: null (remove), the post's current file (unchanged),
+ * or a new file this user just uploaded to GRID (post-media/<their id>/...). Anything else is refused.
+ */
+function editedMedia(value: unknown, current: string | null, userId: string): string | null | false {
+  if (value === null || value === "") return null;
+  if (typeof value !== "string" || value.length > 500) return false;
+  if (value === current) return value;
+  const own = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/post-media/${userId}/`;
+  return value.startsWith(own) && !value.includes("..") ? value : false;
+}
+
+// PATCH /api/posts/<id> { body, image_url?, video_url? }  — the author edits the text, photo/video or album cover of their post.
 export async function PATCH(req: NextRequest, { params }: Ctx) {
   const { id } = await params;
   const supabase = await createServerSupabase();
@@ -31,19 +43,34 @@ export async function PATCH(req: NextRequest, { params }: Ctx) {
   const b = await req.json().catch(() => ({}));
   const body = String(b.body ?? "").replace(/\r\n/g, "\n").trim();
   if (body.length > MAX_TEXT) return fail(`Posts can be up to ${MAX_TEXT} characters.`);
+
+  // Photo / video / album cover: only changed when sent.
+  const changes: { body: string | null; image_url?: string | null; video_url?: string | null } = { body: body || null };
+  let image = post.image_url as string | null, video = post.video_url as string | null;
+  if ("image_url" in b || "video_url" in b) {
+    const img = editedMedia(b.image_url, post.image_url, user.id);
+    const vid = editedMedia(b.video_url, post.video_url, user.id);
+    if (img === false || vid === false) return fail("Photos and videos must be uploaded through GRID.");
+    if (img && vid) return fail("A post can have one photo or one video.");
+    if (vid && post.audio_url) return fail("Track posts can only have a photo as the album cover.");
+    image = img;
+    video = vid;
+    changes.image_url = img;
+    changes.video_url = vid;
+  }
   // A post must keep something: text, media or an event.
-  if (!body && !post.image_url && !post.video_url && !post.audio_url && !post.event_id) return fail("Write something, or delete the post instead.");
+  if (!body && !image && !video && !post.audio_url && !post.event_id) return fail("Write something, or delete the post instead.");
 
   const admin = createAdminClient();
   const editedAt = new Date().toISOString();
-  let { error } = await admin.from("posts").update({ body: body || null, edited_at: editedAt }).eq("id", id).eq("author_id", user.id);
+  let { error } = await admin.from("posts").update({ ...changes, edited_at: editedAt }).eq("id", id).eq("author_id", user.id);
   // Before the edited_at column is added, still save the edit.
-  if (error && /edited_at/.test(error.message)) ({ error } = await admin.from("posts").update({ body: body || null }).eq("id", id).eq("author_id", user.id));
+  if (error && /edited_at/.test(error.message)) ({ error } = await admin.from("posts").update(changes).eq("id", id).eq("author_id", user.id));
   if (error) {
     console.error("[post edit]", error.message);
     return fail("Couldn't save your changes. Please try again.", 500);
   }
-  return NextResponse.json({ ok: true, body: body || null, edited_at: editedAt });
+  return NextResponse.json({ ok: true, body: body || null, edited_at: editedAt, image_url: image, video_url: video });
 }
 
 // DELETE /api/posts/<id>  — the author (or a GRID admin) deletes a post, with its likes and replies.
