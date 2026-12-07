@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { after } from "next/server";
 import { BadgeCheck, CalendarDays, Check, Crown, Eye, Headphones, MessageCircle, MoreHorizontal, Pencil, Rocket, ShieldCheck, ShoppingBag, Stamp, Star, Users } from "lucide-react";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { PUBLIC_PROFILE_COLUMNS } from "@/lib/db/public-columns";
@@ -19,7 +20,7 @@ import { blockBetween } from "@/lib/privacy/blocks";
 import { musicRoleLabels } from "@/lib/music-roles";
 import { openToLabels } from "@/lib/open-to";
 import { gbp } from "@/lib/posts/shop";
-import { profileExtras, publicName } from "@/lib/profile/server";
+import { profileExtras, publicName, publicProfile, similarFor } from "@/lib/profile/server";
 import type { Event } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
@@ -39,8 +40,9 @@ async function findProfile(username: string) {
 
 export async function generateMetadata({ params }: { params: Promise<{ username: string }> }): Promise<Metadata> {
   const { username } = await params;
-  const p = await findProfile(username);
-  if (!p || !p.is_public) return { title: "Profile" };
+  // Same shared copy the page uses, so the title costs no extra database work.
+  const p = (await publicProfile(username))?.profile;
+  if (!p) return { title: "Profile" };
   const name = publicName(p);
   const desc = (p.headline || p.bio || `${name} on GRID`).slice(0, 160);
   return { title: `${name} (@${p.username})`, description: desc, openGraph: { title: `${name} on GRID`, description: desc, images: p.avatar_url ? [p.avatar_url] : undefined } };
@@ -50,8 +52,11 @@ export default async function PublicProfilePage({ params, searchParams }: { para
   const { username } = await params;
   const { view } = await searchParams;
   const supabase = await createServerSupabase();
-  const { data: { user } } = await supabase.auth.getUser();
-  const profile = await findProfile(username);
+  // Who's looking, and the shared public copy of the profile, at the same time.
+  const [{ data: { user } }, shared] = await Promise.all([supabase.auth.getUser(), publicProfile(username)]);
+  // Not in the shared copy (missing or private): look it up fresh, so owners still see their private profile.
+  // Owners always get their own profile fresh, so their edits show at once.
+  const profile = shared?.profile && shared.profile.id !== user?.id ? shared.profile : user ? await findProfile(username) : null;
 
   // Private profiles are only visible to their owner.
   if (!profile || (!profile.is_public && profile.id !== user?.id)) return notFound();
@@ -60,25 +65,38 @@ export default async function PublicProfilePage({ params, searchParams }: { para
   const ownerTools = isMe && view !== "visitor";
   const name = publicName(profile);
 
-  // Blocks: someone who blocked you is hidden from you; someone you blocked shows an Unblock button.
-  const block = user && !isMe ? await blockBetween(user.id, profile.id) : null;
-  if (block === "blocked_me") return notFound();
+  const visitor = user && !isMe ? user.id : null;
+  // Owners get everything fresh (their stats and tools); visitors use the shared copy plus their own checks.
+  const extrasFor = async () => {
+    if (isMe || !shared) return profileExtras({ ...profile }, ownerTools ? user!.id : visitor);
+    return { ...shared.x, similar: await similarFor(shared.x.similar, visitor) };
+  };
 
-  // Record the visit for "Who viewed your profile" (logged-in visitors only, once per viewer per day).
-  if (user && !isMe) {
-    await createAdminClient()
-      .from("profile_views")
-      .upsert({ viewer_id: user.id, viewed_id: profile.id }, { onConflict: "viewer_id,viewed_id,viewed_on", ignoreDuplicates: true })
-      .then(({ error }) => error && console.error("[profile_views]", error.message), () => undefined);
-  }
-
-  const [{ data: rolesRow }, x, followRow, friendRow, interestRes] = await Promise.all([
+  // Blocks, follow/friend state, roles and events: all at the same time.
+  const [block, { data: rolesRow }, x, followRow, friendRow, interestRes] = await Promise.all([
+    // Someone who blocked you is hidden from you; someone you blocked shows an Unblock button.
+    visitor ? blockBetween(visitor, profile.id) : Promise.resolve(null),
     supabase.from("profiles").select("music_roles").eq("id", profile.id).maybeSingle(),
-    profileExtras({ ...profile }, ownerTools ? user!.id : user && !isMe ? user.id : null),
-    user && !isMe ? supabase.from("follows").select("id").eq("follower_id", user.id).eq("target_id", profile.id).maybeSingle() : Promise.resolve({ data: null }),
-    user && !isMe ? supabase.from("friendships").select("status, user_id").or("and(user_id.eq." + user.id + ",friend_id.eq." + profile.id + "),and(user_id.eq." + profile.id + ",friend_id.eq." + user.id + ")").maybeSingle() : Promise.resolve({ data: null }),
+    extrasFor(),
+    visitor ? supabase.from("follows").select("id").eq("follower_id", visitor).eq("target_id", profile.id).maybeSingle() : Promise.resolve({ data: null }),
+    visitor ? supabase.from("friendships").select("status, user_id").or("and(user_id.eq." + visitor + ",friend_id.eq." + profile.id + "),and(user_id.eq." + profile.id + ",friend_id.eq." + visitor + ")").maybeSingle() : Promise.resolve({ data: null }),
     supabase.from("event_interest").select("event_id, status").eq("user_id", profile.id),
   ]);
+  if (block === "blocked_me") return notFound();
+  // If you blocked them, their EPK sections (music, services) stay hidden, as before.
+  if (block) x.epk = null;
+
+  // Record the visit for "Who viewed your profile" (logged-in visitors only, once per viewer per day),
+  // after the page is sent so the visitor doesn't wait for it.
+  if (visitor) {
+    const viewedId = profile.id;
+    after(async () => {
+      const { error } = await createAdminClient()
+        .from("profile_views")
+        .upsert({ viewer_id: visitor, viewed_id: viewedId }, { onConflict: "viewer_id,viewed_id,viewed_on", ignoreDuplicates: true });
+      if (error) console.error("[profile_views]", error.message);
+    });
+  }
   const roleBadges = musicRoleLabels((rolesRow as { music_roles?: string[] } | null)?.music_roles);
   const openTo = openToLabels(profile.open_to as string[] | null);
   const e = x.epk;

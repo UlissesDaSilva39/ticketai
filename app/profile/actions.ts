@@ -2,6 +2,7 @@
 
 import { createServerSupabase } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
+import { refreshPublicUser } from "@/lib/cache/public-pages";
 import { redirect } from "next/navigation";
 import { cleanOpenTo } from "@/lib/open-to";
 import { cleanMusicRoles } from "@/lib/music-roles";
@@ -68,6 +69,8 @@ export async function updateProfile(formData: FormData) {
 
   if (Object.keys(patch).length === 0) return { error: "Nothing to update" };
 
+  // The username before this edit, so its shared public copy can be dropped too.
+  const { data: before } = await supabase.from("profiles").select("username").eq("id", user.id).maybeSingle();
   let { error } = await supabase.from("profiles").update(patch).eq("id", user.id);
   // Before the music_roles column exists, save everything else.
   if (error && "music_roles" in patch && /music_roles/.test(error.message)) {
@@ -78,5 +81,7 @@ export async function updateProfile(formData: FormData) {
 
   revalidatePath("/profile");
   revalidatePath("/profile/edit");
+  // Visitors see the change straight away on /u/<username> and /epk/<username>.
+  refreshPublicUser((before as { username?: string } | null)?.username, typeof patch.username === "string" ? patch.username : null);
   return { ok: true };
 }

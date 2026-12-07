@@ -1,4 +1,5 @@
 import { notFound, redirect } from "next/navigation";
+import { after } from "next/server";
 import { headers } from "next/headers";
 import { rateLimit } from "@/lib/rate-limit";
 import type { Metadata } from "next";
@@ -22,8 +23,9 @@ export default async function PublicEpkPage({ params, searchParams }: { params: 
   const { preview } = await searchParams;
   if (!OK.test(username)) notFound();
   const supabase = await createServerSupabase();
-  const { data: { user } } = await supabase.auth.getUser();
-  const e = await loadEpk(username, user?.id ?? null);
+  // Who's looking, and the shared public copy, at the same time.
+  const [{ data: { user } }, shared] = await Promise.all([supabase.auth.getUser(), loadEpk(username, null)]);
+  const e = user ? await loadEpk(username, user.id) : shared;
   if (!e) notFound();
   // The owner sees their editor at /epk, or this page exactly as promoters do with ?preview=1.
   if (e.owner) {
@@ -32,7 +34,11 @@ export default async function PublicEpkPage({ params, searchParams }: { params: 
   } else {
     const ip = (await headers()).get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
     // Anonymous visits count once per visitor per day, so the numbers can't be inflated by refreshing.
-    if (user || rateLimit(`epk-view:${ip}:${e.id}`, 1, 864e5).ok) await recordView(e.id, user?.id ?? null).catch(() => undefined);
+    // Counted after the page is sent, so visitors don't wait for it.
+    if (user || rateLimit(`epk-view:${ip}:${e.id}`, 1, 864e5).ok) {
+      const ownerId = e.id, viewerId = user?.id ?? null;
+      after(() => recordView(ownerId, viewerId).catch(() => undefined));
+    }
   }
   return <div className="bg-[#f4f2ee] dark:bg-black min-h-[calc(100vh-56px)]"><EpkView e={e} signedIn={!!user} /></div>;
 }
