@@ -1,6 +1,7 @@
 ﻿import PostActions from "./PostActions";
 import CommentThread from "./CommentThread";
 import PostAudioBar from "./PostAudioBar";
+import TipButton from "@/components/coins/TipButton";
 
 export type PostCardProps = {
   post: {
@@ -31,9 +32,11 @@ export type PostCardProps = {
     createdAt?: string;
   }>;
   fmtTime: (iso: string) => string;
+  /** Show the Tip button (signed in and not the post's author). */
+  canTip?: boolean;
 };
 
-export default function PostCard({ post, author, liked, comments, fmtTime }: PostCardProps) {
+export default function PostCard({ post, author, liked, comments, fmtTime, canTip = false }: PostCardProps) {
   const name = author?.name || "Someone";
   const initials = name.split(" ").map((p) => p[0]).join("").slice(0, 2).toUpperCase();
 
@@ -105,6 +108,7 @@ export default function PostCard({ post, author, liked, comments, fmtTime }: Pos
           initialLikes={post.like_count}
           initialComments={post.comment_count}
           initialShares={post.share_count}
+          extra={canTip ? <TipButton targetType="post" targetId={post.id} creatorName={name} className="flex items-center gap-1.5 hover:text-emerald-600 transition-colors [&>svg]:w-4 [&>svg]:h-4" /> : null}
         />
       </div>
 

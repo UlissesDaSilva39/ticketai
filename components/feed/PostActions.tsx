@@ -10,6 +10,8 @@ type Props = {
   initialLikes: number;
   initialComments: number;
   initialShares: number;
+  /** Optional extra button at the end of the row (e.g. Tip). */
+  extra?: React.ReactNode;
 };
 
 export default function PostActions({
@@ -18,6 +20,7 @@ export default function PostActions({
   initialLikes,
   initialComments,
   initialShares,
+  extra,
 }: Props) {
   const [liked, setLiked] = useState(initialLiked);
   const [likes, setLikes] = useState(initialLikes);
@@ -218,6 +221,7 @@ export default function PostActions({
             </div>
           ) : null}
         </div>
+        {extra}
       </div>
 
       {showCommentBox ? (

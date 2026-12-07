@@ -1,12 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import PromoteButton from "@/components/promote/PromoteButton";
 import TipButton from "@/components/coins/TipButton";
 import SessionPostCard from "@/components/sessions/SessionPostCard";
 import type { SessionCard } from "@/lib/live/session-cards";
 import Link from "next/link";
-import { Clock, Heart, Lock, MessageCircle, Rocket, Share2, Users } from "lucide-react";
+import { Clock, HandCoins, Heart, Lock, MessageCircle, Rocket, Share2, Users } from "lucide-react";
+import { formatGbp } from "@/lib/live/catalog";
 import PostMenu, { Dialog, REPORT_REASONS } from "./PostMenu";
 import ConsentEmbed from "@/components/consent/ConsentEmbed";
 import { ctaFor, embedFor, isPublicNow, isSpotifyUrl, pieces, roleLabel as lookingRoleLabel, typeBadge } from "@/lib/posts/kinds";
@@ -101,6 +102,8 @@ export default function HomeFeed({ newPost, me }: { newPost: SavedPost | null; m
   const [tab, setTab] = useState<Tab>("all");
   const [toast, setToast] = useState<string | null>(null);
   const [viewerId, setViewerId] = useState<string | null>(me?.id ?? null);
+  const [tipTotals, setTipTotals] = useState<Record<string, number>>({});
+  const tipsAsked = useRef(new Set<string>());
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [hasMore, setHasMore] = useState(false);
@@ -262,6 +265,17 @@ export default function HomeFeed({ newPost, me }: { newPost: SavedPost | null; m
     <p role="status" className="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 rounded-full bg-zinc-900 text-white text-sm font-semibold px-5 py-2.5 shadow-lg max-w-[90vw] text-center">{toast}</p>
   );
   const visible = posts.filter((p) => !hidden.includes(p.id));
+  // Tips earned on my own posts (shown on their "Tips" button). Fetched once per post.
+  const myPostIds = viewerId ? visible.filter((p) => p.author_id === viewerId).map((p) => p.id).join(",") : "";
+  useEffect(() => {
+    const ids = myPostIds.split(",").filter((id) => id && !tipsAsked.current.has(id));
+    if (!ids.length) return;
+    ids.forEach((id) => tipsAsked.current.add(id));
+    fetch(`/api/tips/received?ids=${ids.join(",")}`, { credentials: "include" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => d?.totals && setTipTotals((cur) => ({ ...cur, ...d.totals })))
+      .catch(() => {});
+  }, [myPostIds]);
 
   if (loading) {
     return (
@@ -319,6 +333,7 @@ export default function HomeFeed({ newPost, me }: { newPost: SavedPost | null; m
             setPosts((cur) => cur.map((p) => (p.id === post.id ? { ...p, comment_count: count ?? (p.comment_count ?? 0) + 1 } : p)))
           }
           isMine={!!viewerId && post.author_id === viewerId}
+          tipsEarned={tipTotals[post.id] ?? 0}
           proListen={(!!viewerId && post.author_id === viewerId) || me?.tier === "pro" || me?.tier === "premium"}
           canBoost={!!viewerId && post.author_id === viewerId && me?.tier === "premium" && !post.boosted && isPublicNow(post)}
           onBoosted={() => setPosts((cur) => [{ ...post, boosted: true }, ...cur.filter((p) => p.id !== post.id)])}
@@ -360,6 +375,7 @@ function PostCard({
   onHype,
   onCommented,
   isMine,
+  tipsEarned,
   proListen,
   following,
   onFollow,
@@ -389,6 +405,8 @@ function PostCard({
   onHype: () => void;
   onCommented: (count?: number) => void;
   isMine: boolean;
+  /** My own post: what I've earned in tips on it (pence). */
+  tipsEarned: number;
   /** Pro/Premium (or the post's author): Spotify buttons open Spotify; others go to the upgrade page. */
   proListen: boolean;
   following: boolean;
@@ -707,6 +725,12 @@ function PostCard({
               buttonClassName={(open) => `${ACTION} ${open ? ACTION_ON : ACTION_IDLE}`}
             />
             {!isMine && <TipButton targetType="post" targetId={post.id} creatorName={name} className={`${ACTION} ${ACTION_IDLE}`} label={<span className="sr-only sm:not-sr-only">Tip</span>} />}
+            {isMine && (
+              <Link href="/earnings" data-testid="own-tips" title={tipsEarned ? `You've earned ${formatGbp(tipsEarned)} in tips on this post` : "Tips from fans on this post go to your Earnings"} className={`${ACTION} ${ACTION_IDLE}`}>
+                <HandCoins className="w-4 h-4" aria-hidden="true" />
+                {tipsEarned ? <><span className="sr-only">Tips</span><span className="font-bold">{formatGbp(tipsEarned)}</span></> : <span className="sr-only sm:not-sr-only">Tips</span>}
+              </Link>
+            )}
             {canBoost && (
               <div className="ml-auto flex items-center gap-2">
                 {confirmBoost ? (
