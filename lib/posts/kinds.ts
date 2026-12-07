@@ -59,6 +59,17 @@ export function embedFor(raw: unknown): Embed | null {
   return null;
 }
 
+/** True for open.spotify.com links (the Listen button is a Pro perk on the home feed). */
+export function isSpotifyUrl(raw: unknown): boolean {
+  if (typeof raw !== "string") return false;
+  try {
+    const u = new URL(raw);
+    return u.protocol === "https:" && u.hostname.replace(/^www\./, "") === "open.spotify.com";
+  } catch {
+    return false;
+  }
+}
+
 /** A button link must be https (or a GRID page). Checked when saving AND when showing. */
 export function safeCtaUrl(raw: unknown): string | null {
   if (typeof raw !== "string") return null;
