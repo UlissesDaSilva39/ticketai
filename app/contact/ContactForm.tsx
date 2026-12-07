@@ -84,7 +84,7 @@ export default function ContactForm() {
         <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-0.5 w-5 h-5 flex-none accent-emerald-600" />
         <span>
           GRID can use my name and email to reply to this message, as explained in the{" "}
-          <Link href="/privacy" target="_blank" className="font-semibold text-emerald-700 dark:text-emerald-400 hover:underline">Privacy Policy</Link>. *
+          <Link href="/privacy" target="_blank" rel="noopener noreferrer" className="font-semibold text-emerald-700 dark:text-emerald-400 hover:underline">Privacy Policy</Link>. *
         </span>
       </label>
       {error && <p role="alert" className="rounded-xl bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300 p-3 text-sm">{error}</p>}

@@ -7,7 +7,7 @@
 //
 // Setup: create a free Redis database at upstash.com, then add both values in
 // Vercel -> Project -> Settings -> Environment Variables.
-import { rateLimit, resetRateLimit, type RateLimitResult } from "@/lib/rate-limit";
+import { noteLimit, rateLimit, resetRateLimit, type RateLimitResult } from "@/lib/rate-limit";
 
 const URL_ = process.env.UPSTASH_REDIS_REST_URL;
 const TOKEN = process.env.UPSTASH_REDIS_REST_TOKEN;
@@ -31,6 +31,7 @@ export async function rateLimitShared(key: string, limit: number, windowMs: numb
     const out = (await res.json()) as { result?: number; error?: string }[];
     const count = Number(out[0]?.result ?? 0);
     const ttl = Number(out[2]?.result ?? windowMs);
+    if (count > limit) noteLimit(key);
     return { ok: count <= limit, remaining: Math.max(0, limit - count), retryAfterSec: Math.max(1, Math.ceil((ttl > 0 ? ttl : windowMs) / 1000)) };
   } catch (e) {
     // Never block real users because the limiter is down: fall back to per-server counting.

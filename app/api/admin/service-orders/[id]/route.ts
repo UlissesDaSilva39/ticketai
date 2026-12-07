@@ -31,6 +31,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     return NextResponse.json({ ok: true, refunded });
   } catch (e) {
     await addEvent(id, gate.user.id, "resolved", `Admin action failed: ${e instanceof Error ? e.message : e}`).catch(() => undefined);
-    return NextResponse.json({ error: `Stripe refund failed: ${e instanceof Error ? e.message : e}` }, { status: 502 });
+    console.error("[admin/service-orders] refund", e instanceof Error ? e.message : e);
+    return NextResponse.json({ error: "The Stripe refund failed. Check the order in the Stripe dashboard and try again." }, { status: 502 });
   }
 }

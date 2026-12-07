@@ -110,9 +110,9 @@ function LoginForm() {
           </button>
           <p className="mt-2 text-center text-xs text-neutral-500">
             New to GRID? By continuing with Google you agree to our{" "}
-            <Link href="/terms" target="_blank" className="text-emerald-700 hover:underline">Terms of Service</Link>,{" "}
-            <Link href="/privacy" target="_blank" className="text-emerald-700 hover:underline">Privacy Policy</Link> and{" "}
-            <Link href="/cookies" target="_blank" className="text-emerald-700 hover:underline">Cookie Policy</Link>.
+            <Link href="/terms" target="_blank" rel="noopener noreferrer" className="text-emerald-700 hover:underline">Terms of Service</Link>,{" "}
+            <Link href="/privacy" target="_blank" rel="noopener noreferrer" className="text-emerald-700 hover:underline">Privacy Policy</Link> and{" "}
+            <Link href="/cookies" target="_blank" rel="noopener noreferrer" className="text-emerald-700 hover:underline">Cookie Policy</Link>.
           </p>
 
           <div className="my-6 flex items-center gap-3 text-xs text-neutral-500">

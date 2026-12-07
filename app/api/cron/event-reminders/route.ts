@@ -1,3 +1,4 @@
+import { logSecurityEvent } from "@/lib/security/events";
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { sendEventReminderEmail } from "@/lib/email";
@@ -13,7 +14,7 @@ export async function GET(req: NextRequest) {
   }
   // The secret is only accepted in the Authorization header (never in the URL, where it would end up in logs).
   if (process.env.CRON_SECRET && !bearerMatches(req, process.env.CRON_SECRET)) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    { logSecurityEvent({ event: "authn_cron_fail", path: "/api/cron/event-reminders" }); return NextResponse.json({ error: "Unauthorized" }, { status: 401 }); }
   }
 
   // Test mode: ?test=email@example.com sends a single reminder

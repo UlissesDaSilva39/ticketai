@@ -71,7 +71,7 @@ export default async function RightsRecordPage({ params, searchParams }: { param
           {d.evidence.length === 0 ? <p className="text-sm text-gray-500 mt-2">No evidence yet.</p> : (
             <ul className="mt-2 space-y-1.5">{d.evidence.map((e) => (
               <li key={e.id} className="flex items-center gap-2 text-sm">{e.url ? <Link2 className="w-4 h-4 text-emerald-600" aria-hidden="true" /> : <FileText className="w-4 h-4 text-emerald-600" aria-hidden="true" />}
-                <a href={`/api/rights/evidence/${e.id}`} target="_blank" rel="noreferrer" className="font-semibold text-emerald-700 dark:text-emerald-400 hover:underline">{evidenceLabel(e.kind)}</a>
+                <a href={`/api/rights/evidence/${e.id}`} target="_blank" rel="noopener noreferrer" className="font-semibold text-emerald-700 dark:text-emerald-400 hover:underline">{evidenceLabel(e.kind)}</a>
                 {e.description && <span className="text-gray-600 dark:text-gray-400">· {e.description}</span>}
                 <span className="ml-auto text-xs text-gray-500">{new Date(e.created_at).toLocaleDateString("en-GB")}</span></li>
             ))}</ul>

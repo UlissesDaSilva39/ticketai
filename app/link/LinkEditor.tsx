@@ -99,7 +99,7 @@ export default function LinkEditor({ username, origin, initialPage, initialItems
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <code className="flex-1 min-w-0 truncate rounded-xl bg-gray-50 dark:bg-zinc-800 px-3 py-2 text-sm text-gray-900 dark:text-white">{pageUrl}</code>
             <button type="button" onClick={copy} className={primary}><Copy className="inline w-4 h-4 mr-1" aria-hidden="true" />{copied ? "Copied ✓" : "Copy"}</button>
-            <a href={`/@${username}`} target="_blank" rel="noreferrer" className="px-4 py-2 rounded-xl text-sm font-bold border-2 border-emerald-600 text-emerald-700 dark:text-emerald-400"><ExternalLink className="inline w-4 h-4 mr-1" aria-hidden="true" />View</a>
+            <a href={`/@${username}`} target="_blank" rel="noopener noreferrer" className="px-4 py-2 rounded-xl text-sm font-bold border-2 border-emerald-600 text-emerald-700 dark:text-emerald-400"><ExternalLink className="inline w-4 h-4 mr-1" aria-hidden="true" />View</a>
           </div>
         ) : (
           <p className="mt-2 text-sm text-gray-600 dark:text-gray-400">Choose a username in <Link href="/settings" className="underline text-emerald-700">Settings</Link> to get your link.</p>

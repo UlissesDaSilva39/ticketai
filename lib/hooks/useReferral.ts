@@ -145,9 +145,9 @@ export function useReferral(seed: string = "GRID") {
     const encUrl = encodeURIComponent(referralUrl);
 
     if (channel === "whatsapp") {
-      window.open(`https://wa.me/?text=${encoded}`, "_blank");
+      window.open(`https://wa.me/?text=${encoded}`, "_blank", "noopener,noreferrer");
     } else if (channel === "twitter") {
-      window.open(`https://twitter.com/intent/tweet?text=${encoded}`, "_blank");
+      window.open(`https://twitter.com/intent/tweet?text=${encoded}`, "_blank", "noopener,noreferrer");
     } else if (channel === "email") {
       window.location.href = `mailto:?subject=${encodeURIComponent("Join me on GRID")}&body=${encoded}`;
     } else if (channel === "native") {

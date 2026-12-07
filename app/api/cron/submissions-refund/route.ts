@@ -1,3 +1,4 @@
+import { logSecurityEvent } from "@/lib/security/events";
 import { NextRequest, NextResponse } from "next/server";
 import { refundOverdue } from "@/lib/submissions/server";
 import { settleDue } from "@/lib/live/session-pay";
@@ -12,7 +13,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: "CRON_SECRET not configured" }, { status: 503 });
   }
   if (process.env.CRON_SECRET && !bearerMatches(req, process.env.CRON_SECRET)) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    { logSecurityEvent({ event: "authn_cron_fail", path: "/api/cron/submissions-refund" }); return NextResponse.json({ error: "Unauthorized" }, { status: 401 }); }
   }
   const refunded = await refundOverdue(100);
   const sessions = await settleDue(50).catch((e) => (console.error("[cron] sessions settle failed", e instanceof Error ? e.message : e), { sessions: 0 }));

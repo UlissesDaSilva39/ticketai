@@ -24,7 +24,8 @@ export async function POST(req: Request) {
     });
     if (error) {
       // Table may not exist yet — return ok so the UI proceeds
-      return NextResponse.json({ ok: true, stored: false, reason: error.message });
+      console.error('[splits]', error.message);
+      return NextResponse.json({ ok: true, stored: false });
     }
     return NextResponse.json({ ok: true, stored: true });
   } catch (e: any) {

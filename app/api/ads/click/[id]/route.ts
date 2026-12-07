@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { clientIp, rateLimit } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
 
@@ -10,6 +11,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   const admin = createAdminClient();
   const { data } = await admin.from("ad_campaigns").select("link_url, status").eq("id", id).maybeSingle();
   if (!data || data.status !== "active" || !data.link_url.startsWith("https://")) return NextResponse.redirect(new URL("/", req.url));
-  await admin.rpc("grid_ad_count", { p_id: id, p_click: true });
+  // Count at most 5 clicks per visitor per ad an hour, so click numbers can't be inflated.
+  if (rateLimit(`ad-click:${id}:${clientIp(req.headers)}`, 5, 60 * 60 * 1000).ok) await admin.rpc("grid_ad_count", { p_id: id, p_click: true });
   return NextResponse.redirect(data.link_url);
 }

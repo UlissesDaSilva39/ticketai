@@ -8,7 +8,8 @@ export async function GET(req: Request) {
     const url = new URL(req.url);
     const city = url.searchParams.get("city");
     const sort = url.searchParams.get("sort") || "popular";
-    const q = url.searchParams.get("q");
+    // Search text goes inside a database filter: strip the characters that could change the filter itself.
+    const q = (url.searchParams.get("q") ?? "").replace(/[%,()*\\]/g, " ").replace(/\s+/g, " ").trim().slice(0, 60);
 
     const supabase = await createServerSupabase();
 

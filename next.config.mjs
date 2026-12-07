@@ -21,6 +21,9 @@ const nextConfig = {
   productionBrowserSourceMaps: false,
   // Don't advertise the framework in an "X-Powered-By: Next.js" header.
   poweredByHeader: false,
+  // Production builds drop debug console.log/info/debug lines (they can leak data into
+  // browser consoles and logs); errors and warnings are kept for monitoring.
+  compiler: { removeConsole: process.env.NODE_ENV === "production" ? { exclude: ["error", "warn"] } : false },
   async headers() {
     return [{ source: "/api/:path*", headers: apiSecurityHeaders }];
   },

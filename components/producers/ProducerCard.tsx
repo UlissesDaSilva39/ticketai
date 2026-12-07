@@ -88,28 +88,28 @@ export function ProducerCard({ producer }: { producer: Producer }) {
       <footer className="mt-4 flex flex-wrap items-center gap-2 text-xs text-neutral-500">
         {producer.social.instagram && (
           <a href={`https://instagram.com/${producer.social.instagram}`}
-            target="_blank" rel="noreferrer"
+            target="_blank" rel="noopener noreferrer"
             className="rounded-full border border-neutral-200 px-3 py-1 hover:border-neutral-900">
             IG @{producer.social.instagram}
           </a>
         )}
         {producer.social.tiktok && (
           <a href={`https://tiktok.com/@${producer.social.tiktok}`}
-            target="_blank" rel="noreferrer"
+            target="_blank" rel="noopener noreferrer"
             className="rounded-full border border-neutral-200 px-3 py-1 hover:border-neutral-900">
             TikTok @{producer.social.tiktok}
           </a>
         )}
         {producer.social.youtube && (
           <a href={`https://youtube.com/@${producer.social.youtube}`}
-            target="_blank" rel="noreferrer"
+            target="_blank" rel="noopener noreferrer"
             className="rounded-full border border-neutral-200 px-3 py-1 hover:border-neutral-900">
             YT @{producer.social.youtube}
           </a>
         )}
         {producer.social.bandcamp && (
           <a href={`https://bandcamp.com/${producer.social.bandcamp}`}
-            target="_blank" rel="noreferrer"
+            target="_blank" rel="noopener noreferrer"
             className="rounded-full border border-neutral-200 px-3 py-1 hover:border-neutral-900">
             Bandcamp {producer.social.bandcamp}
           </a>

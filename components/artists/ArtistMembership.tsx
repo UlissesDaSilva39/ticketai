@@ -24,7 +24,7 @@ export function ArtistMembership({ membership }: { membership?: Membership }) {
         <Link
           href={membership.url}
           target="_blank"
-          rel="noreferrer"
+          rel="noopener noreferrer"
           className="mt-7 inline-flex rounded-full bg-white dark:bg-gray-900 px-6 py-3 text-sm font-semibold text-black dark:text-white hover:bg-neutral-100"
         >
           Join the {membership.tier} →

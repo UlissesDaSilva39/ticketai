@@ -18,7 +18,8 @@ export async function GET() {
     .limit(50);
 
   if (error) {
-    return NextResponse.json({ error: 'Could not load rss', detail: error.message }, { status: 500 });
+    console.error('[rss]', error.message);
+    return NextResponse.json({ error: 'Could not load rss' }, { status: 500 });
   }
 
   return NextResponse.json({ items: data ?? [] });

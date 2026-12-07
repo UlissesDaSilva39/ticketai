@@ -191,7 +191,7 @@ export async function POST(req: NextRequest) {
       totalAmount,
       attachPdf: true,
     });
-    console.log("Webhook: ticket email sent to", toEmail, "order", orderId);
+    console.log("Webhook: ticket email sent for order", orderId);
   } catch (mailErr) {
     console.error("Webhook: email send failed", mailErr);
   }
