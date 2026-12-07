@@ -1,238 +1,320 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { BadgeCheck, CalendarDays, Check, Crown, Eye, Headphones, MessageCircle, MoreHorizontal, Pencil, Rocket, ShieldCheck, ShoppingBag, Stamp, Star, Users } from "lucide-react";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { PUBLIC_PROFILE_COLUMNS } from "@/lib/db/public-columns";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { EventCard } from "@/components/EventCard";
 import FriendButton from "@/components/FriendButton";
+import FollowButton from "@/components/FollowButton";
 import MessageButton from "@/components/MessageButton";
 import BlockButton from "@/components/privacy/BlockButton";
 import ReportButton from "@/components/privacy/ReportButton";
-import { blockBetween } from "@/lib/privacy/blocks";
-import { musicRoleLabels } from "@/lib/music-roles";
 import TipButton from "@/components/coins/TipButton";
 import PromoteButton from "@/components/promote/PromoteButton";
-import { Crown } from "lucide-react";
-import Link from "next/link";
-import { notFound } from "next/navigation";
+import { ShareButtons } from "@/components/epk/Actions";
+import { PlayCover } from "@/components/remix/bits";
+import { blockBetween } from "@/lib/privacy/blocks";
+import { musicRoleLabels } from "@/lib/music-roles";
+import { openToLabels } from "@/lib/open-to";
+import { gbp } from "@/lib/posts/shop";
+import { profileExtras, publicName } from "@/lib/profile/server";
 import type { Event } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
-export default async function PublicProfilePage({
-  params,
-}: {
-  params: Promise<{ username: string }>;
-}) {
-  const { username } = await params;
+const card = "bg-white dark:bg-zinc-900 rounded-xl border border-gray-200 dark:border-zinc-800 shadow-sm";
+const label = "text-xs font-bold uppercase tracking-wider text-gray-500";
+const h2 = "font-bold text-gray-900 dark:text-white flex items-center gap-2";
+const btn = "inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-sm font-bold text-white bg-emerald-600 hover:bg-emerald-700 transition-colors";
+const btn2 = "inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-sm font-bold border border-emerald-600 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-900/20 transition-colors";
+const ago = (iso: string) => { const d = new Date(iso); return d.toLocaleDateString("en-GB", { day: "numeric", month: "short" }); };
+
+async function findProfile(username: string) {
   const supabase = await createServerSupabase();
+  const { data } = await supabase.from("profiles").select(PUBLIC_PROFILE_COLUMNS).ilike("username", username).maybeSingle();
+  return data;
+}
 
+export async function generateMetadata({ params }: { params: Promise<{ username: string }> }): Promise<Metadata> {
+  const { username } = await params;
+  const p = await findProfile(username);
+  if (!p || !p.is_public) return { title: "Profile" };
+  const name = publicName(p);
+  const desc = (p.headline || p.bio || `${name} on GRID`).slice(0, 160);
+  return { title: `${name} (@${p.username})`, description: desc, openGraph: { title: `${name} on GRID`, description: desc, images: p.avatar_url ? [p.avatar_url] : undefined } };
+}
+
+export default async function PublicProfilePage({ params, searchParams }: { params: Promise<{ username: string }>; searchParams: Promise<{ view?: string }> }) {
+  const { username } = await params;
+  const { view } = await searchParams;
+  const supabase = await createServerSupabase();
   const { data: { user } } = await supabase.auth.getUser();
-
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select(PUBLIC_PROFILE_COLUMNS)
-    .ilike("username", username)
-    .maybeSingle();
+  const profile = await findProfile(username);
 
   // Private profiles are only visible to their owner.
   if (!profile || (!profile.is_public && profile.id !== user?.id)) return notFound();
+  const isMe = user?.id === profile.id;
+  // The owner can look at their profile exactly as visitors see it.
+  const ownerTools = isMe && view !== "visitor";
+  const name = publicName(profile);
 
-  // Backstage (fan memberships): show "Join" when the artist has opened it.
-  const { data: backstageTiers } = await createAdminClient().from("backstage_tiers").select("price_pence").eq("artist_id", profile.id).eq("active", true);
-  const backstageFrom = backstageTiers?.length ? Math.min(...backstageTiers.map((t) => t.price_pence)) : null;
-  const displayName = profile.full_name && !profile.full_name.includes("@") ? profile.full_name : profile.username;
-
-  const isOwnProfile = user?.id === profile.id;
-  // Role badges (own column; ignored if the migration hasn't run yet).
-  const { data: rolesRow } = await supabase.from("profiles").select("music_roles").eq("id", profile.id).maybeSingle();
-  const roleBadges = musicRoleLabels((rolesRow as { music_roles?: string[] } | null)?.music_roles);
   // Blocks: someone who blocked you is hidden from you; someone you blocked shows an Unblock button.
-  const block = user && !isOwnProfile ? await blockBetween(user.id, profile.id) : null;
+  const block = user && !isMe ? await blockBetween(user.id, profile.id) : null;
   if (block === "blocked_me") return notFound();
 
-  // Record the visit for "Who viewed your profile" (logged-in visitors only,
-  // once per viewer per day; never blocks the page).
-  if (user && !isOwnProfile) {
+  // Record the visit for "Who viewed your profile" (logged-in visitors only, once per viewer per day).
+  if (user && !isMe) {
     await createAdminClient()
       .from("profile_views")
       .upsert({ viewer_id: user.id, viewed_id: profile.id }, { onConflict: "viewer_id,viewed_id,viewed_on", ignoreDuplicates: true })
       .then(({ error }) => error && console.error("[profile_views]", error.message), () => undefined);
   }
 
-  let friendship: string | null = null;
-  let friendshipIsIncoming = false;
-  if (user && !isOwnProfile) {
-    const { data: f } = await supabase
-      .from("friendships")
-      .select("status, user_id")
-      .or("and(user_id.eq." + user.id + ",friend_id.eq." + profile.id + "),and(user_id.eq." + profile.id + ",friend_id.eq." + user.id + ")")
-      .maybeSingle();
-    if (f) {
-      friendship = f.status;
-      friendshipIsIncoming = f.user_id !== user.id;
-    }
-  }
+  const [{ data: rolesRow }, x, followRow, friendRow, interestRes] = await Promise.all([
+    supabase.from("profiles").select("music_roles").eq("id", profile.id).maybeSingle(),
+    profileExtras({ ...profile }, ownerTools ? user!.id : user && !isMe ? user.id : null),
+    user && !isMe ? supabase.from("follows").select("id").eq("follower_id", user.id).eq("target_id", profile.id).maybeSingle() : Promise.resolve({ data: null }),
+    user && !isMe ? supabase.from("friendships").select("status, user_id").or("and(user_id.eq." + user.id + ",friend_id.eq." + profile.id + "),and(user_id.eq." + profile.id + ",friend_id.eq." + user.id + ")").maybeSingle() : Promise.resolve({ data: null }),
+    supabase.from("event_interest").select("event_id, status").eq("user_id", profile.id),
+  ]);
+  const roleBadges = musicRoleLabels((rolesRow as { music_roles?: string[] } | null)?.music_roles);
+  const openTo = openToLabels(profile.open_to as string[] | null);
+  const e = x.epk;
+  const o = ownerTools ? x.owner : null;
+  const friendship = friendRow.data ? ((friendRow.data as { status: string; user_id: string }).status === "pending" && (friendRow.data as { user_id: string }).user_id !== user?.id ? null : (friendRow.data as { status: string }).status) : null;
 
-  const { data: interestRows } = await supabase
-    .from("event_interest")
-    .select("event_id, status")
-    .eq("user_id", profile.id);
-
-  const goingIds = (interestRows || [])
-    .filter((i) => i.status === "going")
-    .map((i) => i.event_id);
-  const interestedIds = (interestRows || [])
-    .filter((i) => i.status === "interested")
-    .map((i) => i.event_id);
-
-  const allIds = [...goingIds, ...interestedIds];
+  const interest = interestRes.data ?? [];
+  const goingIds = interest.filter((i) => i.status === "going").map((i) => i.event_id);
+  const interestedIds = interest.filter((i) => i.status === "interested").map((i) => i.event_id);
   let events: Event[] = [];
-  if (allIds.length > 0) {
-    const { data: ev } = await supabase
-      .from("events")
-      .select("*")
-      .in("id", allIds);
+  if (goingIds.length + interestedIds.length > 0) {
+    const { data: ev } = await supabase.from("events").select("*").in("id", [...goingIds, ...interestedIds]);
     events = (ev as Event[]) || [];
   }
-
-  const initials = (profile.full_name || "?")
-    .split(" ")
-    .map((w: string) => w[0])
-    .join("")
-    .slice(0, 2)
-    .toUpperCase();
+  const backstageFrom = x.tiers.length ? x.tiers[0].pricePence : null;
+  const book = e?.services.find((s) => s.fromPence === e.fromPence) ?? e?.services[0];
+  const first = name.split(" ")[0];
+  const stats = [
+    { v: (e?.stats.followers ?? 0).toLocaleString("en-GB"), l: "followers" },
+    { v: x.following.toLocaleString("en-GB"), l: "following" },
+    e?.stats.rating ? { v: `${e.stats.rating.toFixed(1)} ★`, l: `(${e.stats.reviews})` } : null,
+    e?.stats.gigs ? { v: String(e.stats.gigs), l: "gigs on GRID" } : null,
+  ].filter(Boolean) as { v: string; l: string }[];
+  const tabs = [
+    x.posts.length && ["posts", "Posts"], e?.tracks.length && ["music", "Music"], e?.services.length && ["hire", "Hire"],
+    x.shop.length && ["shop", "Shop"], (events.length || e?.upcoming.length) && ["events", "Events"], ["about", "About"],
+  ].filter(Boolean) as [string, string][];
+  const initials = name.split(/\s+/).map((w) => w[0]).join("").slice(0, 2).toUpperCase();
 
   return (
-    <div className="max-w-5xl mx-auto px-4 py-12">
-      <div className="flex flex-col md:flex-row items-start gap-8 mb-12">
-        <div
-          className="w-32 h-32 rounded-full bg-black text-white flex items-center justify-center text-5xl font-bold flex-shrink-0"
-          style={{ fontFamily: "var(--font-antonio)" }}
-        >
-          {initials}
-        </div>
-        <div className="flex-1">
-          <h1
-            className="text-5xl md:text-6xl font-bold mb-3 uppercase"
-            style={{ fontFamily: "var(--font-antonio)" }}
-          >
-            {profile.full_name || profile.username}
-          </h1>
-          <div className="flex flex-wrap items-center gap-6 text-sm text-gray-500 dark:text-gray-400 mb-4">
-            {profile.username && <span>@{profile.username}</span>}
-            {profile.city && <span>{profile.city}</span>}
-            <span>{goingIds.length} going</span>
-            <span>{interestedIds.length} interested</span>
-          </div>
-          {roleBadges.length > 0 && (
-            <ul aria-label="Roles" className="flex flex-wrap gap-2 mb-4">
-              {roleBadges.map((r) => <li key={r.value} className="px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 dark:bg-emerald-900/30 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">{r.label}</li>)}
-            </ul>
-          )}
-          {isOwnProfile && roleBadges.length === 0 && (
-            <p className="mb-4 text-sm"><Link href="/profile/edit" className="font-semibold text-emerald-700 dark:text-emerald-400 hover:underline">+ Add your roles</Link> <span className="text-gray-500">(artist, producer, DJ, songwriter…)</span></p>
-          )}
-          {profile.bio && (
-            <p className="text-gray-700 dark:text-gray-300 leading-relaxed max-w-2xl mb-6">
-              {profile.bio}
-            </p>
-          )}
-          {block === "i_blocked" && (
-            <div className="flex flex-wrap items-center gap-3">
-              <p className="text-sm text-gray-600 dark:text-gray-400">You blocked this account. You can&apos;t message or connect with each other.</p>
-              <BlockButton userId={profile.id} name={displayName ?? "this account"} blocked />
-            </div>
-          )}
-          {!isOwnProfile && user && !block && (
-            <div className="flex flex-wrap gap-3">
-              <FriendButton
-                friendId={profile.id}
-                initialStatus={
-                  friendship === "pending" && friendshipIsIncoming
-                    ? null
-                    : friendship
-                }
-              />
-              <MessageButton otherUserId={profile.id} />
-              {backstageFrom !== null && (
-                <Link href={`/backstage/${profile.username}`} className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-sm font-bold text-white bg-emerald-600 hover:bg-emerald-700 transition-colors">
-                  <Crown className="w-4 h-4" aria-hidden="true" /> Join Backstage · from £{(backstageFrom / 100).toFixed(0)}/mo
-                </Link>
+    <div className="bg-[#f4f2ee] dark:bg-black min-h-[calc(100vh-56px)]">
+      <div className="mx-auto max-w-[1180px] px-4 sm:px-6 py-6 grid grid-cols-12 gap-6">
+        <main className="col-span-12 lg:col-span-8 space-y-4 min-w-0">
+          {isMe && view === "visitor" && <p className="rounded-lg bg-sky-50 dark:bg-sky-900/20 text-sky-900 dark:text-sky-200 px-4 py-2 text-sm" role="status">This is how visitors see your profile. <Link href={`/u/${profile.username}`} className="font-bold underline">Back to your view</Link></p>}
+          <section className={`${card} overflow-hidden`} data-testid="profile-hero">
+            {profile.cover_image ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={profile.cover_image} alt="" className="h-40 w-full object-cover" />
+            ) : <div className="h-40 bg-gradient-to-r from-zinc-900 via-emerald-900 to-emerald-600" />}
+            <div className="px-5 sm:px-6 pb-5 -mt-16">
+              {profile.avatar_url ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={profile.avatar_url} alt={name} className="h-32 w-32 rounded-full object-cover ring-4 ring-white dark:ring-zinc-900 bg-white" />
+              ) : <div className="grid h-32 w-32 place-items-center rounded-full bg-emerald-800 text-4xl font-bold text-white ring-4 ring-white dark:ring-zinc-900">{initials}</div>}
+              <h1 className="mt-3 text-3xl font-bold text-gray-900 dark:text-white flex flex-wrap items-center gap-2 break-words" data-testid="profile-name">{name}{e?.pro && <><BadgeCheck className="w-6 h-6 text-emerald-600 shrink-0" aria-hidden="true" /><span className="text-[10px] font-bold rounded bg-amber-100 text-amber-800 px-1.5 py-0.5">PRO</span></>}</h1>
+              <p className="text-sm text-gray-600 dark:text-gray-400">{[`@${profile.username}`, profile.headline, profile.city].filter(Boolean).join(" · ")}</p>
+              {(roleBadges.length > 0 || openTo.length > 0) && (
+                <ul aria-label="Roles and availability" className="mt-2 flex flex-wrap gap-1.5">
+                  {roleBadges.map((r) => <li key={r.value} className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-50 dark:bg-emerald-900/30 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">{r.label}</li>)}
+                  {openTo.map((t) => <li key={t.value} className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-sky-50 dark:bg-sky-900/30 text-sky-800 dark:text-sky-300 border border-sky-200 dark:border-sky-800">{t.label}</li>)}
+                </ul>
               )}
-              <TipButton targetType="profile" targetId={profile.id} creatorName={displayName ?? "this artist"} className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-sm font-bold border border-emerald-600 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-900/20 transition-colors" />
-              <BlockButton userId={profile.id} name={displayName ?? "this account"} blocked={false} />
-              <ReportButton targetType="profile" targetId={profile.id} what="this profile" />
+              {ownerTools && roleBadges.length === 0 && <p className="mt-2 text-sm"><Link href="/profile/edit" className="font-semibold text-emerald-700 dark:text-emerald-400 hover:underline">+ Add your roles</Link> <span className="text-gray-500">(artist, producer, DJ, songwriter…)</span></p>}
+              <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm" data-testid="profile-stats">{stats.map((s) => <span key={s.l}><b className="text-gray-900 dark:text-white">{s.v}</b> <span className="text-gray-500">{s.l}</span></span>)}</div>
+
+              <div className="mt-4 flex flex-wrap items-center gap-2" data-testid="profile-actions">
+                {block === "i_blocked" ? (
+                  <><p className="text-sm text-gray-600 dark:text-gray-400">You blocked this account. You can&apos;t message or connect with each other.</p><BlockButton userId={profile.id} name={name} blocked /></>
+                ) : ownerTools ? (
+                  <>
+                    <Link href="/profile/edit" className={btn}><Pencil className="w-4 h-4" aria-hidden="true" />Edit profile</Link>
+                    <Link href={`/u/${profile.username}?view=visitor`} className={btn2}><Eye className="w-4 h-4" aria-hidden="true" />View as visitor</Link>
+                    <Link href="/epk" className={btn2}><Stamp className="w-4 h-4" aria-hidden="true" />My EPK</Link>
+                  </>
+                ) : (
+                  <>
+                    <FollowButton targetType="user" targetId={profile.id} initialFollowing={!!followRow.data} initialCount={e?.stats.followers ?? 0} signedIn={!!user} variant="grid" />
+                    {user ? <MessageButton otherUserId={profile.id} /> : <Link href={`/login?redirect=/u/${profile.username}`} className={btn2}><MessageCircle className="w-4 h-4" aria-hidden="true" />Message</Link>}
+                    {book && <Link href={`/services/${book.id}`} className={btn2} data-testid="profile-hire"><CalendarDays className="w-4 h-4" aria-hidden="true" />Hire{e?.fromPence ? ` · from ${gbp(e.fromPence)}` : ""}</Link>}
+                    {backstageFrom !== null && <Link href={`/backstage/${profile.username}`} className={btn2}><Crown className="w-4 h-4" aria-hidden="true" />Backstage · {gbp(backstageFrom)}/mo</Link>}
+                    {user && <TipButton targetType="profile" targetId={profile.id} creatorName={name} className={btn2} />}
+                    {user && !isMe && (
+                      <details className="relative">
+                        <summary className="list-none cursor-pointer rounded-full border border-gray-300 dark:border-zinc-700 p-2 text-gray-700 dark:text-gray-300" aria-label="More options"><MoreHorizontal className="w-4 h-4" aria-hidden="true" /></summary>
+                        <div className="absolute right-0 z-20 mt-2 w-56 rounded-xl border border-gray-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 p-2 shadow-lg space-y-2">
+                          <FriendButton friendId={profile.id} initialStatus={friendship} />
+                          <BlockButton userId={profile.id} name={name} blocked={false} />
+                          <ReportButton targetType="profile" targetId={profile.id} what="this profile" />
+                        </div>
+                      </details>
+                    )}
+                  </>
+                )}
+              </div>
             </div>
+            {tabs.length > 1 && <nav aria-label="Profile sections" className="border-t border-gray-100 dark:border-zinc-800 px-5 sm:px-6 flex gap-5 overflow-x-auto text-sm font-bold text-gray-500">{tabs.map(([id, t]) => <a key={id} href={`#${id}`} className="py-3 whitespace-nowrap hover:text-emerald-700">{t}</a>)}</nav>}
+          </section>
+
+          {e && e.tracks.length > 0 && (
+            <section id="music" className={`${card} p-5 scroll-mt-20`} data-testid="profile-music">
+              <h2 className={h2}><Headphones className="w-5 h-5 text-emerald-600" aria-hidden="true" />Music</h2>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6">
+                {e.tracks.slice(0, 6).map((t) => (
+                  <div key={`${t.kind}-${t.id}`} className="mt-3 flex items-center gap-3">
+                    <PlayCover id={t.id} url={t.audio} label={t.title} size="w-10 h-10" />
+                    <span className="flex-1 min-w-0 text-sm"><b className="block truncate text-gray-900 dark:text-white">{t.title}</b>{t.note && <span className="text-xs text-gray-500">{t.note}</span>}</span>
+                    {t.action && t.href && <Link href={t.href} className="text-xs font-bold text-emerald-700 dark:text-emerald-400 hover:underline">{t.action}</Link>}
+                  </div>
+                ))}
+              </div>
+            </section>
           )}
-          {isOwnProfile && (
-            <Link
-              href="/profile/edit"
-              className="inline-block px-5 py-2.5 border-2 border-black text-sm font-medium rounded-full hover:bg-gray-50 dark:hover:bg-gray-800"
-            >
-              Edit Profile
-            </Link>
+
+          {x.shop.length > 0 && (
+            <section id="shop" className={`${card} p-5 scroll-mt-20`} data-testid="profile-shop">
+              <h2 className={h2}><ShoppingBag className="w-5 h-5 text-emerald-600" aria-hidden="true" />Shop</h2>
+              <div className="mt-3 grid grid-cols-3 sm:grid-cols-4 gap-3">
+                {x.shop.map((i) => (
+                  <Link key={i.id} href={i.kind === "gear" ? `/marketplace/gear/${i.id}` : "/marketplace"} className="group">
+                    {i.cover ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={i.cover} alt="" loading="lazy" className="aspect-square w-full rounded-lg object-cover bg-gray-100" />
+                    ) : <span className="aspect-square w-full rounded-lg bg-gradient-to-br from-emerald-500 to-emerald-800 grid place-items-center text-white"><ShoppingBag className="w-6 h-6" aria-hidden="true" /></span>}
+                    <b className="mt-1 block text-sm text-gray-900 dark:text-white truncate group-hover:underline">{i.title}</b>
+                    <span className="text-xs text-gray-500">{i.label}{i.pricePence !== null ? ` · ${i.priceFrom ? "from " : ""}${gbp(i.pricePence)}` : ""}</span>
+                  </Link>
+                ))}
+              </div>
+            </section>
           )}
-          {isOwnProfile && (
-            <div className="flex flex-wrap gap-3 mt-3">
-              <PromoteButton kind="profile" refId={profile.id} label="Boost my profile" />
-              <Link href="/backstage" className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-sm font-bold border border-emerald-600 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-900/20 transition-colors">
-                <Crown className="w-4 h-4" aria-hidden="true" /> {backstageFrom !== null ? "Manage Backstage" : "Start Backstage"}
+
+          <section id="posts" className={`${card} p-5 scroll-mt-20`} data-testid="profile-posts">
+            <h2 className={h2}>Posts</h2>
+            {x.posts.length === 0 ? <p className="mt-2 text-sm text-gray-500">{ownerTools ? <>Nothing posted yet. <Link href="/home" className="text-emerald-700 font-semibold">Share your first post</Link>.</> : "No posts yet."}</p> : x.posts.map((p) => (
+              <Link key={p.id} href={`/post/${p.id}`} className="mt-3 block rounded-lg border border-gray-100 dark:border-zinc-800 p-3 text-sm hover:bg-gray-50 dark:hover:bg-zinc-800">
+                <span className="flex items-center gap-2 text-xs text-gray-500">{p.badge && <span className="font-bold uppercase text-emerald-700 dark:text-emerald-400">{p.badge}</span>}{ago(p.createdAt)} · {p.likes} hype{p.likes === 1 ? "" : "s"} · {p.comments} comment{p.comments === 1 ? "" : "s"}</span>
+                <span className="mt-1 block text-gray-800 dark:text-gray-200 line-clamp-3">{p.body || p.audioTitle || "Shared a post"}</span>
               </Link>
-            </div>
+            ))}
+          </section>
+
+          {(events.length > 0 || (e?.upcoming.length ?? 0) > 0) && (
+            <section id="events" className={`${card} p-5 scroll-mt-20`} data-testid="profile-events">
+              <h2 className={h2}><CalendarDays className="w-5 h-5 text-emerald-600" aria-hidden="true" />Events</h2>
+              {e && e.upcoming.length > 0 && <ul className="mt-3 space-y-2 text-sm">{e.upcoming.map((u) => <li key={u.id}><b className="text-gray-900 dark:text-white">{new Date(u.when).toLocaleString("en-GB", { timeZone: "Europe/London", weekday: "short", day: "numeric", month: "short" })}</b> · {u.title}{u.where ? <span className="text-gray-500"> · {u.where}</span> : null} <Link href={u.href} className="text-emerald-700 dark:text-emerald-400 font-bold">{u.kind === "event" ? "Tickets" : "Join"}</Link></li>)}</ul>}
+              {[["Going to", goingIds], ["Interested in", interestedIds]].map(([title, ids]) => (ids as string[]).length > 0 && (
+                <div key={title as string} className="mt-4">
+                  <p className={label}>{title as string}</p>
+                  <div className="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    {events.filter((ev) => (ids as string[]).includes(ev.id)).map((ev) => <EventCard key={ev.id} event={ev} artists={ev.artists || []} venue={ev.venue || null} promoter={ev.organizer ? { slug: ev.organizer.slug ?? "", name: ev.organizer.name ?? "" } : null} />)}
+                  </div>
+                </div>
+              ))}
+            </section>
           )}
-        </div>
+
+          <section id="about" className={`${card} p-5 scroll-mt-20`} data-testid="profile-about">
+            <h2 className={h2}>About</h2>
+            {profile.bio ? <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-gray-700 dark:text-gray-300">{profile.bio}</p> : <p className="mt-2 text-sm text-gray-500">{ownerTools ? <>No bio yet. <Link href="/profile/edit" className="text-emerald-700 font-semibold">Add one</Link>.</> : "No bio yet."}</p>}
+            {profile.label && <p className="mt-2 text-sm text-gray-600 dark:text-gray-400">Label: {profile.label}</p>}
+          </section>
+        </main>
+
+        <aside className="col-span-12 lg:col-span-4 space-y-4">
+          {o && (
+            <>
+              <section className={`${card} p-5`} data-testid="profile-strength">
+                <p className={label}>Profile strength</p>
+                <div className="mt-2 flex items-center gap-3"><b className="text-3xl text-emerald-700 dark:text-emerald-400">{o.strength}%</b><div className="flex-1 h-2 rounded-full bg-gray-100 dark:bg-zinc-800" role="progressbar" aria-valuenow={o.strength} aria-valuemin={0} aria-valuemax={100} aria-label="Profile strength"><div className="h-2 rounded-full bg-emerald-500" style={{ width: `${o.strength}%` }} /></div></div>
+                <ul className="mt-3 text-sm space-y-1.5">{o.checks.filter((c) => !c.done).slice(0, 5).map((c) => <li key={c.id}><Link href={c.href} className="flex gap-2 text-gray-900 dark:text-white hover:text-emerald-700"><span className="w-4 h-4 rounded-full border-2 border-gray-300 shrink-0" aria-hidden="true" />Add: {c.label.charAt(0).toLowerCase() + c.label.slice(1)}</Link></li>)}{o.strength === 100 && <li className="flex gap-2 text-gray-500"><Check className="w-4 h-4 text-emerald-600" aria-hidden="true" />Everything&apos;s filled in</li>}</ul>
+              </section>
+              <section className={`${card} p-5`} data-testid="profile-insights">
+                <p className={label}>Last 30 days</p>
+                <div className="mt-2 grid grid-cols-3 text-center gap-2">
+                  <div><b className="text-xl block text-gray-900 dark:text-white">{o.views30}</b><span className="text-xs text-gray-500">profile views</span></div>
+                  <div><b className="text-xl block text-gray-900 dark:text-white">{o.newFollowers30}</b><span className="text-xs text-gray-500">new followers</span></div>
+                  <div><b className="text-xl block text-gray-900 dark:text-white">{gbp(o.earned30)}</b><span className="text-xs text-gray-500">earned</span></div>
+                </div>
+                {o.canSeeViewers ? (o.viewers.length > 0 && <ul className="mt-3 space-y-1 text-sm">{o.viewers.map((v) => <li key={v.id}><Link href={v.username ? `/u/${v.username}` : "#"} className="flex items-center gap-2 hover:underline"><Eye className="w-4 h-4 text-emerald-600" aria-hidden="true" />{v.name}</Link></li>)}</ul>)
+                  : <p className="mt-3 rounded-lg bg-amber-50 dark:bg-amber-900/20 p-3 text-sm text-amber-900 dark:text-amber-200"><Eye className="w-4 h-4 inline" aria-hidden="true" /> <b>See who viewed you</b> with Premium. <Link href="/pro" className="font-bold underline">Try Premium</Link></p>}
+                <Link href="/earnings" className="mt-2 inline-block text-sm font-bold text-emerald-700 dark:text-emerald-400 hover:underline">Open Earnings</Link>
+              </section>
+              <section className={`${card} p-5`}>
+                <p className={label}>Grow</p>
+                <div className="mt-2"><PromoteButton kind="profile" refId={profile.id} label="Boost my profile" /></div>
+                <Link href="/backstage" className="mt-3 flex items-center gap-1.5 text-sm text-gray-800 dark:text-gray-200 hover:underline"><Crown className="w-4 h-4 text-amber-500" aria-hidden="true" /><b>{backstageFrom !== null ? "Manage Backstage" : "Start Backstage"}</b>: monthly income from fans</Link>
+                {!(e?.services.length) && <Link href="/services/new" className="mt-2 flex items-center gap-1.5 text-sm text-gray-800 dark:text-gray-200 hover:underline"><Star className="w-4 h-4 text-emerald-600" aria-hidden="true" /><b>Sell a service</b> so people can hire you</Link>}
+                <Link href="/remix/new" className="mt-2 flex items-center gap-1.5 text-sm text-gray-800 dark:text-gray-200 hover:underline"><Rocket className="w-4 h-4 text-emerald-600" aria-hidden="true" /><b>Open a track for remixes</b></Link>
+              </section>
+              <section className={`${card} p-5`}><p className={label}>Share your profile</p><div className="mt-2"><ShareButtons path={`/u/${profile.username}`} /></div></section>
+            </>
+          )}
+
+          {!o && e && (
+            <section id="hire" className={`${card} p-5 scroll-mt-20`} data-testid="profile-work">
+              <p className={label}>Work with {first}</p>
+              {e.services.length === 0 ? <p className="mt-2 text-sm text-gray-600 dark:text-gray-400">Not taking paid bookings on GRID yet. Send a message to ask.</p> : (
+                <>
+                  {e.services.slice(0, 4).map((s) => <Link key={s.id} href={`/services/${s.id}`} className="mt-2 flex justify-between gap-2 text-sm hover:underline"><span className="truncate">{s.title}</span><b className="whitespace-nowrap">{s.fromPence ? `from ${gbp(s.fromPence)}` : "Ask"}</b></Link>)}
+                  <p className="mt-2 text-xs text-gray-500 flex items-center gap-1"><ShieldCheck className="w-4 h-4 text-emerald-600" aria-hidden="true" />Payment held by GRID until it&apos;s done</p>
+                  {book && <Link href={`/services/${book.id}`} className={`${btn} mt-3 w-full justify-center`}>Book {first}</Link>}
+                </>
+              )}
+              <Link href={`/epk/${profile.username}`} className="mt-3 flex items-center gap-1 justify-center text-sm font-bold text-emerald-700 dark:text-emerald-400 hover:underline" data-testid="profile-epk"><Stamp className="w-4 h-4" aria-hidden="true" />View press kit (EPK)</Link>
+            </section>
+          )}
+
+          {!o && x.tiers.length > 0 && (
+            <section className={`${card} p-5`} data-testid="profile-backstage">
+              <p className={label}>Backstage</p>
+              <ul className="mt-2 space-y-2 text-sm">{x.tiers.slice(0, 3).map((t) => <li key={t.id}><b className="text-gray-900 dark:text-white">{t.name}</b> · {gbp(t.pricePence)}/mo{t.perks && <span className="block text-xs text-gray-500 line-clamp-2">{t.perks}</span>}</li>)}</ul>
+              <Link href={`/backstage/${profile.username}`} className={`${btn2} mt-3`}><Crown className="w-4 h-4" aria-hidden="true" />Join from {gbp(x.tiers[0].pricePence)}/mo</Link>
+            </section>
+          )}
+
+          {e && e.links.length > 0 && (
+            <section className={`${card} p-5`}>
+              <p className={label}>Links</p>
+              <div className="mt-2 flex flex-wrap gap-2">{e.links.map((l) => <a key={l.key} href={l.href} target="_blank" rel="noopener noreferrer nofollow" className="rounded-full bg-gray-100 dark:bg-zinc-800 px-3 py-1.5 text-xs font-semibold text-gray-800 dark:text-gray-200 hover:bg-emerald-50 dark:hover:bg-zinc-700">{l.label} ↗</a>)}</div>
+            </section>
+          )}
+
+          {!o && !isMe && x.similar.length > 0 && (
+            <section className={`${card} p-5`} data-testid="profile-similar">
+              <p className={label}>People also viewed</p>
+              {x.similar.map((s) => (
+                <Link key={s.id} href={`/u/${s.username}`} className="mt-2 flex items-center gap-2 text-sm hover:underline">
+                  {s.avatar ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={s.avatar} alt="" className="w-8 h-8 rounded-full object-cover" />
+                  ) : <span className="w-8 h-8 rounded-full bg-emerald-800 text-white grid place-items-center text-xs font-bold">{s.name.slice(0, 1).toUpperCase()}</span>}
+                  <span className="flex-1 min-w-0"><b className="block truncate text-gray-900 dark:text-white">{s.name}</b>{s.line && <span className="text-xs text-gray-500">{s.line}</span>}</span>
+                </Link>
+              ))}
+            </section>
+          )}
+
+          {!user && (
+            <section className={`${card} p-5`}>
+              <p className="font-bold text-gray-900 dark:text-white flex items-center gap-1.5"><Users className="w-4 h-4 text-emerald-600" aria-hidden="true" />Join {first} on GRID</p>
+              <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">Follow artists, book talent and sell your music.</p>
+              <Link href={`/signup?redirect=/u/${profile.username}`} className={`${btn} mt-3 w-full justify-center`}>Join GRID free</Link>
+            </section>
+          )}
+        </aside>
       </div>
-
-      {goingIds.length > 0 && (
-        <div className="mb-12">
-          <h2
-            className="text-4xl font-bold mb-6 uppercase"
-            style={{ fontFamily: "var(--font-antonio)" }}
-          >
-            GOING TO
-          </h2>
-          <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-8">
-            {events
-              .filter((e) => goingIds.includes(e.id))
-              .map((e) => (
-                <EventCard
-              key={e.id} event={e}
-              artists={e.artists || []}
-              venue={e.venue || null}
-              promoter={e.organizer ? { slug: e.organizer.slug ?? '', name: e.organizer.name ?? '' } : null}
-            />
-              ))}
-          </div>
-        </div>
-      )}
-
-      {interestedIds.length > 0 && (
-        <div className="mb-12">
-          <h2
-            className="text-4xl font-bold mb-6 uppercase"
-            style={{ fontFamily: "var(--font-antonio)" }}
-          >
-            INTERESTED IN
-          </h2>
-          <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-8">
-            {events
-              .filter((e) => interestedIds.includes(e.id))
-              .map((e) => (
-                <EventCard
-              key={e.id} event={e}
-              artists={e.artists || []}
-              venue={e.venue || null}
-              promoter={e.organizer ? { slug: e.organizer.slug ?? '', name: e.organizer.name ?? '' } : null}
-            />
-              ))}
-          </div>
-        </div>
-      )}
-
-      {events.length === 0 && (
-        <div className="bg-gray-50 dark:bg-gray-950 rounded-lg p-12 text-center">
-          <p className="text-gray-500 dark:text-gray-400">No public activity yet.</p>
-        </div>
-      )}
     </div>
   );
 }

@@ -13,7 +13,7 @@ type Props = {
   initialCount: number;
   signedIn?: boolean;
   label?: string;
-  variant?: "pill" | "compact" | "light" | "dark";
+  variant?: "pill" | "compact" | "light" | "dark" | "grid";
 };
 
 export default function FollowButton({
@@ -104,18 +104,18 @@ export default function FollowButton({
         "inline-flex items-center gap-2 px-5 py-2.5 text-sm font-medium rounded-full transition disabled:opacity-50 " +
         (following
           ? "bg-gray-100 dark:bg-gray-800 text-gray-900 dark:text-gray-100 hover:bg-gray-200"
-          : "bg-black text-white hover:bg-gray-800")
+          : variant === "grid" ? "bg-emerald-600 text-white font-bold hover:bg-emerald-700" : "bg-black text-white hover:bg-gray-800")
       }
     >
       {following ? (
         <>
           <UserCheck className="h-4 w-4" />
-          Following · {count}
+          {variant === "grid" ? "Following" : <>Following · {count}</>}
         </>
       ) : (
         <>
           <UserPlus className="h-4 w-4" />
-          {showLabel} · {count}
+          {variant === "grid" ? showLabel : <>{showLabel} · {count}</>}
         </>
       )}
     </button>
