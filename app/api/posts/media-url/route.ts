@@ -7,14 +7,14 @@ export const dynamic = "force-dynamic";
 
 // (Route files may only export handlers/config, so these stay module-private.)
 const POST_MEDIA_BUCKET = "post-media";
-const MAX_BYTES = { image: 10 * 1024 * 1024, video: 50 * 1024 * 1024, audio: 49 * 1024 * 1024 } as const;
+const MAX_BYTES = { image: 10 * 1024 * 1024, video: 50 * 1024 * 1024, audio: Math.floor(49.9 * 1024 * 1024) } as const;
 const EXT: Record<string, string> = {
   "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/gif": "gif", "image/avif": "avif",
   "video/mp4": "mp4", "video/webm": "webm", "video/quicktime": "mov",
   "audio/mpeg": "mp3", "audio/mp3": "mp3", "audio/wav": "wav", "audio/x-wav": "wav", "audio/wave": "wav",
   "audio/mp4": "m4a", "audio/x-m4a": "m4a", "audio/aac": "aac", "audio/ogg": "ogg", "audio/flac": "flac", "audio/x-flac": "flac",
 };
-const LIMIT_TEXT = { image: "Photos must be under 10 MB.", video: "Videos must be under 50 MB.", audio: "Audio must be under 49 MB." } as const;
+const LIMIT_TEXT = { image: "Photos must be under 10 MB.", video: "Videos must be under 50 MB.", audio: "Audio must be under 49.9 MB." } as const;
 
 // Returns a one-time signed upload link so the browser can upload a photo/video
 // straight to Supabase Storage (no big files through our server).
