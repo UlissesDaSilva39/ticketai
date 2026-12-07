@@ -25,6 +25,7 @@ const ACTION_ON = "border-emerald-500 bg-emerald-50 text-emerald-700 dark:bg-eme
 const ACTION_PRIMARY = "inline-flex items-center gap-1.5 h-9 px-3 sm:px-4 rounded-full text-sm font-bold text-white bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors";
 const Count = ({ n }: { n: number }) => <span className="sm:ml-0.5 min-w-5 px-1.5 rounded-full bg-black/5 dark:bg-white/10 text-xs font-bold text-center">{n}</span>;
 import ShareMenu from "./ShareMenu";
+import EditMedia, { type EditMediaValue } from "./EditMedia";
 import ProBadge from "@/components/ProBadge";
 import { addComment, deleteComment, getComments, incrementShare, type FeedComment } from "@/app/home/actions";
 import { eventDate, type SavedPost } from "@/components/grid/GridComposer";
@@ -327,7 +328,7 @@ export default function HomeFeed({ newPost, me }: { newPost: SavedPost | null; m
           saved={!!saved[post.id]}
           onToggleSave={() => (me ? toggleSave(post) : flash("Log in to save posts."))}
           onHide={() => hide(post)}
-          onEdited={(body, editedAt) => setPosts((cur) => cur.map((p) => (p.id === post.id ? { ...p, body, edited_at: editedAt } : p)))}
+          onEdited={(body, editedAt, media) => setPosts((cur) => cur.map((p) => (p.id === post.id ? { ...p, body, edited_at: editedAt, ...(media ?? {}) } : p)))}
           onDeleted={() => {
             setPosts((cur) => cur.filter((p) => p.id !== post.id));
             flash("Post deleted.");
@@ -376,7 +377,7 @@ function PostCard({
   saved: boolean;
   onToggleSave: () => void;
   onHide: () => void;
-  onEdited: (body: string | null, editedAt: string) => void;
+  onEdited: (body: string | null, editedAt: string, media?: EditMediaValue) => void;
   onDeleted: () => void;
   onFlash: (msg: string) => void;
   signedIn: boolean;
@@ -397,6 +398,9 @@ function PostCard({
   const [boostNote, setBoostNote] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(post.body ?? "");
+  const [media, setMedia] = useState<EditMediaValue>({ image_url: post.image_url ?? null, video_url: post.video_url ?? null });
+  const [uploading, setUploading] = useState(false);
+  const mediaChanged = media.image_url !== (post.image_url ?? null) || media.video_url !== (post.video_url ?? null);
   const [saving, setSaving] = useState(false);
   const [editError, setEditError] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -409,10 +413,10 @@ function PostCard({
     setSaving(true);
     setEditError(null);
     try {
-      const res = await fetch(`/api/posts/${post.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, credentials: "include", body: JSON.stringify({ body: draft }) });
+      const res = await fetch(`/api/posts/${post.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, credentials: "include", body: JSON.stringify(mediaChanged ? { body: draft, ...media } : { body: draft }) });
       const d = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(d.error || "Couldn't save your changes.");
-      onEdited(d.body ?? null, d.edited_at);
+      onEdited(d.body ?? null, d.edited_at, mediaChanged ? { image_url: d.image_url ?? null, video_url: d.video_url ?? null } : undefined);
       setEditing(false);
       onFlash("Post updated.");
     } catch (e) {
@@ -583,6 +587,7 @@ function PostCard({
                   postUrl={typeof window !== "undefined" ? `${window.location.origin}/post/${post.id}` : `/post/${post.id}`}
                   onEdit={() => {
                     setDraft(post.body ?? "");
+                    setMedia({ image_url: post.image_url ?? null, video_url: post.video_url ?? null });
                     setEditError(null);
                     setEditing(true);
                   }}
@@ -612,12 +617,13 @@ function PostCard({
                 autoFocus
                 className="w-full bg-gray-50 dark:bg-zinc-800 border border-gray-300 dark:border-zinc-700 rounded-xl px-3 py-2 text-[15px] focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500"
               />
+              <EditMedia postId={post.id} hasAudio={!!post.audio_url} value={media} onChange={setMedia} onBusy={setUploading} />
               {editError && <p role="alert" className="text-xs text-red-600 mt-1">{editError}</p>}
               <div className="mt-2 flex items-center justify-between gap-2">
-                <span className="text-xs text-gray-500">{draft.length}/2000 · Photos, audio and events stay as they are.</span>
+                <span className="text-xs text-gray-500">{draft.length}/2000{post.audio_url || post.event_id ? " · Audio and events stay as they are." : ""}</span>
                 <div className="flex gap-2">
-                  <button type="button" onClick={() => setEditing(false)} className={`${ACTION} ${ACTION_IDLE}`}>Cancel</button>
-                  <button type="button" onClick={saveEdit} disabled={saving || draft === (post.body ?? "")} className={ACTION_PRIMARY}>{saving ? "Saving…" : "Save changes"}</button>
+                  <button type="button" onClick={() => { setEditing(false); setMedia({ image_url: post.image_url ?? null, video_url: post.video_url ?? null }); setEditError(null); }} className={`${ACTION} ${ACTION_IDLE}`}>Cancel</button>
+                  <button type="button" onClick={saveEdit} disabled={saving || uploading || (draft === (post.body ?? "") && !mediaChanged)} className={ACTION_PRIMARY} data-testid="edit-save">{saving ? "Saving…" : "Save changes"}</button>
                 </div>
               </div>
             </div>
@@ -625,11 +631,11 @@ function PostCard({
             post.body && <p className="text-[15px] text-gray-800 dark:text-gray-200 mt-3 whitespace-pre-wrap break-words"><Linkified text={post.body} /></p>
           )}
 
-          {post.image_url && (
+          {!editing && post.image_url && (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={post.image_url} alt="" loading="lazy" className="mt-3 w-full max-h-[480px] object-cover rounded-xl bg-gray-100 dark:bg-zinc-800" />
           )}
-          {post.video_url && (
+          {!editing && post.video_url && (
             <video src={post.video_url} controls playsInline preload="metadata" className="mt-3 w-full max-h-[480px] rounded-xl bg-black" />
           )}
           {post.audio_url && (
