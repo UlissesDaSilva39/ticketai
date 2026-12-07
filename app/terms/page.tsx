@@ -123,7 +123,7 @@ export default function TermsPage() {
           id: "suspension",
           title: "Suspending or closing accounts",
           body: (
-            <p>You can close your account at any time by asking us through the <Link href="/contact">Contact page</Link>. We may remove content, limit features, or suspend or close accounts that break these terms or the law, put others at risk, or expose GRID to legal claims. Where reasonable we&apos;ll tell you why and give you a chance to respond. Money owed to you that isn&apos;t linked to a breach will still be paid.</p>
+            <p>You can delete your account at any time in <Link href="/settings/privacy">Settings → Privacy</Link>, or by asking us through the <Link href="/contact">Contact page</Link>. We may remove content, limit features, or suspend or close accounts that break these terms or the law, put others at risk, or expose GRID to legal claims. Where reasonable we&apos;ll tell you why and give you a chance to respond. Money owed to you that isn&apos;t linked to a breach will still be paid.</p>
           ),
         },
         {

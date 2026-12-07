@@ -40,7 +40,7 @@ export default async function ContactPage({ params }: { params: Promise<{ slug: 
         <p className="mt-2 flex flex-wrap gap-3 text-sm">
           {c.email && <a href={`mailto:${c.email}`} className="inline-flex items-center gap-1 text-emerald-700 hover:underline"><Mail className="w-4 h-4" aria-hidden="true" />{c.email}</a>}
           {c.phone && <a href={`tel:${String(c.phone).replace(/[^0-9+]/g, "")}`} className="inline-flex items-center gap-1 text-emerald-700 hover:underline"><Phone className="w-4 h-4" aria-hidden="true" />{c.phone}</a>}
-          {c.website && <a href={c.website} target="_blank" rel="noreferrer nofollow" className="inline-flex items-center gap-1 text-emerald-700 hover:underline"><Globe className="w-4 h-4" aria-hidden="true" />Website</a>}
+          {c.website && <a href={c.website} target="_blank" rel="noopener noreferrer nofollow" className="inline-flex items-center gap-1 text-emerald-700 hover:underline"><Globe className="w-4 h-4" aria-hidden="true" />Website</a>}
         </p>
         {c.notes && <p className="mt-2 text-sm whitespace-pre-line text-gray-700 dark:text-gray-300">{c.notes}</p>}
       </section>

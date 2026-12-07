@@ -57,7 +57,7 @@ export default async function AdminRightsPage({ searchParams }: { searchParams: 
                   {x.disputed && x.conflict_with && <Link href={`/rights/${x.kind}/${x.conflict_with}`} className="text-xs font-bold text-red-700 underline">Compare with the other claim</Link>}
                 </div>
                 <p className="mt-1 text-sm text-gray-700 dark:text-gray-300">{sh.map((s) => `${s.party_name} ${Number(s.share_pct)}%`).join(" · ") || "No splits"} <span className={totalPct(sh) === 100 ? "text-emerald-700" : "text-amber-700"}>(total {totalPct(sh)}%)</span></p>
-                <p className="mt-1 text-xs text-gray-600">Evidence: {ev.length ? ev.map((e, i) => <span key={e.id}>{i ? ", " : ""}<a href={`/api/rights/evidence/${e.id}`} target="_blank" rel="noreferrer" className="underline">{evidenceLabel(e.kind)}{e.description ? ` (${e.description})` : ""}</a></span>) : "none"}</p>
+                <p className="mt-1 text-xs text-gray-600">Evidence: {ev.length ? ev.map((e, i) => <span key={e.id}>{i ? ", " : ""}<a href={`/api/rights/evidence/${e.id}`} target="_blank" rel="noopener noreferrer" className="underline">{evidenceLabel(e.kind)}{e.description ? ` (${e.description})` : ""}</a></span>) : "none"}</p>
                 {tab !== "verified" && <RightsDecision kind={x.kind} id={x.id} mode={tab === "disputed" ? "disputed" : "pending"} />}
               </li>
             );

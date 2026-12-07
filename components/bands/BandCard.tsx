@@ -89,28 +89,28 @@ export function BandCard({ band }: { band: Band }) {
       <footer className="mt-4 flex flex-wrap items-center gap-2 text-xs text-neutral-500">
         {band.social.instagram && (
           <a href={`https://instagram.com/${band.social.instagram}`}
-            target="_blank" rel="noreferrer"
+            target="_blank" rel="noopener noreferrer"
             className="rounded-full border border-neutral-200 px-3 py-1 hover:border-neutral-900">
             IG @{band.social.instagram}
           </a>
         )}
         {band.social.tiktok && (
           <a href={`https://tiktok.com/@${band.social.tiktok}`}
-            target="_blank" rel="noreferrer"
+            target="_blank" rel="noopener noreferrer"
             className="rounded-full border border-neutral-200 px-3 py-1 hover:border-neutral-900">
             TikTok @{band.social.tiktok}
           </a>
         )}
         {band.social.spotify && (
           <a href={`https://open.spotify.com/artist/${band.social.spotify}`}
-            target="_blank" rel="noreferrer"
+            target="_blank" rel="noopener noreferrer"
             className="rounded-full border border-neutral-200 px-3 py-1 hover:border-neutral-900">
             Spotify
           </a>
         )}
         {band.social.appleMusic && (
           <a href={`https://music.apple.com/artist/${band.social.appleMusic}`}
-            target="_blank" rel="noreferrer"
+            target="_blank" rel="noopener noreferrer"
             className="rounded-full border border-neutral-200 px-3 py-1 hover:border-neutral-900">
             Apple Music
           </a>

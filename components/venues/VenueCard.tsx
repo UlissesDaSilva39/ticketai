@@ -90,21 +90,21 @@ export function VenueCard({ venue }: { venue: Venue }) {
       <footer className="mt-4 flex flex-wrap items-center gap-2 text-xs text-neutral-500">
         {venue.social.instagram && (
           <a href={`https://instagram.com/${venue.social.instagram}`}
-            target="_blank" rel="noreferrer"
+            target="_blank" rel="noopener noreferrer"
             className="rounded-full border border-neutral-200 px-3 py-1 hover:border-neutral-900">
             IG @{venue.social.instagram}
           </a>
         )}
         {venue.social.website && (
           <a href={`https://${venue.social.website}`}
-            target="_blank" rel="noreferrer"
+            target="_blank" rel="noopener noreferrer"
             className="rounded-full border border-neutral-200 px-3 py-1 hover:border-neutral-900">
             Website
           </a>
         )}
         {venue.social.maps && (
           <a href={`https://maps.google.com/?q=${venue.social.maps}`}
-            target="_blank" rel="noreferrer"
+            target="_blank" rel="noopener noreferrer"
             className="rounded-full border border-neutral-200 px-3 py-1 hover:border-neutral-900">
             Maps
           </a>

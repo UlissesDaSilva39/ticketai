@@ -305,9 +305,9 @@ export default function SignupPage() {
                 />
                 <span>
                   I agree to GRID&apos;s{" "}
-                  <Link href="/terms" target="_blank" className="font-semibold text-emerald-700 dark:text-emerald-400 hover:underline">Terms of Service</Link>,{" "}
-                  <Link href="/privacy" target="_blank" className="font-semibold text-emerald-700 dark:text-emerald-400 hover:underline">Privacy Policy</Link> and{" "}
-                  <Link href="/cookies" target="_blank" className="font-semibold text-emerald-700 dark:text-emerald-400 hover:underline">Cookie Policy</Link>. <span className="text-red-600" aria-hidden="true">*</span>
+                  <Link href="/terms" target="_blank" rel="noopener noreferrer" className="font-semibold text-emerald-700 dark:text-emerald-400 hover:underline">Terms of Service</Link>,{" "}
+                  <Link href="/privacy" target="_blank" rel="noopener noreferrer" className="font-semibold text-emerald-700 dark:text-emerald-400 hover:underline">Privacy Policy</Link> and{" "}
+                  <Link href="/cookies" target="_blank" rel="noopener noreferrer" className="font-semibold text-emerald-700 dark:text-emerald-400 hover:underline">Cookie Policy</Link>. <span className="text-red-600" aria-hidden="true">*</span>
                 </span>
               </label>
               <label className="flex items-start gap-3 text-sm text-gray-700 dark:text-gray-300 cursor-pointer">
@@ -332,7 +332,7 @@ export default function SignupPage() {
             </button>
 
             <p className="text-center text-xs text-gray-500 mt-4">
-              See how we use your data in our <Link href="/privacy" target="_blank" className="text-emerald-600 hover:underline">Privacy Policy</Link>.
+              See how we use your data in our <Link href="/privacy" target="_blank" rel="noopener noreferrer" className="text-emerald-600 hover:underline">Privacy Policy</Link>.
             </p>
           </form>
 

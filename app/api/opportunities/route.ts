@@ -15,7 +15,8 @@ export async function GET(req: NextRequest) {
   const category = params.get('category');
   const location = params.get('location');
   const remote = params.get('remote');
-  const q = params.get('q');
+  // Search text goes inside a database filter: strip the characters that could change the filter itself.
+  const q = (params.get('q') ?? '').replace(/[%,()*\\]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60);
 
   let query = supabase
     .from('opportunities')
@@ -27,7 +28,7 @@ export async function GET(req: NextRequest) {
   if (remote === 'true') query = query.eq('remote', true);
   if (q) query = query.or('title.ilike.%' + q + '%,org.ilike.%' + q + '%,description.ilike.%' + q + '%');
   const { data, error } = await query;
-  if (error) return NextResponse.json({ error: 'Could not load opportunities', detail: error.message }, { status: 500 });
+  if (error) { console.error('[opportunities] load', error.message); return NextResponse.json({ error: 'Could not load opportunities' }, { status: 500 }); }
   return NextResponse.json({ opportunities: data ?? [] });
 }
 
@@ -66,7 +67,7 @@ export async function POST(req: NextRequest) {
       .insert({ title, org, category, location, remote: !!body.remote, compensation, description, deadline, created_by: user.id })
       .select()
       .single();
-    if (error) return NextResponse.json({ error: 'Could not create opportunity', detail: error.message }, { status: 500 });
+    if (error) { console.error('[opportunities] create', error.message); return NextResponse.json({ error: 'Could not create opportunity' }, { status: 500 }); }
     return NextResponse.json({ opportunity: data }, { status: 201 });
   } catch (err) {
     return NextResponse.json({ error: 'Invalid request body' }, { status: 400 });

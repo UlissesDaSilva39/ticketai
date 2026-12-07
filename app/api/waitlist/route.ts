@@ -26,7 +26,7 @@ export async function POST(request: Request) {
       joinedAt: new Date().toISOString(),
     });
 
-    console.log(`[Waitlist] ${email} joined waitlist for event ${eventId}`);
+    console.log(`[Waitlist] someone joined the waitlist for event ${eventId}`);
     console.log(`[Waitlist] Total on list: ${waitlists[eventId].length}`);
 
     return NextResponse.json({ message: 'Added to waitlist', position: waitlists[eventId].length }, { status: 200 });

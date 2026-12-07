@@ -36,7 +36,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
         if (pi) await stripe.refunds.create({ payment_intent: pi });
       }
     } catch (e) {
-      return NextResponse.json({ error: `Refund failed: ${e instanceof Error ? e.message : e}` }, { status: 502 });
+      console.error("[admin/ads] refund", e instanceof Error ? e.message : e);
+    return NextResponse.json({ error: "The refund failed. Check the payment in the Stripe dashboard and try again." }, { status: 502 });
     }
     await admin
       .from("ad_campaigns")

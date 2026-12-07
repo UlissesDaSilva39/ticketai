@@ -135,7 +135,7 @@ export function CollabBoard() {
               {p.reference_url && (
                 <>
                   {" · "}
-                  <a href={p.reference_url} target="_blank" rel="noreferrer" className="underline">
+                  <a href={p.reference_url} target="_blank" rel="noopener noreferrer" className="underline">
                     reference
                   </a>
                 </>

@@ -89,28 +89,28 @@ export function DjCard({ dj }: { dj: DJ }) {
       <footer className="mt-4 flex flex-wrap items-center gap-2 text-xs text-neutral-500">
         {dj.social.instagram && (
           <a href={`https://instagram.com/${dj.social.instagram}`}
-            target="_blank" rel="noreferrer"
+            target="_blank" rel="noopener noreferrer"
             className="rounded-full border border-neutral-200 px-3 py-1 hover:border-neutral-900">
             IG @{dj.social.instagram}
           </a>
         )}
         {dj.social.soundcloud && (
           <a href={`https://soundcloud.com/${dj.social.soundcloud}`}
-            target="_blank" rel="noreferrer"
+            target="_blank" rel="noopener noreferrer"
             className="rounded-full border border-neutral-200 px-3 py-1 hover:border-neutral-900">
             SoundCloud @{dj.social.soundcloud}
           </a>
         )}
         {dj.social.spotify && (
           <a href={`https://open.spotify.com/artist/${dj.social.spotify}`}
-            target="_blank" rel="noreferrer"
+            target="_blank" rel="noopener noreferrer"
             className="rounded-full border border-neutral-200 px-3 py-1 hover:border-neutral-900">
             Spotify
           </a>
         )}
         {dj.social.mixcloud && (
           <a href={`https://mixcloud.com/${dj.social.mixcloud}`}
-            target="_blank" rel="noreferrer"
+            target="_blank" rel="noopener noreferrer"
             className="rounded-full border border-neutral-200 px-3 py-1 hover:border-neutral-900">
             Mixcloud
           </a>

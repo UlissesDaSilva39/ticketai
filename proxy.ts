@@ -3,6 +3,10 @@ import { isPublicPath } from "@/lib/access";
 import type { NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { clientIp } from "@/lib/rate-limit";
+import { rateLimitShared } from "@/lib/rate-limit-shared";
+import { csrfReason } from "@/lib/security/request-guard";
+import { logSecurityEvent } from "@/lib/security/events";
 
 async function isAdmin(userId: string) {
   const { data } = await createAdminClient()
@@ -59,8 +63,35 @@ function withSecurityHeaders(res: NextResponse) {
   return res;
 }
 
+// Websites (besides our own) allowed to call the API from a browser, e.g. a staging domain.
+const EXTRA_ORIGINS = [process.env.NEXT_PUBLIC_ALLOWED_ORIGINS, process.env.NEXT_PUBLIC_SITE_URL, process.env.NEXT_PUBLIC_APP_URL]
+  .flatMap((v) => (v ?? "").split(",")).map((v) => v.trim()).filter(Boolean);
+
+/** API requests: refuse cross-site data changes (CSRF) and cap data-changing calls per network address. */
+async function guardApi(req: NextRequest, pathname: string) {
+  const host = req.headers.get("x-forwarded-host") ?? req.headers.get("host") ?? req.nextUrl.host;
+  const ip = clientIp(req.headers);
+  const reason = csrfReason(req.method, pathname, req.headers, host, EXTRA_ORIGINS);
+  if (reason) {
+    logSecurityEvent({ event: "malicious_csrf", ip, path: pathname, detail: reason });
+    return NextResponse.json({ error: "This request isn't allowed." }, { status: 403, headers: { "X-Content-Type-Options": "nosniff" } });
+  }
+  if (!["GET", "HEAD", "OPTIONS"].includes(req.method) && !/^\/api\/(stripe\/webhook|webhooks\/|cron\/)/.test(pathname)) {
+    // A backstop across every server copy (each route also has its own, tighter limits).
+    const r = await rateLimitShared(`api-write:${ip}`, 300, 60_000);
+    if (!r.ok) {
+      logSecurityEvent({ event: "rate_limit_exceeded", ip, path: pathname, detail: "300 writes a minute" });
+      return NextResponse.json({ error: "Too many requests. Please wait a little and try again." }, { status: 429, headers: { "Retry-After": String(r.retryAfterSec) } });
+    }
+  }
+  const res = NextResponse.next();
+  res.headers.set("X-Content-Type-Options", "nosniff");
+  return res;
+}
+
 export async function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
+  if (pathname.startsWith("/api/")) return guardApi(req, pathname);
   let res = NextResponse.next({ request: req });
 
   // Refresh the Supabase session on every page request so server components
@@ -100,6 +131,7 @@ export async function proxy(req: NextRequest) {
 
   // Admin area: logged in is not enough, the profile must have role = 'admin'.
   if (user && matches(pathname, ["/admin"]) && !(await isAdmin(user.id))) {
+    logSecurityEvent({ event: "authz_fail_admin", userId: user.id, ip: clientIp(req.headers), path: pathname });
     return withSecurityHeaders(NextResponse.redirect(new URL("/unauthorized", req.url)));
   }
 
@@ -107,5 +139,6 @@ export async function proxy(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|api/).*)"],
+  // Pages get the login gate and security headers; /api gets the CSRF and rate checks only.
+  matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"],
 };

@@ -105,21 +105,21 @@ export function PromoterCard({
       <footer className="mt-4 flex flex-wrap items-center gap-2 text-xs text-neutral-500">
         {promoter.social.instagram && (
           <a href={`https://instagram.com/${promoter.social.instagram}`}
-            target="_blank" rel="noreferrer"
+            target="_blank" rel="noopener noreferrer"
             className="rounded-full border border-neutral-200 px-3 py-1 hover:border-neutral-900">
             IG @{promoter.social.instagram}
           </a>
         )}
         {promoter.social.tiktok && (
           <a href={`https://tiktok.com/@${promoter.social.tiktok}`}
-            target="_blank" rel="noreferrer"
+            target="_blank" rel="noopener noreferrer"
             className="rounded-full border border-neutral-200 px-3 py-1 hover:border-neutral-900">
             TikTok @{promoter.social.tiktok}
           </a>
         )}
         {promoter.social.youtube && (
           <a href={`https://youtube.com/@${promoter.social.youtube}`}
-            target="_blank" rel="noreferrer"
+            target="_blank" rel="noopener noreferrer"
             className="rounded-full border border-neutral-200 px-3 py-1 hover:border-neutral-900">
             YT @{promoter.social.youtube}
           </a>

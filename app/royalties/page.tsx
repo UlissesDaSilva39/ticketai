@@ -97,7 +97,7 @@ export default async function RoyaltiesPage() {
                 {missing.map((m) => (
                   <li key={m.id} className="text-sm">
                     <p className="font-semibold text-amber-950 dark:text-amber-100">{m.title}</p>
-                    <p className="text-amber-900 dark:text-amber-200/90">{m.detail} {m.href.startsWith("/") ? <Link href={m.href} className="font-bold underline">Fix this</Link> : <a href={m.href} target="_blank" rel="noreferrer" className="font-bold underline">Find out more</a>}</p>
+                    <p className="text-amber-900 dark:text-amber-200/90">{m.detail} {m.href.startsWith("/") ? <Link href={m.href} className="font-bold underline">Fix this</Link> : <a href={m.href} target="_blank" rel="noopener noreferrer" className="font-bold underline">Find out more</a>}</p>
                   </li>
                 ))}
               </ul>

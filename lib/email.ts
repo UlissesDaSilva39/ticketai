@@ -119,7 +119,7 @@ export async function sendTicketEmail(data: TicketEmailData) {
       throw new Error("Resend email failed: " + error.message);
     }
 
-    console.log("GRID email sent successfully:", result);
+    console.log("GRID email sent");
     return result;
   } catch (err) {
     console.error("=================================");

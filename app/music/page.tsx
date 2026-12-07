@@ -78,7 +78,7 @@ export default function MusicPage() {
     if (!emailInput.includes("@")) return;
     try { localStorage.setItem(EMAIL_KEY, emailInput); } catch {}
     setEmailModalOpen(false);
-    if (pendingTicketUrl) window.open(pendingTicketUrl, "_blank");
+    if (pendingTicketUrl) window.open(pendingTicketUrl, "_blank", "noopener,noreferrer");
     setPendingTicketUrl(null);
     setEmailInput("");
   };
@@ -174,7 +174,7 @@ export default function MusicPage() {
               className="w-full px-3 py-2 border border-gray-300 rounded-lg mb-3" />
             <div className="flex gap-2">
               <button onClick={submitEmail} className="flex-1 bg-black text-white py-2 rounded-lg font-semibold">Continue to tickets</button>
-              <button onClick={() => { setEmailModalOpen(false); if (pendingTicketUrl) window.open(pendingTicketUrl, "_blank"); }}
+              <button onClick={() => { setEmailModalOpen(false); if (pendingTicketUrl) window.open(pendingTicketUrl, "_blank", "noopener,noreferrer"); }}
                 className="px-4 py-2 text-sm text-gray-600 dark:text-gray-400">Skip</button>
             </div>
           </div>

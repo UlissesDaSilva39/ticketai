@@ -96,28 +96,28 @@ export function VocalistCard({ vocalist }: { vocalist: Vocalist }) {
       <footer className="mt-4 flex flex-wrap items-center gap-2 text-xs text-neutral-500">
         {vocalist.social.instagram && (
           <a href={`https://instagram.com/${vocalist.social.instagram}`}
-            target="_blank" rel="noreferrer"
+            target="_blank" rel="noopener noreferrer"
             className="rounded-full border border-neutral-200 px-3 py-1 hover:border-neutral-900">
             IG @{vocalist.social.instagram}
           </a>
         )}
         {vocalist.social.tiktok && (
           <a href={`https://tiktok.com/@${vocalist.social.tiktok}`}
-            target="_blank" rel="noreferrer"
+            target="_blank" rel="noopener noreferrer"
             className="rounded-full border border-neutral-200 px-3 py-1 hover:border-neutral-900">
             TikTok @{vocalist.social.tiktok}
           </a>
         )}
         {vocalist.social.youtube && (
           <a href={`https://youtube.com/@${vocalist.social.youtube}`}
-            target="_blank" rel="noreferrer"
+            target="_blank" rel="noopener noreferrer"
             className="rounded-full border border-neutral-200 px-3 py-1 hover:border-neutral-900">
             YT @{vocalist.social.youtube}
           </a>
         )}
         {vocalist.social.spotify && (
           <a href={`https://open.spotify.com/artist/${vocalist.social.spotify}`}
-            target="_blank" rel="noreferrer"
+            target="_blank" rel="noopener noreferrer"
             className="rounded-full border border-neutral-200 px-3 py-1 hover:border-neutral-900">
             Spotify
           </a>

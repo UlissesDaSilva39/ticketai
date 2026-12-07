@@ -10,7 +10,8 @@ import { safeMessage } from "@/lib/security/api-error";
 export async function POST(req: NextRequest) {
   try {
     const { friendId } = await req.json();
-    if (!friendId) return NextResponse.json({ error: "friendId required" }, { status: 400 });
+    // The id goes inside a database filter: only a real account id is accepted.
+    if (typeof friendId !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(friendId)) return NextResponse.json({ error: "friendId required" }, { status: 400 });
 
     const supabase = await createServerSupabase();
     const { data: { user } } = await supabase.auth.getUser();
@@ -71,7 +72,6 @@ export async function POST(req: NextRequest) {
       const { data: recipientAuth, error: authErr } = await admin.auth.admin.getUserById(friendId);
       if (authErr) console.error("[friend-request] recipient lookup failed:", authErr.message);
 
-      console.log("[friend-request] recipient email:", recipientAuth?.user?.email || "(none)");
       console.log("[friend-request] sender profile:", senderProfile);
 
       if (recipientAuth?.user?.email) {

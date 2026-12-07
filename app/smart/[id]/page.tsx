@@ -22,7 +22,7 @@ export default function SmartLinkPage() {
   const handlePlatformClick = (platform: any) => {
     trackClick(link.id, platform);
     const url = (link.platforms as Record<string, string | undefined>)[platform];
-    if (url) window.open(url, "_blank");
+    if (url) window.open(url, "_blank", "noopener,noreferrer");
   };
 
   const copyLink = () => {

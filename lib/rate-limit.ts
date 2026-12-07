@@ -54,7 +54,14 @@ export function rateLimit(key: string, limit: number, windowMs: number): RateLim
     const now = Date.now();
     for (const [k, b] of buckets) if (b.resetAt < now) buckets.delete(k);
   }
+  if (!r.ok) noteLimit(key);
   return { ok: r.ok, remaining: r.remaining, retryAfterSec: Math.max(1, Math.ceil((r.resetAt - Date.now()) / 1000)) };
+}
+
+/** Records a rate-limit hit as a security event (the limit's name only; keys can hold ids). */
+export function noteLimit(key: string) {
+  const name = key.split(":")[0]?.slice(0, 60) || "unknown";
+  void import("@/lib/security/events").then(({ logSecurityEvent }) => logSecurityEvent({ event: "rate_limit_exceeded", detail: name })).catch(() => undefined);
 }
 
 /** Clears a key, e.g. after a successful login. */

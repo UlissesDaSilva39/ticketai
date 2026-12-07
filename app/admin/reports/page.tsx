@@ -51,8 +51,8 @@ export default async function AdminReportsPage({ searchParams }: { searchParams:
                 <div className="flex flex-wrap items-center gap-2 text-sm">
                   <span className="px-2 py-0.5 rounded-full bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-300 font-bold text-xs">{reasonLabel(r.reason)}</span>
                   <span className="font-semibold text-gray-900 dark:text-white capitalize">{r.target_type}</span>
-                  {href ? <Link href={href} target="_blank" className="text-emerald-700 dark:text-emerald-400 underline">Open item</Link> : <span className="text-gray-500 text-xs font-mono">{r.target_id}</span>}
-                  {r.target_owner_id && <span className="text-gray-600 dark:text-gray-400">by {owner?.username ? <Link href={`/u/${owner.username}`} target="_blank" className="underline">{name(r.target_owner_id)}</Link> : name(r.target_owner_id)}</span>}
+                  {href ? <Link href={href} target="_blank" rel="noopener noreferrer" className="text-emerald-700 dark:text-emerald-400 underline">Open item</Link> : <span className="text-gray-500 text-xs font-mono">{r.target_id}</span>}
+                  {r.target_owner_id && <span className="text-gray-600 dark:text-gray-400">by {owner?.username ? <Link href={`/u/${owner.username}`} target="_blank" rel="noopener noreferrer" className="underline">{name(r.target_owner_id)}</Link> : name(r.target_owner_id)}</span>}
                   {r.status === "open" && sameItem > 1 && <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-xs font-bold">{sameItem} reports on this</span>}
                   {r.status === "open" && sameOwner > 1 && <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-xs font-bold">{sameOwner} open reports on this member</span>}
                   <span className="ml-auto text-xs text-gray-500">{when(r.created_at)} · reported by {name(r.reporter_id)}</span>
