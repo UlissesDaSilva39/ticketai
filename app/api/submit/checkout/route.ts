@@ -35,7 +35,10 @@ export async function POST(req: NextRequest) {
   const { count } = await admin.from("submissions").select("id", { count: "exact", head: true }).eq("sender_id", user.id).eq("reviewer_id", b.reviewerId).eq("status", "sent");
   if ((count ?? 0) > 0) return NextResponse.json({ error: "Wait for their reply before sending them another one." }, { status: 409 });
 
-  const price = SUBMISSION_PRICE[b.kind as "demo" | "message"];
+  // Reviewers set their own price for demos (at least the standard price); priority messages cost £1 more.
+  const { data: pr } = await admin.from("reviewers").select("price_pence").eq("user_id", b.reviewerId).maybeSingle();
+  const own = Math.max(SUBMISSION_PRICE.demo, Number((pr as { price_pence?: number } | null)?.price_pence) || 0);
+  const price = b.kind === "demo" ? own : Math.max(SUBMISSION_PRICE.message, own + 100);
   const { data: row, error } = await admin
     .from("submissions")
     .insert({ kind: b.kind, sender_id: user.id, reviewer_id: b.reviewerId, title: title || null, track_url: track, message, amount_pence: price, reviewer_earn_pence: Math.floor(price * REVIEWER_SHARE) })
