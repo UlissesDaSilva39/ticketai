@@ -15,7 +15,7 @@ export const MAX_IMAGE_MB = 10;
 export const MAX_VIDEO_MB = 50;
 export const MAX_VIDEO_SECONDS = 60;
 
-export const MAX_AUDIO_MB = 30;
+export const MAX_AUDIO_MB = 49;
 
 export function kindOf(file: File): MediaKind | null {
   if (file.type.startsWith("image/")) return "image";
