@@ -28,7 +28,10 @@
         "security:typosquat": "node scripts/security/check-typosquat.mjs --online",
         "security:semgrep": "semgrep scan --config .semgrep.yml --metrics=off --exclude tests/security/semgrep",
         "security:secrets": "gitleaks git --config .gitleaks.toml --redact",
-        "test:unit": "node --import tsx --test tests/unit/*.test.ts"
+        "test:unit": "node --import tsx --test tests/unit/*.test.ts",
+        "perf:smoke": "node tests/perf/run.mjs smoke",
+        "perf:load": "node tests/perf/run.mjs load",
+        "perf:spike": "node tests/perf/run.mjs spike"
     },
     "dependencies": {
         "@ai-sdk/openai": "^4.0.106",
@@ -68,6 +71,7 @@
         "@types/qrcode": "^1.5.6",
         "@types/react": "19.3.0",
         "@types/react-dom": "^19",
+        "autocannon": "^8.0.0",
         "autoprefixer": "^10.6.2",
         "dotenv": "^18.0.6",
         "eslint": "^9",
