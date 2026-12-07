@@ -3,6 +3,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { displayName, roleLabel } from "@/lib/display";
 import { getEntitlements } from "@/lib/entitlements/server";
 import { hiddenUserIds } from "@/lib/privacy/blocks";
+import { cachedPublic } from "@/lib/cache/public-pages";
 import { BOOKER_ROLES, epkChecks, strength, type Check, type Highlight } from "./core";
 
 type Row = Record<string, unknown>;
@@ -35,15 +36,28 @@ export type Epk = {
   owner: null | { checks: Check[]; strength: number; views30: number; bookers30: number; requests30: number; canSeeViewers: boolean; viewers: { id: string; name: string; role: string }[] };
 };
 
-/** The EPK for a username (null if there's no such public profile, or the viewer is blocked). */
+/**
+ * The EPK for a username (null if there's no such public profile, or the viewer is blocked).
+ * Visitors share a copy that's at most a minute old; the owner always gets a fresh one with their stats.
+ */
 export async function loadEpk(username: string, viewerId: string | null): Promise<Epk | null> {
+  const [pub, hidden] = await Promise.all([
+    cachedPublic("epk", username, () => buildEpk(username, null)),
+    viewerId ? hiddenUserIds(viewerId) : Promise.resolve([] as string[]),
+  ]);
+  if (!pub) return viewerId ? buildEpk(username, viewerId) : null; // a private profile: only its owner gets it
+  if (viewerId === pub.id) return buildEpk(username, viewerId);
+  if (hidden.includes(pub.id)) return null;
+  return pub;
+}
+
+async function buildEpk(username: string, viewerId: string | null): Promise<Epk | null> {
   const admin = createAdminClient();
   const p = await one(admin.from("profiles").select("id, full_name, username, avatar_url, cover_image, role, genre, label, city, bio, spotify, soundcloud, youtube, instagram, twitter, website, is_public").eq("username", username).maybeSingle());
   if (!p) return null;
   const id = p.id as string;
   const isOwner = viewerId === id;
   if (!isOwner && p.is_public === false) return null;
-  if (viewerId && !isOwner && (await hiddenUserIds(viewerId)).includes(id)) return null;
   const nowIso = new Date().toISOString();
 
   const [followers, posts, licences, remixTracks, remixListings, services, gigs, events, sessions, press, ent] = await Promise.all([

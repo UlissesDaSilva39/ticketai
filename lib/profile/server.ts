@@ -8,6 +8,8 @@ import { LISTING_COLS } from "@/lib/posts/shop-server";
 import { listingItem, type ShopItem } from "@/lib/posts/shop";
 import { typeBadge } from "@/lib/posts/kinds";
 import { loadEpk, type Epk } from "@/lib/epk/server";
+import { cachedPublic } from "@/lib/cache/public-pages";
+import { PUBLIC_PROFILE_COLUMNS } from "@/lib/db/public-columns";
 
 type Row = Record<string, unknown>;
 const quiet = async (q: PromiseLike<{ data: Row[] | null; error: unknown }>) => { const r = await q; return r.error ? [] : r.data ?? []; };
@@ -27,7 +29,7 @@ export type ProfileExtras = {
 export const publicName = (p: { full_name?: string | null; username?: string | null }) =>
   (p.full_name && !p.full_name.includes("@") ? p.full_name.trim() : null) || p.username || "GRID member";
 
-export async function profileExtras(p: Row, viewerId: string | null): Promise<ProfileExtras> {
+export async function profileExtras(p: Row, viewerId: string | null, opts: { keepSimilar?: boolean } = {}): Promise<ProfileExtras> {
   const admin = createAdminClient();
   const id = p.id as string;
   const isOwner = viewerId === id;
@@ -51,7 +53,7 @@ export async function profileExtras(p: Row, viewerId: string | null): Promise<Pr
     q = genre ? q.eq("genre", genre) : q.eq("city", city as string);
     const rows = (await quiet(q)).filter((r) => r.username && r.id !== viewerId && !hidden.includes(r.id as string));
     const followed = viewerId && rows.length ? new Set((await quiet(admin.from("follows").select("target_id").eq("follower_id", viewerId).in("target_id", rows.map((r) => r.id as string)))).map((f) => f.target_id as string)) : new Set<string>();
-    similar = rows.filter((r) => !followed.has(r.id as string)).slice(0, 3).map((r) => ({ id: r.id as string, name: publicName(r as { full_name: string; username: string }), username: r.username as string, avatar: (r.avatar_url as string) ?? null, line: [r.genre, r.city].filter(Boolean).join(" · ") }));
+    similar = rows.filter((r) => !followed.has(r.id as string)).slice(0, opts.keepSimilar ? 12 : 3).map((r) => ({ id: r.id as string, name: publicName(r as { full_name: string; username: string }), username: r.username as string, avatar: (r.avatar_url as string) ?? null, line: [r.genre, r.city].filter(Boolean).join(" · ") }));
   }
 
   const extras: ProfileExtras = {
@@ -92,4 +94,30 @@ export async function profileExtras(p: Row, viewerId: string | null): Promise<Pr
     extras.owner = { checks, strength: Math.round((checks.filter((c) => c.done).length / checks.length) * 100), views30: views.length, newFollowers30: newF.count ?? 0, earned30, canSeeViewers, viewers };
   }
   return extras;
+}
+
+/**
+ * What every visitor sees on /u/<username>: the profile row and its extras, shared between visitors
+ * for up to a minute. Null for a missing or private profile (owners get theirs fresh instead).
+ * "People also viewed" keeps up to 12 here; similarFor() trims it per viewer.
+ */
+export async function publicProfile(username: string) {
+  return cachedPublic("profile", username, async () => {
+    const { data: p } = await createAdminClient().from("profiles").select(PUBLIC_PROFILE_COLUMNS).ilike("username", username).maybeSingle();
+    if (!p || !p.is_public) return null;
+    const x = await profileExtras({ ...p }, null, { keepSimilar: true });
+    return { profile: p, x };
+  });
+}
+
+/** "People also viewed" for one viewer: without people they've blocked (or who blocked them), themselves, or people they already follow. */
+export async function similarFor(similar: ProfileExtras["similar"], viewerId: string | null): Promise<ProfileExtras["similar"]> {
+  if (!viewerId || !similar.length) return similar.slice(0, 3);
+  const ids = similar.map((s) => s.id);
+  const [hidden, follows] = await Promise.all([
+    hiddenUserIds(viewerId),
+    quiet(createAdminClient().from("follows").select("target_id").eq("follower_id", viewerId).in("target_id", ids)),
+  ]);
+  const skip = new Set([viewerId, ...hidden, ...follows.map((f) => f.target_id as string)]);
+  return similar.filter((s) => !skip.has(s.id)).slice(0, 3);
 }

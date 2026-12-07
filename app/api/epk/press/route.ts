@@ -3,6 +3,7 @@ import { createServerSupabase } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { rateLimit } from "@/lib/rate-limit";
 import { MAX_HIGHLIGHTS, MAX_PHOTOS, httpsUrl } from "@/lib/epk/core";
+import { refreshPublicUser } from "@/lib/cache/public-pages";
 
 // PATCH /api/epk/press { highlights: [{ text, url? }], photos: [url], riderUrl } : the artist's own press kit extras.
 export async function PATCH(req: NextRequest) {
@@ -26,7 +27,11 @@ export async function PATCH(req: NextRequest) {
   for (const p of rawP) { const u = httpsUrl(p); if (!u) return NextResponse.json({ error: "Photo links must start with https://" }, { status: 400 }); photos.push(u); }
   const riderUrl = b.riderUrl ? httpsUrl(b.riderUrl) : null;
   if (b.riderUrl && !riderUrl) return NextResponse.json({ error: "The tech rider link must start with https://" }, { status: 400 });
-  const { error } = await createAdminClient().from("epk_press").upsert({ user_id: user.id, highlights, photos, rider_url: riderUrl, updated_at: new Date().toISOString() }, { onConflict: "user_id" });
+  const admin = createAdminClient();
+  const { error } = await admin.from("epk_press").upsert({ user_id: user.id, highlights, photos, rider_url: riderUrl, updated_at: new Date().toISOString() }, { onConflict: "user_id" });
   if (error) return NextResponse.json({ error: "Your press kit is being set up. Try again soon." }, { status: 503 });
+  // Visitors see the new press kit straight away.
+  const { data: me } = await admin.from("profiles").select("username").eq("id", user.id).maybeSingle();
+  refreshPublicUser((me as { username?: string } | null)?.username);
   return NextResponse.json({ ok: true });
 }
