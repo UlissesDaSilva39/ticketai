@@ -112,18 +112,23 @@ export function eventItem(r: Row, now = Date.now()): ShopItem {
 }
 
 /** A track open for remixes: the stems price, BPM/key, split and how many remixes. */
-export function remixItem(r: Row, c: { stems?: number; remixes?: number } = {}): ShopItem {
+export function remixItem(r: Row, c: { stems?: number; remixes?: number; contest?: { id: string; prizePence: number; closesAt: string } | null } = {}, now = Date.now()): ShopItem {
   const price = num(r.stems_price_pence) ?? 0;
   const pct = num(r.artist_pct) ?? 50;
   const remixes = c.remixes ?? 0;
+  // A contest taking entries turns the card into a contest card.
+  const k = c.contest && Date.parse(c.contest.closesAt) > now ? c.contest : null;
+  const days = k ? Math.max(1, Math.ceil((Date.parse(k.closesAt) - now) / 864e5)) : 0;
   return {
-    kind: "remix", id: String(r.id), sellerId: String(r.owner_id), title: String(r.title), label: "Open for remixes",
-    detail: [num(r.bpm) ? `${r.bpm} BPM` : null, r.song_key, c.stems ? plural(c.stems, "stem") : null].filter(Boolean).join(" · ") || null,
+    kind: "remix", id: String(r.id), sellerId: String(r.owner_id), title: String(r.title), label: k ? "Remix contest" : "Open for remixes",
+    detail: k ? [k.prizePence ? `${gbp(k.prizePence)} prize` : "Official release prize", plural(days, "day") + " left"].join(" · ")
+      : [num(r.bpm) ? `${r.bpm} BPM` : null, r.song_key, c.stems ? plural(c.stems, "stem") : null].filter(Boolean).join(" · ") || null,
     cover: (r.cover_url as string) ?? null, pricePence: price, priceFrom: false, free: price === 0,
     proof: `Split ${pct}/${100 - pct}${remixes ? ` · ${plural(remixes, "remix", "remixes")}` : ""}`,
     safe: "GRID Remix Licence included · stems download after payment",
-    action: { label: price ? `Buy stems · ${gbp(price)}` : "Get free stems", href: `/remix/track/${r.id}#get` },
-    secondary: { label: "Remixes", href: `/remix/track/${r.id}` }, licence: null, available: r.status === "open",
+    action: k ? { label: price ? `Get stems & enter · ${gbp(price)}` : "Get stems & enter", href: `/remix/track/${r.id}#get` }
+      : { label: price ? `Buy stems · ${gbp(price)}` : "Get free stems", href: `/remix/track/${r.id}#get` },
+    secondary: k ? { label: "Hear entries", href: `/remix/contest/${k.id}` } : { label: "Remixes", href: `/remix/track/${r.id}` }, licence: null, available: r.status === "open",
   };
 }
 

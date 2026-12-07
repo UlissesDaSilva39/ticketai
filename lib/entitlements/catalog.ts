@@ -27,6 +27,8 @@ export const FEATURES = {
   insights_ai_report: { label: "AI monthly report on your Insights", values: { free: false, pro: true, premium: true } } as Def<boolean>,
   writer_brief_pitch: { label: "Pitch your songs to Writers Room briefs", values: { free: false, pro: true, premium: true } } as Def<boolean>,
   writer_rooms: { label: "Writers Room songs you can run at once", values: { free: 2, pro: Infinity, premium: Infinity } } as Def<number>,
+  remix_contests: { label: "Run remix contests on your tracks", values: { free: false, pro: true, premium: true } } as Def<boolean>,
+  remix_contest_featured: { label: "Your remix contests featured at the top of GRID Remix", values: { free: false, pro: false, premium: true } } as Def<boolean>,
   royalty_statements: { label: "Royalty statements you can import", values: { free: 1, pro: Infinity, premium: Infinity } } as Def<number>,
   fan_email_export: { label: "Download your fan email list", values: { free: false, pro: false, premium: true } } as Def<boolean>,
   ai_drafts_per_day: { label: "AI assistant drafts per day (Career, Booking, Marketing)", values: { free: 5, pro: 40, premium: 150 } } as Def<number>,

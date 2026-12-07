@@ -6,6 +6,7 @@ import { BadgePoundSterling, Check, Crown, Disc3, Layers, Plus, Trophy } from "l
 import { gbp } from "@/lib/posts/shop";
 import { splitLabel, stemsLabel } from "@/lib/remix/terms";
 import { CoverLink, PlayCover, card } from "@/components/remix/bits";
+import { ContestRow, FeaturedContest, WinnerRow, type ContestCard } from "@/components/remix/Contests";
 
 type Person = { id: string; name: string } | null;
 type Track = { id: string; title: string; artistName: string; owner: Person; genre: string | null; bpm: number | null; songKey: string | null; coverUrl: string | null; stemsPricePence: number; artistPct: number; status: string; stems: number; remixes: number; sales: number };
@@ -18,12 +19,15 @@ export default function RemixHub() {
   const [tracks, setTracks] = useState<Track[] | null>(null);
   const [hub, setHub] = useState<{ ready: boolean; mine: Mine[]; official: Official[] } | null>(null);
   const [filter, setFilter] = useState("all");
+  const [contests, setContests] = useState<{ live: ContestCard[]; winners: ContestCard[] } | null>(null);
 
   const load = useCallback(async () => {
-    const [a, b] = await Promise.all([
+    const [a, b, k] = await Promise.all([
       fetch("/api/remix/tracks", { cache: "no-store" }).then((r) => (r.ok ? r.json() : { tracks: [] })).catch(() => ({ tracks: [] })),
       fetch("/api/remix/hub", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+      fetch("/api/remix/contests", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
     ]);
+    setContests({ live: k?.live ?? [], winners: k?.winners ?? [] });
     setTracks(a.tracks ?? []);
     setHub(b ?? { ready: false, mine: [], official: [] });
   }, []);
@@ -54,6 +58,19 @@ export default function RemixHub() {
         </section>
 
         {hub && !hub.ready && <p className={`${card} p-4 text-sm text-gray-600`} role="status">GRID Remix is being set up. Check back soon.</p>}
+
+        <section className={`${card} p-4`} data-testid="hub-contests">
+          <div className="flex items-center justify-between"><h2 className="font-bold text-lg text-gray-900 dark:text-white flex items-center gap-1.5"><Trophy className="w-5 h-5 text-amber-500" aria-hidden="true" />Remix contests</h2><Link href="/remix/contests" className="text-sm font-bold text-emerald-700 dark:text-emerald-400 hover:underline">All contests</Link></div>
+          {!contests ? <div className="mt-3 h-24 rounded-xl bg-gray-50 dark:bg-zinc-800 animate-pulse" /> : contests.live.length === 0 && contests.winners.length === 0 ? (
+            <p className="mt-2 text-sm text-gray-500">No contests running yet. <Link href="/remix/contest/new" className="font-bold text-emerald-700 dark:text-emerald-400">Run the first one</Link> and get more remixes of your track.</p>
+          ) : (
+            <div className="mt-3">
+              {contests.live[0] && <FeaturedContest c={contests.live[0]} />}
+              {contests.live.slice(1, 4).map((c) => <ContestRow key={c.id} c={c} />)}
+              {contests.winners.slice(0, 2).map((c) => <WinnerRow key={c.id} c={c} />)}
+            </div>
+          )}
+        </section>
 
         <section id="open" className={`${card} p-4 scroll-mt-20`} data-testid="open-tracks">
           <h2 className="font-bold text-lg text-gray-900 dark:text-white">Open for remixes</h2>
@@ -128,10 +145,10 @@ export default function RemixHub() {
           <p className="mt-2 text-sm"><b className="block text-gray-900 dark:text-white">More reach</b><span className="text-gray-500">Every remix brings your track to a new audience</span></p>
         </section>
         <section className={`${card} p-4`}>
-          <span className="text-[10px] font-bold rounded bg-amber-100 text-amber-800 px-1.5 py-0.5">COMING SOON</span>
-          <h2 className="mt-2 font-bold text-gray-900 dark:text-white flex items-center gap-1.5"><Trophy className="w-4 h-4 text-amber-500" aria-hidden="true" />Remix contests</h2>
-          <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">Pro members will be able to run remix contests with prizes and featured placement.</p>
-          <Link href="/pro" className="mt-3 w-full rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold py-2 inline-flex items-center justify-center gap-1"><Crown className="w-4 h-4" aria-hidden="true" />See plans</Link>
+          <span className="text-[10px] font-bold rounded bg-amber-100 text-amber-800 px-1.5 py-0.5">PRO</span>
+          <h2 className="mt-2 font-bold text-gray-900 dark:text-white flex items-center gap-1.5"><Crown className="w-4 h-4 text-amber-500" aria-hidden="true" />Run remix contests</h2>
+          <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">Pro members run contests with cash prizes; Premium contests are featured at the top. More entries means more stem sales.</p>
+          <Link href="/remix/contest/new" className="mt-3 w-full rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold py-2 inline-flex items-center justify-center gap-1" data-testid="run-contest"><Trophy className="w-4 h-4" aria-hidden="true" />Start a contest</Link>
         </section>
       </aside>
     </>

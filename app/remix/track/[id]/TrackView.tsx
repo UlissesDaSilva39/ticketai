@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Check, CheckCircle2, Clock, Download, Layers, Lock, ShieldCheck, Trash2, Upload, X } from "lucide-react";
-import { createClient } from "@/lib/supabase/client";
+import { post, uploadFile } from "@/components/remix/upload";
 import { gbp } from "@/lib/posts/shop";
 import { gbpWhole, remixTerms } from "@/lib/remix/terms";
 import { Msg, PlayCover, card } from "@/components/remix/bits";
@@ -17,16 +17,6 @@ type Data = { track: Track; isOwner: boolean; bought: boolean; termsVersion: str
 type M = { ok: boolean; text: string } | null;
 
 const input = "w-full rounded-lg border border-gray-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 px-3 py-2 text-sm";
-const post = (url: string, body: unknown, method = "POST") => fetch(url, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).catch(() => null);
-
-async function uploadFile(trackId: string, kind: "preview" | "stem" | "remix", file: File): Promise<{ path?: string; error?: string }> {
-  const r = await post(`/api/remix/tracks/${trackId}/upload-url`, { kind, contentType: file.type || (file.name.endsWith(".zip") ? "application/zip" : ""), size: file.size });
-  const t = r ? await r.json().catch(() => ({})) : {};
-  if (!r?.ok) return { error: t.error || "Couldn't start the upload." };
-  const { error } = await createClient().storage.from(t.bucket).uploadToSignedUrl(t.path, t.token, file, { contentType: file.type || "application/octet-stream" });
-  return error ? { error: "The upload failed. Try again." } : { path: t.path };
-}
-
 export default function TrackView({ id }: { id: string }) {
   const router = useRouter();
   const sp = useSearchParams();

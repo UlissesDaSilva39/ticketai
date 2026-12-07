@@ -4,6 +4,7 @@ import { UUID, hiddenUserIds } from "@/lib/privacy/blocks";
 import { people } from "@/lib/writers/server";
 import { PCT_MAX, PCT_MIN, REMIX_TERMS_VERSION, STEMS_MAX, STEMS_MIN, remixSplit } from "@/lib/remix/terms";
 import { hasStems, loadTrack, signed, toCards } from "@/lib/remix/server";
+import { CONTEST_COLS, contestCards } from "@/lib/remix/contests";
 import { intOr, signedIn, text } from "@/lib/remix/route-helpers";
 
 export const dynamic = "force-dynamic";
@@ -23,7 +24,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
   const [[card], stemsRes, subsRes, listingsRes] = await Promise.all([
     toCards([t]),
     admin.from("remix_stems").select("id, name, file_path, created_at").eq("track_id", id).order("created_at", { ascending: true }),
-    admin.from("remix_submissions").select("id, remixer_id, title, genre, bpm, file_path, status, listing_id, created_at, decided_at").eq("track_id", id).order("created_at", { ascending: false }),
+    admin.from("remix_submissions").select("id, remixer_id, title, genre, bpm, file_path, status, listing_id, created_at, decided_at, contest_id").eq("track_id", id).order("created_at", { ascending: false }),
     admin.from("remix_listings").select("listing_id, submission_id, remixer_id, artist_pct").eq("track_id", id),
   ]);
   const stems = (stemsRes.data ?? []).map((s) => ({ id: s.id as string, name: s.name as string, ext: String(s.file_path).split(".").pop()?.toUpperCase() ?? "" }));
@@ -47,11 +48,11 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
       playUrl: await signed(s.file_path as string),
     };
   }));
-  const pending = isOwner ? await Promise.all(subs.filter((s) => s.status === "pending").map(async (s) => ({
+  const pending = isOwner ? await Promise.all(subs.filter((s) => s.status === "pending" && !s.contest_id).map(async (s) => ({
     id: s.id as string, title: s.title as string, genre: (s.genre as string) ?? null, bpm: (s.bpm as number) ?? null,
     remixer: ppl.get(s.remixer_id as string) ?? null, createdAt: s.created_at as string, playUrl: await signed(s.file_path as string),
   }))) : [];
-  const mySubs = subs.filter((s) => s.remixer_id === u.id).map((s) => ({ id: s.id as string, title: s.title as string, status: s.status as string, createdAt: s.created_at as string }));
+  const mySubs = subs.filter((s) => s.remixer_id === u.id).map((s) => ({ id: s.id as string, title: s.title as string, status: s.status as string, createdAt: s.created_at as string, contestId: (s.contest_id as string) ?? null }));
 
   let earnings: { stemsPence: number; remixPence: number; sales: number } | null = null;
   if (isOwner) {
@@ -60,8 +61,11 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
     earnings = { stemsPence: (buys ?? []).reduce((s, b) => s + (Number(b.amount_pence) || 0), 0), remixPence, sales: (buys ?? []).length };
   }
 
+  // The contest running on this track (open or being judged), if any.
+  const { data: cRows } = await admin.from("remix_contests").select(CONTEST_COLS).eq("track_id", id).eq("status", "live").limit(1);
+  const [contest] = await contestCards(cRows ?? []);
   return NextResponse.json({
-    track: card, isOwner, bought, termsVersion: REMIX_TERMS_VERSION,
+    track: card, isOwner, bought, termsVersion: REMIX_TERMS_VERSION, contest: contest ?? null,
     previewUrl: await signed(t.preview_path as string),
     stems, official, pending, mySubs, earnings,
   });

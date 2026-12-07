@@ -46,7 +46,7 @@ export async function loadItems(refs: { kind: string; id: string }[]) {
   const by = (k: string) => [...new Set(refs.filter((r) => r.kind === k && /^[0-9a-f-]{36}$/i.test(r.id)).map((r) => r.id))];
   const admin = createAdminClient();
   const ids = { listing: [...by("listing"), ...by("gear")], service: by("service"), licence: by("licence"), event: by("event"), remix: by("remix") };
-  const [listings, services, licences, events, remixes, stems, subs] = await Promise.all([
+  const [listings, services, licences, events, remixes, stems, subs, contests] = await Promise.all([
     ids.listing.length ? quiet<Row>(admin.from("marketplace_listings").select(LISTING_COLS).in("id", ids.listing)) : Promise.resolve([]),
     ids.service.length ? quiet<Row>(admin.from("service_listings").select(SERVICE_COLS).in("id", ids.service)) : Promise.resolve([]),
     ids.licence.length ? quiet<Row>(admin.from("licence_listings").select(LICENCE_COLS).in("id", ids.licence)) : Promise.resolve([]),
@@ -54,6 +54,7 @@ export async function loadItems(refs: { kind: string; id: string }[]) {
     ids.remix.length ? quiet<Row>(admin.from("remix_tracks").select(REMIX_COLS).in("id", ids.remix)) : Promise.resolve([]),
     ids.remix.length ? quiet<Row>(admin.from("remix_stems").select("track_id").in("track_id", ids.remix)) : Promise.resolve([]),
     ids.remix.length ? quiet<Row>(admin.from("remix_submissions").select("track_id").in("track_id", ids.remix).eq("status", "approved")) : Promise.resolve([]),
+    ids.remix.length ? quiet<Row>(admin.from("remix_contests").select("id, track_id, prize_pence, closes_at").in("track_id", ids.remix).eq("status", "live")) : Promise.resolve([]),
   ]);
   const map = new Map<string, ShopItem>();
   for (const l of listings) { const i = listingItem(l); map.set(`${i.kind}:${i.id}`, i); }
@@ -61,6 +62,10 @@ export async function loadItems(refs: { kind: string; id: string }[]) {
   for (const l of licences) { const i = licenceItem(l); map.set(`licence:${i.id}`, i); }
   for (const e of events) { const i = eventItem(e); map.set(`event:${i.id}`, i); }
   const count = (rows: Row[], id: unknown) => rows.filter((x) => x.track_id === id).length;
-  for (const r of remixes) { const i = remixItem(r, { stems: count(stems, r.id), remixes: count(subs, r.id) }); map.set(`remix:${i.id}`, i); }
+  for (const r of remixes) {
+    const k = contests.find((x) => x.track_id === r.id);
+    const i = remixItem(r, { stems: count(stems, r.id), remixes: count(subs, r.id), contest: k ? { id: String(k.id), prizePence: Number(k.prize_pence) || 0, closesAt: String(k.closes_at) } : null });
+    map.set(`remix:${i.id}`, i);
+  }
   return map;
 }

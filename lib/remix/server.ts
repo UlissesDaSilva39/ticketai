@@ -5,6 +5,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { notifyServer } from "@/lib/notify-server";
 import { people, type Person } from "@/lib/writers/server";
 import { REMIX_BUCKET, gbpWhole } from "./terms";
+import { handleContestEvent } from "./contests";
 
 type Row = Record<string, unknown>;
 const quiet = async (q: PromiseLike<{ data: Row[] | null; error: unknown }>) => { const r = await q; return r.error ? [] : r.data ?? []; };
@@ -99,6 +100,7 @@ export async function notifyStemsSold(p: Row) {
 }
 
 export async function handleRemixEvent(event: Stripe.Event): Promise<boolean> {
+  if (await handleContestEvent(event)) return true;
   if (event.type === "checkout.session.completed" || event.type === "checkout.session.async_payment_succeeded") {
     const session = event.data.object as Stripe.Checkout.Session;
     if (session.metadata?.type !== "remix_stems") return false;
