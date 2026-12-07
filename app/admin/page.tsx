@@ -8,6 +8,7 @@ const gbp = (p: number) => `£${(p / 100).toLocaleString("en-GB", { minimumFract
 // Admin index: each page below checks that the visitor is an admin.
 const LINKS = [
   { href: "/admin/reports", title: "Reports", text: "Posts, profiles and listings members reported. Review, act or dismiss." },
+  { href: "/admin/reviewers", title: "Reviewers", text: "Curators, A&Rs and radio taking pitches. Verify their playlists and stations." },
   { href: "/admin/audit", title: "Audit log", text: "Every admin action: who did what, and when. Permanent." },
   { href: "/admin/security", title: "Security events", text: "Blocked cross-site requests, rate-limit hits, refused admin access and account deletions." },
   { href: "/admin/ledger", title: "Money ledger", text: "Every payment, fee, refund and payout, month by month, with CSV for your accountant." },

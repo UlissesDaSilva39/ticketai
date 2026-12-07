@@ -44,7 +44,7 @@ export async function refundOverdue(limit = 25) {
   const admin = createAdminClient();
   const { data: overdue, error } = await admin
     .from("submissions")
-    .select("id, sender_id, stripe_session_id")
+    .select("id, sender_id, stripe_session_id, amount_pence, batch_id")
     .eq("status", "sent")
     .lt("due_at", new Date().toISOString())
     .limit(limit);
@@ -55,10 +55,13 @@ export async function refundOverdue(limit = 25) {
     const { data: claimed } = await admin.from("submissions").update({ status: "refunded" }).eq("id", s.id).eq("status", "sent").select("id").maybeSingle();
     if (!claimed) continue;
     try {
-      if (s.stripe_session_id) {
-        const cs = await stripe.checkout.sessions.retrieve(s.stripe_session_id);
+      // A pitch to several reviewers is one payment: refund only this reviewer's part of it.
+      let sessionId = s.stripe_session_id as string | null;
+      if (!sessionId && s.batch_id) sessionId = ((await admin.from("pitch_batches").select("stripe_session_id").eq("id", s.batch_id).maybeSingle()).data?.stripe_session_id as string) ?? null;
+      if (sessionId) {
+        const cs = await stripe.checkout.sessions.retrieve(sessionId);
         const pi = typeof cs.payment_intent === "string" ? cs.payment_intent : cs.payment_intent?.id;
-        if (pi) await stripe.refunds.create({ payment_intent: pi }, { idempotencyKey: `submission-refund-${s.id}` });
+        if (pi) await stripe.refunds.create({ payment_intent: pi, ...(s.batch_id ? { amount: s.amount_pence } : {}) }, { idempotencyKey: `submission-refund-${s.id}` });
       }
       n++;
       await notifyServer({ userId: s.sender_id, type: "messages", title: "No reply in time: you've been refunded", body: "Your submission fee is on its way back to your card.", href: "/submit/sent" }).catch(() => undefined);
