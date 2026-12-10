@@ -163,7 +163,8 @@ export default function OrderView({ id }: { id: string }) {
               <button type="button" disabled={!!busy} onClick={() => act("cancel", {}, `Cancel this booking? ${policy.label} policy: ${policy.text}`)} className="px-5 py-2.5 rounded-full font-bold border border-gray-300 dark:border-zinc-700 hover:border-red-500 hover:text-red-600">Cancel booking</button>
             )}
             {canDecline && <button type="button" disabled={!!busy} onClick={() => act("decline", {}, "Decline this order? The buyer gets a full refund.")} className="px-5 py-2.5 rounded-full font-bold border border-gray-300 dark:border-zinc-700 hover:border-red-500 hover:text-red-600">Decline &amp; refund</button>}
-            {canDispute && <button type="button" onClick={() => setMode("dispute")} className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full font-bold text-red-700 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30"><AlertTriangle className="w-4 h-4" aria-hidden="true" /> Report a problem</button>}
+            {canDispute && role === "buyer" && <Link href={`/problems/new?kind=service&id=${o.id}`} className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full font-bold text-red-700 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30"><AlertTriangle className="w-4 h-4" aria-hidden="true" /> Report a problem</Link>}
+            {canDispute && role !== "buyer" && <button type="button" onClick={() => setMode("dispute")} className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full font-bold text-red-700 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30"><AlertTriangle className="w-4 h-4" aria-hidden="true" /> Report a problem</button>}
             {canDispute && <HelpLink id="report" label="What happens when I report?" className="self-center" />}
           </div>
         </header>

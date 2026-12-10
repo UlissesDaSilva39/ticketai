@@ -2,6 +2,7 @@ import { writerLicenceIncome } from "@/lib/writers/licensing";
 import { remixLicenceIncome } from "@/lib/remix/licensing";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { effectiveRelease, type HeldOrder } from "@/lib/gear/catalog";
+import { frozenSales } from "@/lib/problems/frozen";
 
 // Seller balance rules (server-only). Earnings clear HOLD_DAYS after payment
 // (refund/chargeback buffer); requested and paid withdrawals are deducted.
@@ -48,22 +49,25 @@ export async function sellerBalance(db: SupabaseClient, sellerId: string): Promi
     db.from("compose_part_uses").select("id, listing_id, composer_earn_pence, paid_at").eq("composer_id", sellerId).eq("status", "paid"),
     db.from("compose_requests").select("id, composer_earn_pence, awarded_at").eq("composer_id", sellerId).eq("status", "awarded"),
   ]);
+  // Sales with an open problem case stay out of the balance until the case ends (Problem centre).
+  const frozen = await frozenSales(sellerId).catch(() => new Set<string>());
   // Before the gear migration has run the new columns don't exist yet: fall back to the old query.
-  const orders = ordersErr
+  const ordersAll = ordersErr
     ? ((await db.from("marketplace_orders").select("id, listing_id, amount_pence, paid_at, status").eq("seller_id", sellerId).eq("status", "paid")).data ?? []).map((o) => ({ ...o, held: false }))
     : ordersFull;
+  const orders = (ordersAll ?? []).filter((o) => !frozen.has(o.id as string));
   const extra = [
     ...(repliesRes.error ? [] : (repliesRes.data ?? []).map((r) => ({ id: r.id, listing_id: "submission", amount_pence: r.reviewer_earn_pence, paid_at: r.replied_at, source: "reviews" as const }))),
     ...(tipsRes.error ? [] : (tipsRes.data ?? []).map((t) => ({ id: t.id, listing_id: t.target_id, amount_pence: t.creator_earn_pence, paid_at: t.created_at, source: "tips" as const }))),
     ...(servicesRes.error ? [] : (servicesRes.data ?? []).map((s) => ({ id: s.id, listing_id: "service", amount_pence: s.seller_earn_pence, paid_at: s.completed_at, source: "services" as const }))),
     ...(backstageRes.error ? [] : (backstageRes.data ?? []).map((b) => ({ id: b.id, listing_id: "backstage", amount_pence: b.artist_earn_pence, paid_at: b.paid_at, source: "backstage" as const }))),
     ...(sessionsRes.error ? [] : (sessionsRes.data ?? []).map((p) => ({ id: p.id, listing_id: p.stream_id, amount_pence: p.host_earn_pence, paid_at: p.settled_at, source: "live" as const }))),
-    ...(remixRes.error ? [] : (remixRes.data ?? []).map((p) => ({ id: p.id, listing_id: p.track_id, amount_pence: p.amount_pence, paid_at: p.paid_at, source: "remix" as const }))),
+    ...(remixRes.error ? [] : (remixRes.data ?? []).filter((p) => !frozen.has(p.id as string)).map((p) => ({ id: p.id, listing_id: p.track_id, amount_pence: p.amount_pence, paid_at: p.paid_at, source: "remix" as const }))),
     ...(partUsesRes.error ? [] : (partUsesRes.data ?? []).map((p) => ({ id: p.id, listing_id: p.listing_id, amount_pence: Number(p.composer_earn_pence) || 0, paid_at: p.paid_at, source: "compose" as const }))),
     ...(takesRes.error ? [] : (takesRes.data ?? []).map((p) => ({ id: p.id, listing_id: "wanted", amount_pence: Number(p.composer_earn_pence) || 0, paid_at: p.awarded_at, source: "compose" as const }))),
   ];
   // Writers Room songs: each licence sale is split between the writers on its signed split sheet.
-  let licenceDeals = licencesRes.error ? [] : licencesRes.data ?? [];
+  let licenceDeals = licencesRes.error ? [] : (licencesRes.data ?? []).filter((d) => !frozen.has(d.id as string));
   try {
     const wl = await writerLicenceIncome(db, sellerId, licenceDeals);
     if (wl) licenceDeals = [...wl.own, ...wl.extra];

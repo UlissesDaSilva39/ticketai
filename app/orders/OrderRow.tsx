@@ -27,6 +27,7 @@ export default function OrderRow({ o, side }: { o: HubOrder; side: "buying" | "s
         <p className="mt-1 flex flex-wrap items-center gap-2">
           <span className={`px-2 py-0.5 rounded-full text-xs font-bold ${TONE[o.tone]}`}>{o.status}</span>
           {o.problem && <span className="inline-flex items-center gap-1 text-xs font-bold text-red-700 dark:text-red-400"><AlertTriangle className="w-3.5 h-3.5" aria-hidden="true" />{o.problem.open ? "Problem under review" : "Problem resolved"}</span>}
+          {side === "buying" && o.kind === "digital" && o.tone !== "gray" && <Link href={`/problems/new?kind=digital&id=${o.id}`} className="text-xs font-semibold text-gray-500 hover:text-red-700 hover:underline">Report a problem</Link>}
         </p>
       </div>
       <div className="text-right shrink-0">

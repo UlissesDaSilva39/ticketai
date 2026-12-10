@@ -13,7 +13,7 @@ type Person = { id: string; name: string } | null;
 type Track = { id: string; title: string; artistName: string; owner: Person; genre: string | null; bpm: number | null; songKey: string | null; description: string | null; coverUrl: string | null; stemsPricePence: number; artistPct: number; status: string; stems: number; remixes: number; sales: number; hasPreview: boolean };
 type Official = { id: string; title: string; genre: string | null; bpm: number | null; remixer: Person; listingId: string | null; earned: number | null; playUrl: string | null };
 type Pending = { id: string; title: string; genre: string | null; bpm: number | null; remixer: Person; createdAt: string; playUrl: string | null };
-type Data = { track: Track; isOwner: boolean; bought: boolean; termsVersion: string; previewUrl: string | null; stems: { id: string; name: string; ext: string }[]; official: Official[]; pending: Pending[]; mySubs: { id: string; title: string; status: string }[]; earnings: { stemsPence: number; remixPence: number; sales: number } | null };
+type Data = { track: Track; isOwner: boolean; bought: boolean; purchaseId?: string | null; termsVersion: string; previewUrl: string | null; stems: { id: string; name: string; ext: string }[]; official: Official[]; pending: Pending[]; mySubs: { id: string; title: string; status: string }[]; earnings: { stemsPence: number; remixPence: number; sales: number } | null };
 type M = { ok: boolean; text: string } | null;
 
 const input = "w-full rounded-lg border border-gray-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 px-3 py-2 text-sm";
@@ -75,7 +75,7 @@ export default function TrackView({ id }: { id: string }) {
           <b className="block text-3xl">{t.stemsPricePence ? gbpWhole(t.stemsPricePence) : "Free"}</b>
           <span className="block text-xs text-emerald-100">stems + remix licence</span>
           {d.isOwner ? <span className="mt-2 inline-block rounded-full bg-white/15 px-4 py-2 text-sm font-bold">Your track</span>
-            : d.bought ? <span className="mt-2 inline-flex items-center gap-1 rounded-full bg-white text-emerald-800 px-4 py-2 text-sm font-bold"><Check className="w-4 h-4" aria-hidden="true" />You have the stems</span>
+            : d.bought ? <><span className="mt-2 inline-flex items-center gap-1 rounded-full bg-white text-emerald-800 px-4 py-2 text-sm font-bold"><Check className="w-4 h-4" aria-hidden="true" />You have the stems</span>{d.purchaseId && <Link href={`/problems/new?kind=stems&id=${d.purchaseId}`} className="mt-2 block text-xs text-emerald-100 underline">Report a problem</Link>}</>
             : open ? <a href="#get" className="mt-2 inline-block rounded-full bg-white text-emerald-800 hover:bg-emerald-50 px-5 py-2.5 font-bold">{t.stemsPricePence ? "Buy stems" : "Get free stems"}</a> : null}
         </div>
       </section>
