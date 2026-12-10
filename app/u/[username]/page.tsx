@@ -20,6 +20,8 @@ import { blockBetween } from "@/lib/privacy/blocks";
 import { musicRoleLabels } from "@/lib/music-roles";
 import { openToLabels } from "@/lib/open-to";
 import { gbp } from "@/lib/posts/shop";
+import MyPromotions from "@/components/promote/MyPromotions";
+import { myPromotions } from "@/lib/promote/server";
 import { profileExtras, publicName, publicProfile, similarFor } from "@/lib/profile/server";
 import type { Event } from "@/lib/types";
 
@@ -111,6 +113,8 @@ export default async function PublicProfilePage({ params, searchParams }: { para
     const { data: ev } = await supabase.from("events").select("*").in("id", [...goingIds, ...interestedIds]);
     events = (ev as Event[]) || [];
   }
+  // Owners see what they're promoting right now (or a prompt to Boost).
+  const promos = ownerTools ? await myPromotions(user!.id).catch(() => []) : [];
   const backstageFrom = x.tiers.length ? x.tiers[0].pricePence : null;
   const book = e?.services.find((s) => s.fromPence === e.fromPence) ?? e?.services[0];
   const first = name.split(" ")[0];
@@ -130,6 +134,7 @@ export default async function PublicProfilePage({ params, searchParams }: { para
     <div className="bg-[#f4f2ee] dark:bg-black min-h-[calc(100vh-56px)]">
       <div className="mx-auto max-w-[1180px] px-4 sm:px-6 py-6 grid grid-cols-12 gap-6">
         <main className="col-span-12 lg:col-span-8 space-y-4 min-w-0">
+          {ownerTools && <MyPromotions items={promos} />}
           {isMe && view === "visitor" && <p className="rounded-lg bg-sky-50 dark:bg-sky-900/20 text-sky-900 dark:text-sky-200 px-4 py-2 text-sm" role="status">This is how visitors see your profile. <Link href={`/u/${profile.username}`} className="font-bold underline">Back to your view</Link></p>}
           <section className={`${card} overflow-hidden`} data-testid="profile-hero">
             {profile.cover_image ? (

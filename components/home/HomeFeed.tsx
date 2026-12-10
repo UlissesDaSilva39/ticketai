@@ -26,6 +26,8 @@ const ACTION_PRIMARY = "inline-flex items-center gap-1.5 h-9 px-3 sm:px-4 rounde
 const Count = ({ n }: { n: number }) => <span className="sm:ml-0.5 min-w-5 px-1.5 rounded-full bg-black/5 dark:bg-white/10 text-xs font-bold text-center">{n}</span>;
 import ShareMenu from "./ShareMenu";
 import EditMedia, { type EditMediaValue } from "./EditMedia";
+import PromotedProfileCard, { type PromotedProfile } from "./PromotedProfileCard";
+import { Fragment } from "react";
 import ProBadge from "@/components/ProBadge";
 import { addComment, deleteComment, getComments, incrementShare, type FeedComment } from "@/app/home/actions";
 import { eventDate, type SavedPost } from "@/components/grid/GridComposer";
@@ -102,6 +104,7 @@ export default function HomeFeed({ newPost, me }: { newPost: SavedPost | null; m
   const [toast, setToast] = useState<string | null>(null);
   const [viewerId, setViewerId] = useState<string | null>(me?.id ?? null);
   const [loading, setLoading] = useState(true);
+  const [promoProfile, setPromoProfile] = useState<PromotedProfile | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
   const [hasMore, setHasMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -116,6 +119,7 @@ export default function HomeFeed({ newPost, me }: { newPost: SavedPost | null; m
       following?: Record<string, boolean>;
       saved?: Record<string, boolean>;
       viewerId?: string | null;
+      promotedProfile?: PromotedProfile | null;
     };
   }, [tab]);
 
@@ -186,6 +190,7 @@ export default function HomeFeed({ newPost, me }: { newPost: SavedPost | null; m
         setFollowing(d.following ?? {});
         setSaved(d.saved ?? {});
         if (d.viewerId) setViewerId(d.viewerId);
+        setPromoProfile(d.promotedProfile ?? null);
         setHasMore(d.posts.length === PAGE);
       })
       .catch((e) => alive && setError(e.message))
@@ -308,9 +313,11 @@ export default function HomeFeed({ newPost, me }: { newPost: SavedPost | null; m
   return (
     <div className="space-y-4">
       {me && tabs}
-      {visible.map((post) => (
+      {visible.map((post, i) => (
+        <Fragment key={post.id}>
+        {/* One promoted profile, after the second post (or at the end of a short feed). */}
+        {promoProfile && i === 2 && <PromotedProfileCard p={promoProfile} signedIn={!!me} />}
         <PostCard
-          key={post.id}
           post={post}
           author={authors[post.author_id]}
           liked={!!liked[post.id]}
@@ -336,7 +343,9 @@ export default function HomeFeed({ newPost, me }: { newPost: SavedPost | null; m
           onFlash={flash}
           signedIn={!!me}
         />
+        </Fragment>
       ))}
+      {promoProfile && visible.length > 0 && visible.length < 3 && <PromotedProfileCard p={promoProfile} signedIn={!!me} />}
 
       {hasMore && (
         <button

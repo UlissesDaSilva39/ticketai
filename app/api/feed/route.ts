@@ -5,6 +5,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { hiddenUserIds, notInList } from "@/lib/privacy/blocks";
 import { pollResults, visibleTo } from "@/lib/posts/kinds";
 import { loadItems } from "@/lib/posts/shop-server";
+import { promotedIds } from "@/lib/promote/server";
 
 export async function GET(req: Request) {
   const supabase = await createServerSupabase();
@@ -81,17 +82,32 @@ export async function GET(req: Request) {
   }
   const posts = first.data as unknown as { id: string; body: string | null; author_id: string; author_type: string | null; image_url: string | null; video_url: string | null; audio_url: string | null; audio_title: string | null; audio_artist: string | null; event_id: string | null; like_count: number | null; comment_count: number | null; share_count: number | null; created_at: string; edited_at?: string | null; post_type?: string | null; link_url?: string | null; cta_kind?: string | null; cta_url?: string | null; credits?: string | null; tags?: string[] | null; release_date?: string | null; poll_options?: string[] | null; poll_closes_at?: string | null; looking_roles?: string[] | null; looking_where?: string | null; looking_when?: string | null; looking_budget?: string | null; audience?: string | null; publish_at?: string | null; item_kind?: string | null; item_id?: string | null }[] | null;
 
-  // Boosted posts (Premium perk) are pinned at the top of the first page.
+  // Promoted posts are pinned at the top of the first page: paid boosts (from the Boost page)
+  // and the monthly Premium post boost. Each shows a "Promoted" label.
   type Row = NonNullable<typeof posts>[number] & { boosted?: boolean };
   let list: Row[] = posts || [];
+  let promotedProfile: Record<string, unknown> | null = null;
   if (offset === 0 && !followingOnly && !shopOnly) {
-    const { data: boosts } = await supabase
-      .from("post_boosts")
-      .select("post_id, ends_at")
-      .gt("ends_at", new Date().toISOString())
-      .order("starts_at", { ascending: false })
-      .limit(3);
-    const boostedIds = [...new Set((boosts ?? []).map((b) => b.post_id))];
+    const [{ data: boosts }, paidPostIds, profileIds] = await Promise.all([
+      supabase.from("post_boosts").select("post_id, ends_at").gt("ends_at", new Date().toISOString()).order("starts_at", { ascending: false }).limit(3),
+      promotedIds("post").catch(() => [] as string[]),
+      promotedIds("profile").catch(() => [] as string[]),
+    ]);
+    const boostedIds = [...new Set([...paidPostIds, ...(boosts ?? []).map((b) => b.post_id as string)])].slice(0, 5);
+    // One promoted profile (a boosted profile / press kit) is shown as a card in the feed.
+    const candidates = profileIds.filter((id) => id !== user?.id && !hidden.includes(id) && !followIds.has(id));
+    if (candidates.length) {
+      const pickId = candidates[Math.floor(Math.random() * candidates.length)];
+      const admin1 = createAdminClient();
+      const [{ data: pp }, { count }] = await Promise.all([
+        admin1.from("profiles").select("id, full_name, username, avatar_url, cover_image, role, genre, city, headline, is_public").eq("id", pickId).maybeSingle(),
+        admin1.from("follows").select("id", { count: "exact", head: true }).eq("target_type", "user").eq("target_id", pickId),
+      ]);
+      if (pp && pp.is_public !== false && pp.username) {
+        const realName = pp.full_name && !String(pp.full_name).includes("@") ? pp.full_name : null;
+        promotedProfile = { id: pp.id, name: realName || pp.username, username: pp.username, avatar: pp.avatar_url ?? null, cover: pp.cover_image ?? null, line: [pp.headline || pp.role, pp.genre, pp.city].filter(Boolean).join(" · "), followers: count ?? 0 };
+      }
+    }
     if (boostedIds.length) {
       const { data: boostedPosts } = await supabase.from("posts").select(POST_COLUMNS).in("id", boostedIds);
       const pinned = ((boostedPosts ?? []) as unknown as Row[]).filter((p) => !hidden.includes(p.author_id) && visibleTo(p, user?.id ?? null, followIds, backstageIds)).map((p) => ({ ...p, boosted: true }));
@@ -192,5 +208,5 @@ export async function GET(req: Request) {
   return NextResponse.json({ posts: postsWithEvents.map((p) => {
     const item = p.item_kind && p.item_id ? items.get(`${p.item_kind}:${p.item_id}`) ?? null : undefined;
     return { ...p, ...(polls[p.id] ? { poll: polls[p.id] } : {}), ...(item !== undefined ? { item } : {}) };
-  }), authors, liked, following, saved, viewerId: user?.id ?? null });
+  }), authors, liked, following, saved, viewerId: user?.id ?? null, promotedProfile });
 }
