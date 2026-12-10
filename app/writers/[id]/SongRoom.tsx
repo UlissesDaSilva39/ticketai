@@ -304,6 +304,7 @@ function Splits({ r, writers, onSaved }: { r: Room; writers: Who[]; onSaved: () 
   const [typed, setTyped] = useState("");
   const [agree, setAgree] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [teasers, setTeasers] = useState(true);
 
   const mine = sheet?.shares.find((s) => s.id === r.me?.id);
   const signedCount = sheet?.shares.filter((s) => s.signedAt).length ?? 0;
@@ -334,6 +335,8 @@ function Splits({ r, writers, onSaved }: { r: Room; writers: Who[]; onSaved: () 
     const res = await fetch(`/api/writers/${r.song.id}/splits/sign`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ sheetId: sheet.id, typedName: typed, agree }) }).catch(() => null);
     const j = res ? await res.json().catch(() => ({})) : {};
     setBusy("");
+    // Asked once when signing: may short teasers of this song be shared on social media?
+    if (res?.ok) await fetch(`/api/writers/${r.song.id}/teasers`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ allow: teasers }) }).catch(() => null);
     if (res?.ok) { setMsg({ ok: true, text: j.allSigned ? "Everyone has signed. The split sheet is locked." : "Signed. Waiting for the others." }); onSaved(); }
     else setMsg({ ok: false, text: j.error || "Couldn't sign." });
   }
@@ -399,6 +402,7 @@ function Splits({ r, writers, onSaved }: { r: Room; writers: Who[]; onSaved: () 
         <div className="mt-4 rounded-xl border border-emerald-200 dark:border-emerald-900 bg-emerald-50 dark:bg-emerald-900/20 p-4" data-testid="sign-box">
           <p className="text-sm font-bold text-gray-900 dark:text-white">Sign version {sheet!.version}: your share is {mine.pct}% as {roleName(mine.role).toLowerCase()}</p>
           <label className="mt-2 flex items-start gap-2 text-sm text-gray-700 dark:text-gray-300"><input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} className="mt-1" />I agree these are the correct shares for this song, and I&apos;ll register it with my society using these exact shares.</label>
+          <label className="mt-1 flex items-start gap-2 text-sm text-gray-700 dark:text-gray-300" data-testid="allow-teasers"><input type="checkbox" checked={teasers} onChange={(e) => setTeasers(e.target.checked)} className="mt-1" />Allow any writer on this split to share up to 30 seconds of it on social media (you can change this later).</label>
           <div className="mt-2 flex flex-wrap gap-2"><input value={typed} onChange={(e) => setTyped(e.target.value)} maxLength={120} placeholder="Type your full name" aria-label="Type your full name to sign" className={`${input} flex-1 min-w-[12rem]`} /><button type="button" onClick={sign} disabled={!!busy || !agree || typed.trim().length < 2} className="rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold px-4 py-2 disabled:opacity-50">{busy === "sign" ? "Signing…" : "Sign split sheet"}</button></div>
         </div>
       )}
