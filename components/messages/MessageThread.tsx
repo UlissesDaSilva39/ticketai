@@ -4,7 +4,9 @@ import { useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { Briefcase, Plus, Send, ShieldCheck, ShoppingBag, Sparkles, X } from "lucide-react";
+import { Briefcase, Disc3, FileSignature, PartyPopper, Plus, Send, ShieldCheck, Shirt, ShoppingBag, Sparkles, Ticket, X } from "lucide-react";
+import { CelebrateCard, CelebrateDialog, MomentBanner } from "./Celebrate";
+import { parseCelebration, type Moment } from "@/lib/messages/celebrate";
 import BookingCard from "./BookingCard";
 import BookingForm from "./BookingForm";
 import ChatItemCard from "./ChatItemCard";
@@ -25,9 +27,20 @@ type Props = {
   conversationId: string;
   currentUserId: string;
   otherName: string;
+  otherId?: string;
+  otherUsername?: string | null;
   initialMessages: Message[];
   initialDraft?: string;
 };
+
+/** One-tap offer buttons above the message box: which of your items each one lists. */
+const OFFERS = [
+  { id: "beat", label: "Sell a beat", Icon: Disc3, kinds: ["listing"], title: "Sell a beat or pack" },
+  { id: "licence", label: "License a track", Icon: FileSignature, kinds: ["licence"], title: "License a track" },
+  { id: "merch", label: "Merch", Icon: Shirt, kinds: ["merch", "gear"], title: "Sell merch or gear" },
+  { id: "tickets", label: "Tickets", Icon: Ticket, kinds: ["event"], title: "Send tickets" },
+] as const;
+type OfferId = (typeof OFFERS)[number]["id"];
 
 function timeShort(iso: string) {
   const d = new Date(iso);
@@ -53,6 +66,8 @@ export default function MessageThread({
   conversationId,
   currentUserId,
   otherName,
+  otherId,
+  otherUsername = null,
   initialMessages,
   initialDraft = "",
 }: Props) {
@@ -66,7 +81,9 @@ export default function MessageThread({
   // GRID items linked in this chat (product cards), the + menu, and the pay-on-GRID tip.
   const [items, setItems] = useState<Record<string, ShopItem | null>>({});
   const asked = useRef(new Set<string>());
-  const [menu, setMenu] = useState<null | "menu" | "share">(null);
+  const [menu, setMenu] = useState<null | "menu" | "share" | OfferId>(null);
+  const [moment, setMoment] = useState<Moment | null>(null);
+  const [celebrating, setCelebrating] = useState(false);
   const [mine, setMine] = useState<Record<string, ShopItem[]> | null>(null);
   const [demo, setDemo] = useState<{ pence: number; href: string } | null>(null);
   const [theirServices, setTheirServices] = useState<ShopItem[]>([]);
@@ -74,6 +91,14 @@ export default function MessageThread({
   const [noServices, setNoServices] = useState(false);
   const [tipHidden, setTipHidden] = useState(false);
   const tipKey = `grid:pay-tip:${conversationId}`;
+
+  // Something to celebrate with this person? (a new track, a gig, a birthday…)
+  useEffect(() => {
+    if (!otherId) return;
+    let live = true;
+    fetch(`/api/messages/moments?userId=${otherId}`, { cache: "no-store" }).then((r) => (r.ok ? r.json() : { moments: [] })).then((j) => live && setMoment(j.moments?.[0] ?? null)).catch(() => undefined);
+    return () => { live = false; };
+  }, [otherId]);
 
   useEffect(() => {
     const t = setTimeout(() => {
@@ -103,8 +128,8 @@ export default function MessageThread({
       .catch(() => undefined);
   }, [messages]);
 
-  async function openShare() {
-    setMenu("share");
+  async function openShare(which: "share" | OfferId = "share") {
+    setMenu(which);
     if (mine) return;
     const d = await fetch("/api/posts/sellable", { cache: "no-store" }).then((r) => (r.ok ? r.json() : { items: {} })).catch(() => ({ items: {} }));
     setMine(d.items ?? {});
@@ -120,6 +145,10 @@ export default function MessageThread({
     if (!services.length) return setNoServices(true);
     setMenu(null);
     setBooking({ mode: "offer", services });
+  }
+  function offer(i: ShopItem) {
+    setMenu(null);
+    void sendBody(`${i.title}: ${shareLink(window.location.origin, { kind: i.kind, id: i.id })}`);
   }
   function share(i: ShopItem) {
     const link = shareLink(window.location.origin, { kind: i.kind, id: i.id });
@@ -168,6 +197,11 @@ export default function MessageThread({
     e.preventDefault();
     const body = text.trim();
     if (!body) return;
+    await sendBody(body, true);
+  }
+
+  /** Send a message now (used by the box and by the one-tap offer buttons). */
+  async function sendBody(body: string, fromBox = false) {
 
     setBusy(true);
     setError(null);
@@ -183,7 +217,7 @@ export default function MessageThread({
       created_at: new Date().toISOString(),
     };
     setMessages((prev) => [...prev, optimistic]);
-    setText("");
+    if (fromBox) setText("");
 
     try {
       const res = await fetch("/api/messages/send", {
@@ -202,7 +236,7 @@ export default function MessageThread({
       if (!res.ok) {
         setError(data.error || "Failed to send");
         setMessages((prev) => prev.filter((m) => m.id !== optimisticId));
-        setText(body);
+        if (fromBox) setText(body);
         return;
       }
 
@@ -217,7 +251,7 @@ export default function MessageThread({
     } catch {
       setError("Network error");
       setMessages((prev) => prev.filter((m) => m.id !== optimisticId));
-      setText(body);
+      if (fromBox) setText(body);
     } finally {
       setBusy(false);
     }
@@ -225,6 +259,7 @@ export default function MessageThread({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col bg-white dark:bg-zinc-900">
+      {moment && <MomentBanner moment={moment} onCelebrate={() => setCelebrating(true)} />}
       <div className="min-h-0 flex-1 overflow-y-auto p-4" ref={scrollRef} data-testid="message-list">
         {messages.length === 0 ? (
           <div className="text-center text-sm text-gray-400 mt-8">
@@ -244,6 +279,12 @@ export default function MessageThread({
                       <span className="h-px flex-1 bg-gray-200 dark:bg-zinc-800" />
                     </div>
                   )}
+                  {(() => { const c = parseCelebration(m.body); return c ? (
+                  <div className={"flex flex-col " + (mine ? "items-end" : "items-start")}>
+                    <CelebrateCard c={c} mine={mine} otherUsername={otherUsername} />
+                    <span className="text-[10px] mt-1 text-gray-500 dark:text-gray-400">{timeShort(m.created_at)}</span>
+                  </div>
+                  ) : (
                   <div className={"flex " + (mine ? "justify-end" : "justify-start")}>
                     <div
                       className={
@@ -253,7 +294,7 @@ export default function MessageThread({
                           : "bg-gray-100 dark:bg-zinc-800 text-gray-900 dark:text-gray-100 rounded-bl-md")
                       }
                     >
-                      {quoteLinks(m.body).length ? m.body.split("\n").filter((line) => !/[?&]quote=/.test(line)).join("\n") : m.body}
+                      {shownText(m.body, items)}
                       {quoteLinks(m.body).map((q) => <BookingCard key={q} quoteId={q} />)}
                       {itemLinks(m.body).map((r) => `${r.kind}:${r.id}`).filter((k) => k in items).map((k) => <ChatItemCard key={k} item={items[k]} currentUserId={currentUserId} />)}
                       <div className={"text-[10px] mt-1 " + (mine ? "text-emerald-100" : "text-gray-500 dark:text-gray-400")}>
@@ -261,6 +302,7 @@ export default function MessageThread({
                       </div>
                     </div>
                   </div>
+                  ); })()}
                   {i === tipAt && (
                     <div role="note" className="mx-auto mt-2 max-w-[90%] rounded-xl bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-100 dark:border-emerald-900 px-3 py-2 text-xs text-emerald-900 dark:text-emerald-200 flex items-start gap-2" data-testid="pay-tip">
                       <ShieldCheck className="w-4 h-4 flex-none mt-0.5" aria-hidden="true" />
@@ -281,9 +323,15 @@ export default function MessageThread({
         </div>
       )}
 
+      <div className="border-t border-gray-200 dark:border-zinc-800 px-3 pt-2 flex gap-2 overflow-x-auto" role="toolbar" aria-label="Quick offers" data-testid="offer-chips">
+        <button type="button" onClick={startOffer} className={chip} data-testid="offer-chip-book"><Briefcase className="w-3.5 h-3.5" aria-hidden="true" />Book my service</button>
+        {OFFERS.map((o) => <button key={o.id} type="button" onClick={() => (menu === o.id ? setMenu(null) : openShare(o.id))} aria-expanded={menu === o.id} className={chip} data-testid={`offer-chip-${o.id}`}><o.Icon className="w-3.5 h-3.5" aria-hidden="true" />{o.label}</button>)}
+        {otherId && <button type="button" onClick={() => setCelebrating(true)} className={chip} data-testid="offer-chip-celebrate"><PartyPopper className="w-3.5 h-3.5" aria-hidden="true" />Celebrate</button>}
+      </div>
+      {noServices && menu === null && <p className="px-4 pt-1 text-xs text-gray-600 dark:text-gray-400" data-testid="no-services">To send a booking offer, <Link href="/services/new" className="font-bold text-emerald-700 hover:underline">list a service</Link> first (2 minutes).</p>}
       <form
         onSubmit={submit}
-        className="relative border-t border-gray-200 dark:border-zinc-800 p-3 flex gap-2 items-end"
+        className="relative p-3 flex gap-2 items-end"
       >
         <button type="button" onClick={() => setMenu(menu ? null : "menu")} aria-label="Send something from GRID" aria-expanded={!!menu} className="inline-flex items-center justify-center h-10 w-10 flex-none rounded-full border border-gray-300 dark:border-zinc-700 text-emerald-700 dark:text-emerald-400 hover:border-emerald-500" data-testid="plus-menu">
           <Plus className="h-5 w-5" aria-hidden="true" />
@@ -292,7 +340,7 @@ export default function MessageThread({
           <div className="absolute bottom-[64px] left-3 z-20 w-80 max-w-[calc(100%-1.5rem)] max-h-80 overflow-y-auto rounded-xl border border-gray-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 shadow-lg p-2 text-sm" role="menu">
             {menu === "menu" ? (
               <>
-                <button type="button" role="menuitem" onClick={openShare} className="w-full flex items-start gap-2 rounded-lg p-2 text-left hover:bg-emerald-50 dark:hover:bg-zinc-800">
+                <button type="button" role="menuitem" onClick={() => openShare()} className="w-full flex items-start gap-2 rounded-lg p-2 text-left hover:bg-emerald-50 dark:hover:bg-zinc-800">
                   <ShoppingBag className="w-4 h-4 text-emerald-600 mt-0.5" aria-hidden="true" /><span><b className="block text-gray-900 dark:text-white">Share something you sell</b><span className="text-xs text-gray-500">Beat, licence, service, merch, gear or tickets</span></span>
                 </button>
                 <button type="button" role="menuitem" onClick={startOffer} className="w-full flex items-start gap-2 rounded-lg p-2 text-left hover:bg-emerald-50 dark:hover:bg-zinc-800">
@@ -312,6 +360,8 @@ export default function MessageThread({
               </>
             ) : mine === null ? (
               <p className="p-2 text-gray-500">Loading your items…</p>
+            ) : menu !== "share" ? (
+              <OfferList which={menu} mine={mine} otherName={otherName} onSend={offer} />
             ) : (
               <>
                 <p className="px-2 pt-1 pb-2 text-xs font-bold uppercase tracking-wide text-gray-500">Share something you sell</p>
@@ -357,6 +407,46 @@ export default function MessageThread({
         </button>
       </form>
       {booking && <BookingForm mode={booking.mode} services={booking.services} conversationId={conversationId} otherName={otherName} onClose={() => setBooking(null)} onSent={(m) => { setMessages((prev) => (prev.some((x) => x.id === m.id) ? prev : [...prev, m])); router.refresh(); }} />}
+      {celebrating && otherId && (
+        <CelebrateDialog moment={moment} otherId={otherId} otherName={otherName} conversationId={conversationId} onClose={() => setCelebrating(false)}
+          onSent={(m) => { setCelebrating(false); setMoment(null); if (m) setMessages((prev) => (prev.some((x) => x.id === m.id) ? prev : [...prev, m])); router.refresh(); }} />
+      )}
+    </div>
+  );
+}
+
+/** The text of a message, without raw links that are already shown as a card (booking offers, items). */
+function shownText(body: string, items: Record<string, ShopItem | null>) {
+  let lines = quoteLinks(body).length ? body.split("\n").filter((line) => !/[?&]quote=/.test(line)) : body.split("\n");
+  const carded = itemLinks(body).filter((r) => items[`${r.kind}:${r.id}`]).map((r) => r.id);
+  if (carded.length) lines = lines.map((line) => line.replace(/https?:\/\/\S+/g, (u) => (carded.some((id) => u.toLowerCase().includes(id)) ? "" : u)).replace(/[:\s]+$/, "")).filter((l, i, all) => l.trim() || (i > 0 && i < all.length - 1));
+  return lines.join("\n");
+}
+
+const chip = "whitespace-nowrap rounded-full border border-emerald-600 text-emerald-700 dark:text-emerald-400 text-xs font-bold px-3 py-1.5 inline-flex items-center gap-1 hover:bg-emerald-50 dark:hover:bg-emerald-900/20";
+
+/** The items behind a one-tap offer button ("Sell a beat", "Merch"…), each sent with one tap. */
+function OfferList({ which, mine, otherName, onSend }: { which: OfferId; mine: Record<string, ShopItem[]>; otherName: string; onSend: (i: ShopItem) => void }) {
+  const o = OFFERS.find((x) => x.id === which)!;
+  const list = o.kinds.flatMap((k) => mine[k] ?? []);
+  const newHref = ITEM_KINDS.find((k) => k.id === o.kinds[0])?.newHref ?? "/seller";
+  return (
+    <div data-testid="offer-list">
+      <p className="px-2 pt-1 pb-2 text-xs font-bold uppercase tracking-wide text-gray-500">{o.title} · to {otherName.split(" ")[0]}</p>
+      {list.length === 0 ? (
+        <p className="p-2 text-gray-600 dark:text-gray-400">Nothing to send yet. <Link href={newHref} className="font-bold text-emerald-700 hover:underline">{o.id === "tickets" ? "Create an event" : o.id === "licence" ? "List a track for licensing" : "Start selling"}</Link> and it shows up here.</p>
+      ) : list.map((i) => (
+        <div key={`${i.kind}-${i.id}`} className="flex items-center gap-2 rounded-lg p-2 hover:bg-emerald-50 dark:hover:bg-zinc-800" data-testid="offer-item">
+          {i.cover ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={i.cover} alt="" className="h-9 w-9 rounded-lg object-cover flex-none" />
+          ) : <span className="h-9 w-9 rounded-lg bg-gradient-to-br from-emerald-400 to-emerald-800 grid place-items-center flex-none"><o.Icon className="w-4 h-4 text-white" aria-hidden="true" /></span>}
+          <span className="min-w-0 flex-1"><b className="block truncate text-gray-900 dark:text-white">{i.title}</b><span className="text-xs text-gray-500">{i.label}</span></span>
+          {i.pricePence !== null && <b className="text-xs">{i.priceFrom ? "from " : ""}{gbp(i.pricePence)}</b>}
+          <button type="button" onClick={() => onSend(i)} className="rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold px-2.5 py-1" data-testid="offer-send">Send</button>
+        </div>
+      ))}
+      {list.length > 0 && <p className="px-2 pt-2 text-[11px] text-gray-500">{otherName.split(" ")[0]} can pay in one tap from the chat.</p>}
     </div>
   );
 }

@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import type { InboxRow } from "@/lib/inbox";
 import { initials } from "@/lib/display";
 import ChatMeter, { UpgradeCard } from "./ChatMeter";
+import { CelebrateStrip } from "./Celebrate";
 
 const FILTERS = [
   { id: "all", label: "All" },
@@ -88,6 +89,7 @@ export default function InboxShell({ rows, children }: { rows: InboxRow[]; child
               </button>
             </div>
 
+            <CelebrateStrip />
             <div className="px-4">
               <div className="relative">
                 <svg className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-500" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24" aria-hidden="true">
