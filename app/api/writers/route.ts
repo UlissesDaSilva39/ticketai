@@ -6,6 +6,7 @@ import { rateLimit } from "@/lib/rate-limit";
 import { isWriterRole, MAX_MEMBERS } from "@/lib/writers/core";
 import { people } from "@/lib/writers/server";
 import { listingIncome } from "@/lib/writers/licensing";
+import { composeIds } from "@/lib/compose/server";
 
 export const dynamic = "force-dynamic";
 type Row = Record<string, unknown>;
@@ -25,7 +26,10 @@ export async function GET() {
   if (owned.error) return NextResponse.json({ ready: false, songs: [], invites: [], limit: null }, { headers: { "cache-control": "no-store" } });
   const joinedIds = memberships.map((m) => m.song_id as string);
   const joined = joinedIds.length ? await quiet(admin.from("writer_songs").select("id, owner_id, title, genre, stage, archived, lyrics_version, updated_at").in("id", joinedIds).eq("archived", false)) : [];
-  const all = [...(owned.data ?? []), ...joined];
+  // Compose Room tracks live on /compose, not in the songs list.
+  const composeSet = await composeIds([...(owned.data ?? []), ...joined].map((s) => s.id as string));
+  const ownedSongs = (owned.data ?? []).filter((s) => !composeSet.has(s.id as string));
+  const all = [...ownedSongs, ...joined.filter((s) => !composeSet.has(s.id as string))];
   const ids = all.map((s) => s.id as string);
   const [members, sheets] = await Promise.all([
     ids.length ? quiet(admin.from("writer_song_members").select("song_id, user_id, status").in("song_id", ids).eq("status", "active")) : Promise.resolve([] as Row[]),
@@ -61,7 +65,7 @@ export async function GET() {
     songs: list.filter((s) => !s.invited),
     invites: list.filter((s) => s.invited),
     limit: Number.isFinite(limit) ? limit : null,
-    owned: (owned.data ?? []).length,
+    owned: ownedSongs.length,
     earnedPence: [...income.values()].reduce((t, x) => t + x.mine, 0),
     sales: [...income.values()].reduce((t, x) => t + x.sales, 0),
     tier: ent.tier,
@@ -85,8 +89,9 @@ export async function POST(req: NextRequest) {
   const { features } = await getEntitlements(user.id);
   const limit = features.writer_rooms as number;
   if (Number.isFinite(limit)) {
-    const { count } = await admin.from("writer_songs").select("id", { count: "exact", head: true }).eq("owner_id", user.id).eq("archived", false);
-    if ((count ?? 0) >= limit) return NextResponse.json({ error: `Free members can run ${limit} songs at once. Go Pro for unlimited songs.`, upgrade: "/pro" }, { status: 402 });
+    const mine = await quiet(admin.from("writer_songs").select("id").eq("owner_id", user.id).eq("archived", false).limit(500));
+    const composeSet = await composeIds(mine.map((s) => s.id as string));
+    if (mine.length - composeSet.size >= limit) return NextResponse.json({ error: `Free members can run ${limit} songs at once. Go Pro for unlimited songs.`, upgrade: "/pro" }, { status: 402 });
   }
   const { data, error } = await admin.from("writer_songs").insert({
     owner_id: user.id, title, lyrics: "", lyrics_version: 0, stage: "writing", archived: false,
