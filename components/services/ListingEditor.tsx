@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ImagePlus, Plus, Trash2 } from "lucide-react";
 import { uploadMedia } from "@/components/grid/media";
-import { BUYER_FEE_RATE, CANCELLATION, CATEGORIES, SELLER_FEE_RATE, SERVICE_GENRES, TIERS, gbp, type Cancellation, type ServiceCategory } from "@/lib/services/catalog";
+import { BUYER_FEE_RATE, CANCELLATION, CATEGORIES, SELLER_FEE_RATE, SERVICE_GENRES, TIERS, gbp, withBuyerFee, type Cancellation, type ServiceCategory } from "@/lib/services/catalog";
 import type { EditorInitial, Pkg } from "@/lib/services/editor";
 
 const input = "w-full px-4 py-3 rounded-xl border border-gray-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500";
@@ -176,7 +176,7 @@ export default function ListingEditor({ initial }: { initial: EditorInitial }) {
 
       <section className={card}>
         <h2 className="text-lg font-bold text-gray-900 dark:text-white">3. Packages</h2>
-        <p className="text-sm text-gray-600 dark:text-gray-400 -mt-2">Offer up to three. Most buyers pick the middle one. GRID&apos;s fee is {Math.round(SELLER_FEE_RATE * 100)}% (5% with Premium); buyers pay a {Math.round(BUYER_FEE_RATE * 100)}% service fee on top. <HelpLink id="seller-paid" label="When do I get paid?" /></p>
+        <p className="text-sm text-gray-600 dark:text-gray-400 -mt-2">Offer up to three. Most buyers pick the middle one. GRID&apos;s fee is {Math.round(SELLER_FEE_RATE * 100)}% (5% with Premium); buyers see your price with GRID&apos;s {Math.round(BUYER_FEE_RATE * 100)}% service fee included. <HelpLink id="seller-paid" label="When do I get paid?" /></p>
         <div className="grid gap-4 lg:grid-cols-3">
           {f.packages.map((p, i) => {
             const upd = (patch: Partial<Pkg>) => set("packages", f.packages.map((x, j) => (j === i ? { ...x, ...patch } : x)));
@@ -191,7 +191,7 @@ export default function ListingEditor({ initial }: { initial: EditorInitial }) {
                     <div>
                       <label className="text-xs font-semibold text-gray-600 dark:text-gray-400" htmlFor={`pp-${p.tier}`}>Price (£) *</label>
                       <input id={`pp-${p.tier}`} inputMode="decimal" value={p.price} onChange={(e) => upd({ price: e.target.value.replace(/[^0-9.]/g, "") })} className={input} placeholder="e.g. 150" />
-                      {pence(p.price) >= 500 && <p className="text-xs text-gray-500 mt-1">You receive {gbp(Math.round(pence(p.price) * (1 - SELLER_FEE_RATE)))}</p>}
+                      {pence(p.price) >= 500 && <p className="text-xs text-gray-500 mt-1">You receive {gbp(Math.round(pence(p.price) * (1 - SELLER_FEE_RATE)))} · buyers see {gbp(withBuyerFee(pence(p.price)))} (fee included)</p>}
                     </div>
                     {remote && (
                       <div className="grid grid-cols-2 gap-2">
@@ -256,7 +256,7 @@ export default function ListingEditor({ initial }: { initial: EditorInitial }) {
           {busy ? "Saving…" : f.id ? "Save changes" : "Publish service"}
         </button>
         <Link href={f.id ? `/services/${f.id}` : "/services"} className="text-sm font-semibold text-gray-600 dark:text-gray-400 hover:underline">Cancel</Link>
-        {firstPrice >= 500 && <span className="text-sm text-gray-500">Buyers see &ldquo;From {gbp(Math.min(...f.packages.filter((p) => p.on && pence(p.price) >= 500).map((p) => pence(p.price))))}&rdquo;</span>}
+        {firstPrice >= 500 && <span className="text-sm text-gray-500">Buyers see &ldquo;From {gbp(Math.min(...f.packages.filter((p) => p.on && pence(p.price) >= 500).map((p) => withBuyerFee(pence(p.price)))))}&rdquo; incl. fees</span>}
       </div>
     </form>
   );

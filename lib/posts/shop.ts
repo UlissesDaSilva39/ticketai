@@ -1,3 +1,5 @@
+import { ticketAllIn, ticketOnSale } from "@/lib/fees";
+import { withBuyerFee } from "@/lib/services/catalog";
 // Shop posts: an item a member already sells on GRID, shown as a product card in
 // the feed. Every button goes to GRID's existing checkout for that item.
 // Pure (unit-tested): the server loads the rows, this turns them into cards.
@@ -68,7 +70,8 @@ export function listingItem(r: Row): ShopItem {
 /** A GRID Services listing: cheapest package as "From £X". */
 export function serviceItem(r: Row): ShopItem {
   const pkgs = Array.isArray(r.packages) ? (r.packages as Row[]) : [];
-  const prices = pkgs.map((p) => num(p.price_pence)).filter((n): n is number => n !== null && n > 0);
+  // Package prices as the buyer pays them: GRID's 5% service fee included.
+  const prices = pkgs.map((p) => num(p.price_pence)).filter((n): n is number => n !== null && n > 0).map(withBuyerFee);
   const days = pkgs.map((p) => num(p.delivery_days)).filter((n): n is number => n !== null && n > 0);
   const rating = num(r.rating_avg) ?? 0, count = num(r.rating_count) ?? 0, done = num(r.orders_completed) ?? 0;
   return {
@@ -76,7 +79,7 @@ export function serviceItem(r: Row): ShopItem {
     detail: [r.specialty, days.length ? `delivery in ${Math.min(...days)} days` : null, r.mode === "remote" ? "Remote" : r.city].filter(Boolean).join(" · ") || null,
     cover: (r.cover_url as string) ?? null, pricePence: prices.length ? Math.min(...prices) : null, priceFrom: prices.length > 1, free: false,
     proof: count ? `${rating.toFixed(1)} ★ (${count})` : done ? `${plural(done, "order")} completed` : null,
-    safe: "Payment held by GRID until you approve the work",
+    safe: "Includes GRID's service fee · payment held until you approve the work",
     action: { label: "Book", href: `/services/${r.id}` }, secondary: null, licence: null, available: r.status === "active",
   };
 }
@@ -98,15 +101,16 @@ export function licenceItem(r: Row): ShopItem {
 /** An event: cheapest ticket ("From £X" or "Free"). Ticket prices are stored in pounds. */
 export function eventItem(r: Row, now = Date.now()): ShopItem {
   const tiers = Array.isArray(r.ticket_types) ? (r.ticket_types as Row[]) : [];
-  const prices = tiers.map((t) => num(t.price)).filter((n): n is number => n !== null && n >= 0).map((p) => Math.round(p * 100));
+  // Tickets on sale, as the buyer pays them: booking fee included.
+  const prices = tiers.filter((t) => ticketOnSale(t)).map((t) => num(t.price)).filter((n): n is number => n !== null && n >= 0).map((p) => Math.round(ticketAllIn(p) * 100));
   const min = prices.length ? Math.min(...prices) : null;
   const start = r.start_date ? new Date(String(r.start_date)) : null;
   return {
     kind: "event", id: String(r.id), sellerId: String(r.organizer_id), title: String(r.title), label: "Tickets",
     detail: [start ? start.toLocaleString("en-GB", { timeZone: "Europe/London", weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : null, r.venue_name, r.venue_city].filter(Boolean).join(" · ") || null,
     cover: (r.hero_image as string) ?? null, pricePence: min, priceFrom: prices.length > 1 && min !== Math.max(...prices), free: min === 0 && prices.every((p) => p === 0),
-    proof: null, safe: "Tickets by GRID · QR code at the door",
-    action: { label: "Get tickets", href: `/events/${r.id}` }, secondary: null, licence: null,
+    proof: null, safe: "Booking fee included · QR code at the door",
+    action: { label: "Get tickets", href: `/event/${r.id}` }, secondary: null, licence: null,
     available: r.status === "published" && (!start || start.getTime() > now - 6 * 3600000),
   };
 }

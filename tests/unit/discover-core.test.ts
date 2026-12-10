@@ -18,8 +18,10 @@ test("discover: links keep filters and drop empty ones", () => {
   assert.equal(hrefWith("/discover/events", f, { q: "", city: "" }), "/discover/events");
 });
 
-test("discover: ticket prices (pounds) to pence, cheapest first", () => {
-  assert.equal(priceFrom([{ price: 25 }, { price: "12.5" }]), 1250);
+test("discover: ticket prices (pounds) to pence, cheapest on sale first, booking fee included", () => {
+  assert.equal(priceFrom([{ price: 25 }, { price: "12.5" }]), 1313); // £12.50 + £0.63 booking fee
+  assert.equal(priceFrom([{ price: 10, quantity: 0 }, { price: 20 }]), 2100); // closed type never sets "From"
+  assert.equal(priceFrom([{ price: 10, quantity: 0 }]), null);
   assert.equal(priceFrom([{ price: 0 }]), 0);
   assert.equal(priceFrom([]), null);
   assert.equal(priceLabel(1250), "From £12.50");

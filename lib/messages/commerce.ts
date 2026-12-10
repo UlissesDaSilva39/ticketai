@@ -32,7 +32,7 @@ export function itemLinks(text: string): ItemRef[] {
 
 /** The link to share for an item (what "Share something you sell" puts in the message). */
 export function shareLink(origin: string, i: { kind: string; id: string }): string {
-  const path = i.kind === "service" ? `/services/${i.id}` : i.kind === "gear" ? `/marketplace/gear/${i.id}` : i.kind === "licence" ? `/licensing/deal/${i.id}` : i.kind === "event" ? `/events/${i.id}` : `/marketplace?listing=${i.id}`;
+  const path = i.kind === "service" ? `/services/${i.id}` : i.kind === "gear" ? `/marketplace/gear/${i.id}` : i.kind === "licence" ? `/licensing/deal/${i.id}` : i.kind === "event" ? `/event/${i.id}` : `/marketplace?listing=${i.id}`;
   return origin.replace(/\/$/, "") + path;
 }
 

@@ -55,7 +55,7 @@ export default function ServiceCard({ s }: { s: ServiceCardData }) {
           {s.mode !== "remote" && s.city && <span className="inline-flex items-center gap-1 truncate"><MapPin className="w-3.5 h-3.5" aria-hidden="true" /> {s.city}</span>}
           {s.mode !== "onsite" && <span>Remote</span>}
         </div>
-        <p className="mt-auto pt-3 text-sm text-gray-500">{CATEGORIES[s.category].label} · From <span className="text-lg font-bold text-gray-900 dark:text-white">{gbp(s.fromPence)}</span></p>
+        <p className="mt-auto pt-3 text-sm text-gray-500">{CATEGORIES[s.category].label} · From <span className="text-lg font-bold text-gray-900 dark:text-white">{gbp(s.fromPence)}</span> <span className="text-[11px]">incl. fees</span></p>
       </div>
     </Link>
   );

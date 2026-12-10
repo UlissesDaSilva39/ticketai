@@ -11,6 +11,7 @@ import { isBot, platformOf, profileLink, referrerHost, visitorHash } from "@/lib
 import FollowToggle from "@/components/follow/FollowToggle";
 import LinkAsk from "./LinkAsk";
 import LinkSubscribe from "./LinkSubscribe";
+import { ticketFromAllIn } from "@/lib/fees";
 
 // GRID Link: a member's public link-in-bio page, at /@username.
 export const dynamic = "force-dynamic";
@@ -26,11 +27,11 @@ export async function generateMetadata({ params }: { params: Promise<{ username:
 const KIND: Record<string, string> = { beat: "Beat", sample_pack: "Sample pack", service: "Service", merch: "Merch" };
 const go = (u: string, t: string) => `/api/link/go?u=${u}&t=${encodeURIComponent(t)}`;
 const when = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { timeZone: "Europe/London", weekday: "short", day: "numeric", month: "short" });
+// Cheapest ticket on sale, booking fee included.
 const fromPrice = (t: { price?: number }[] | null) => {
-  const prices = (t ?? []).map((x) => Number(x.price)).filter((n) => Number.isFinite(n));
-  if (!prices.length) return null;
-  const min = Math.min(...prices);
-  return min === 0 ? "Free" : `From £${min % 1 ? min.toFixed(2) : min}`;
+  const min = ticketFromAllIn(t);
+  if (min === null) return null;
+  return min === 0 ? "Free" : `From £${min.toFixed(2)}`;
 };
 
 export default async function GridLinkPage({ params }: { params: Promise<{ username: string }> }) {

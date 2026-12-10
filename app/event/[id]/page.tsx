@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import type { Event } from "@/lib/types";
 import ViewTracker from "@/components/ViewTracker";
+import { ticketAllIn, ticketFeeEach, ticketFromAllIn, ticketOnSale } from "@/lib/fees";
 import CheckoutLink from "@/components/CheckoutLink";
 import WaitlistButton from "@/components/WaitlistButton";
 import FollowButton from "@/components/FollowButton";
@@ -27,9 +28,10 @@ type EventWithVenue = Event & {
   lineup?: Array<{ name: string; time?: string; photo?: string; bio?: string }>;
 };
 
-function EventStructuredData({ event }: { event: EventWithVenue }) {
-  const prices = (event.ticket_types || []).map((t) => Number(t.price));
-  const lowPrice = prices.length > 0 ? Math.min(...prices) : 0;
+function EventStructuredData({ event, sold }: { event: EventWithVenue; sold?: Map<string, number> }) {
+  // Google shows the price a buyer actually pays: the cheapest ticket on sale, booking fee included.
+  const from = ticketFromAllIn(event.ticket_types, sold);
+  const lowPrice = from ?? 0;
 
   const json = {
     "@context": "https://schema.org",
@@ -69,7 +71,7 @@ function EventStructuredData({ event }: { event: EventWithVenue }) {
       price: lowPrice,
       priceValidUntil: event.start_date,
       availability:
-        lowPrice > 0
+        from !== null
           ? "https://schema.org/InStock"
           : "https://schema.org/SoldOut",
       validFrom: event.created_at,
@@ -170,26 +172,26 @@ export default async function EventPage({
 
   const ticketTypes = Array.isArray(e.ticket_types) ? e.ticket_types : [];
 
-  const lowestPrice =
-    ticketTypes.length > 0
-      ? Math.min(...ticketTypes.map((t) => Number(t.price || 0)))
-      : 0;
 
   const totalCapacity = ticketTypes.reduce(
     (sum, t) => sum + Number(t.quantity || 0),
     0
   );
 
-  const { count: soldCount } = await supabase
+  const { data: soldRows, count: soldCount } = await supabase
     .from("tickets")
-    .select("*", {
-      count: "exact",
-      head: true,
-    })
+    .select("ticket_type", { count: "exact" })
     .eq("event_id", id)
-    .neq("status", "cancelled");
+    .neq("status", "cancelled")
+    .limit(50000);
 
-  const sold = soldCount || 0;
+  const sold = soldCount ?? (soldRows ?? []).length;
+  // Tickets sold per type, so a sold-out type never sets the "From" price.
+  const soldByType = new Map<string, number>();
+  for (const r of soldRows ?? []) soldByType.set(String(r.ticket_type ?? ""), (soldByType.get(String(r.ticket_type ?? "")) ?? 0) + 1);
+  // The lowest price a buyer can pay right now, booking fee included (null = nothing on sale).
+  const fromAllIn = ticketFromAllIn(ticketTypes, soldByType);
+  const onSaleCount = ticketTypes.filter((t) => ticketOnSale(t, soldByType)).length;
 
   const remainingTickets = Math.max(totalCapacity - sold, 0);
 
@@ -374,7 +376,7 @@ export default async function EventPage({
 
   return (
     <div>
-      <EventStructuredData event={e} />
+      <EventStructuredData event={e} sold={soldByType} />
 
       <Suspense fallback={null}>
         <ViewTracker eventId={e.id} />
@@ -627,18 +629,27 @@ export default async function EventPage({
             </h2>
 
             <div className="space-y-3">
-              {ticketTypes.map((t) => (
-                <div
-                  key={t.name}
-                  className="flex items-center justify-between p-4 border border-gray-200 dark:border-gray-800 rounded-lg"
-                >
-                  <p className="font-medium">{t.name}</p>
+              {ticketTypes.map((t) => {
+                const face = Number(t.price || 0);
+                const onSale = ticketOnSale(t, soldByType);
+                return (
+                  <div
+                    key={t.name}
+                    className={`flex items-center justify-between p-4 border border-gray-200 dark:border-gray-800 rounded-lg ${onSale ? "" : "opacity-60"}`}
+                  >
+                    <div>
+                      <p className="font-medium">{t.name}</p>
+                      <p className="text-xs text-gray-500 dark:text-gray-400">
+                        {!onSale ? "Sold out" : face > 0 ? `£${face.toFixed(2)} ticket + £${ticketFeeEach(face).toFixed(2)} booking fee` : "Free"}
+                      </p>
+                    </div>
 
-                  <p className="font-bold">
-                    £{Number(t.price || 0).toFixed(2)}
-                  </p>
-                </div>
-              ))}
+                    <p className={`font-bold ${onSale ? "" : "line-through text-gray-400"}`}>
+                      {face > 0 ? `£${ticketAllIn(face).toFixed(2)}` : "Free"}
+                    </p>
+                  </div>
+                );
+              })}
             </div>
           </div>
 
@@ -648,7 +659,7 @@ export default async function EventPage({
                 <WaitlistButton eventId={e.id} />
               ) : (
                 <div className="bg-gray-50 dark:bg-gray-950 rounded-lg p-8">
-                  {ticketTypes.length > 1 ? "From" : ""}
+                  {onSaleCount > 1 ? "From" : ""}
 
                   <p
                     className="text-5xl font-bold mb-6"
@@ -656,8 +667,13 @@ export default async function EventPage({
                       fontFamily: "var(--font-antonio)",
                     }}
                   >
-                    £{lowestPrice.toFixed(2)}
+                    {fromAllIn ? `£${fromAllIn.toFixed(2)}` : fromAllIn === null && ticketTypes.length ? "Sold out" : "Free"}
                   </p>
+                  {!!fromAllIn && (
+                    <p className="text-xs text-gray-500 dark:text-gray-400 -mt-4 mb-6">
+                      Price includes the booking fee. No extra charges at checkout.
+                    </p>
+                  )}
 
                   <CheckoutLink
                     eventId={e.id}

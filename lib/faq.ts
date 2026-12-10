@@ -56,9 +56,9 @@ export const FAQ: FaqSection[] = [
         q: "What fees does GRID charge?",
         summary: "Fees are always shown before you pay. Buyers of services pay 5%; sellers pay 10% (5% with Premium).",
         a: [
-          "• Services (musicians, engineers, DJs): buyers pay a 5% service fee; sellers pay 10% (5% with Premium).",
+          "• Services (musicians, engineers, DJs): a 5% service fee is included in the price buyers see; sellers pay 10% (5% with Premium).",
           "• Marketplace and licences: a 10% GRID fee (5% when the seller has Premium), shown at checkout.",
-          "• Tickets: a booking fee shown at checkout.",
+          "• Tickets: a 5% booking fee, already included in every ticket price you see. Nothing is added at checkout.",
           "• Gifts and tips: creators receive 70% of the value.",
           "• Backstage memberships: artists keep 90%.",
           "• Demo submissions and priority messages: reviewers receive 50% when they reply.",

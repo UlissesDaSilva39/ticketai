@@ -6,6 +6,7 @@ import { PUBLIC_PROFILE_COLUMNS } from "@/lib/db/public-columns";
 import { displayName, roleLabel } from "@/lib/display";
 import { promotedIds } from "@/lib/promote/server";
 import { dateRange, isFestival, matches, priceFrom, type Filters } from "./core";
+import { markSoldOut } from "@/lib/tickets/availability";
 
 type Row = Record<string, unknown>;
 const quiet = async (q: PromiseLike<{ data: unknown; error: unknown }>): Promise<Row[]> => { const r = await q; return r.error ? [] : ((r.data as Row[]) ?? []); };
@@ -25,6 +26,7 @@ async function loadEvents(f: Filters, festivalsOnly: boolean): Promise<EventCard
   let q = admin.from("events").select("*").eq("status", "published").gte("start_date", from.toISOString()).order("start_date", { ascending: true }).limit(200);
   if (to) q = q.lte("start_date", to.toISOString());
   const rows = await quiet(q);
+  await markSoldOut(rows); // sold-out ticket types never set the "From" price
   // Venues are looked up separately (works whether or not the database links them).
   const venueIds = [...new Set(rows.map((e) => e.venue_id as string).filter(Boolean))];
   const venues = venueIds.length ? await quiet(admin.from("venues").select("*").in("id", venueIds)) : [];

@@ -133,7 +133,7 @@ export default async function SearchPage({ searchParams }: Props) {
             <Section title="Events" count={events.length}>
               {events.map((e) => (
                 <li key={e.id}>
-                  <Link href={`/events/${e.id}`} className="block px-5 py-3 hover:bg-gray-50 dark:hover:bg-zinc-800/60">
+                  <Link href={`/event/${e.id}`} className="block px-5 py-3 hover:bg-gray-50 dark:hover:bg-zinc-800/60">
                     <span className="block text-sm font-semibold text-gray-900 dark:text-white">{e.title}</span>
                     <span className="block text-xs text-gray-500">
                       {new Date(e.start_date).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}

@@ -34,11 +34,11 @@ export function EventTile({ e }: { e: EventCard }) {
       </div>
       <div className="p-3 flex-1 flex flex-col">
         <span className="text-[10px] font-bold uppercase text-emerald-700 dark:text-emerald-400">{e.festival ? "Festival" : e.type && e.type !== "in-person" ? e.type.replace(/-/g, " ") : "Live event"}</span>
-        <Link href={`/events/${e.id}`} className="font-bold text-gray-900 dark:text-white leading-snug hover:underline">{e.title}</Link>
+        <Link href={`/event/${e.id}`} className="font-bold text-gray-900 dark:text-white leading-snug hover:underline">{e.title}</Link>
         <p className="text-xs text-gray-500 mt-0.5 flex items-center gap-1"><CalendarDays className="w-3.5 h-3.5" aria-hidden="true" />{when}</p>
         {(e.venue || e.city) && <p className="text-xs text-gray-500 flex items-center gap-1"><MapPin className="w-3.5 h-3.5" aria-hidden="true" />{[e.venue, e.city].filter(Boolean).join(", ")}</p>}
         {(e.going > 0 || soon) && <p className="mt-2 text-xs text-gray-600 dark:text-gray-400 flex items-center gap-2">{e.going > 0 && <span className="inline-flex items-center gap-1"><Users className="w-3.5 h-3.5" aria-hidden="true" />{e.going} going</span>}{soon && <span className="text-rose-600 font-bold inline-flex items-center gap-0.5"><Flame className="w-3 h-3" aria-hidden="true" />Coming up soon</span>}</p>}
-        <div className="mt-auto pt-3 flex items-center justify-between gap-2"><b className="text-sm text-gray-900 dark:text-white">{priceLabel(e.pricePence)}</b><Link href={`/events/${e.id}`} className={`${pill} bg-emerald-600 hover:bg-emerald-700 text-white`} data-cta="event-tickets"><Ticket className="w-3.5 h-3.5" aria-hidden="true" />{e.pricePence === 0 ? "Get a free ticket" : "Get tickets"}</Link></div>
+        <div className="mt-auto pt-3 flex items-center justify-between gap-2"><b className="text-sm text-gray-900 dark:text-white">{priceLabel(e.pricePence)}{!!e.pricePence && <span className="block text-[10px] font-normal text-gray-500">incl. booking fee</span>}</b><Link href={`/event/${e.id}`} className={`${pill} bg-emerald-600 hover:bg-emerald-700 text-white`} data-cta="event-tickets"><Ticket className="w-3.5 h-3.5" aria-hidden="true" />{e.pricePence === 0 ? "Get a free ticket" : "Get tickets"}</Link></div>
       </div>
     </li>
   );
