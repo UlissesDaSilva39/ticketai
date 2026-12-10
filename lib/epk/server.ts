@@ -26,10 +26,14 @@ const pkgMin = (pkgs: unknown) => { const p = (Array.isArray(pkgs) ? pkgs : []).
 
 export type Epk = {
   id: string; username: string; name: string; avatar: string | null; cover: string | null; headline: string; bio: string | null; pro: boolean;
+  /** Shown as chips on the press kit and in the PDF. */
+  city: string | null; genres: string[];
+  /** Role and label only (city and genres show as chips next to it). */
+  tagline: string;
   links: { key: string; label: string; href: string }[];
   stats: { followers: number; gigs: number; rating: number | null; reviews: number; licences: number; remixes: number };
   tracks: { id: string; title: string; audio: string | null; kind: "post" | "licence" | "remix"; href: string | null; note: string | null; action: string | null }[];
-  services: { id: string; title: string; fromPence: number | null; rating: number | null }[];
+  services: { id: string; title: string; fromPence: number | null; rating: number | null; reviews: number }[];
   fromPence: number | null;
   upcoming: { id: string; kind: "event" | "session"; title: string; when: string; where: string | null; href: string }[];
   press: { highlights: Highlight[]; photos: string[]; riderUrl: string | null };
@@ -76,7 +80,7 @@ async function buildEpk(username: string, viewerId: string | null): Promise<Epk 
 
   const name = displayName(p);
   const links = LINKS.filter((l) => typeof p[l.key] === "string" && String(p[l.key]).trim()).map((l) => ({ ...l, href: toHref(l.key, String(p[l.key]).trim()) }));
-  const svc = services.map((s) => ({ id: s.id as string, title: s.title as string, fromPence: pkgMin(s.packages), rating: Number(s.rating_count) > 0 ? Number(s.rating_avg) : null }));
+  const svc = services.map((s) => ({ id: s.id as string, title: s.title as string, fromPence: pkgMin(s.packages), rating: Number(s.rating_count) > 0 ? Number(s.rating_avg) : null, reviews: Number(s.rating_count) || 0 }));
   const reviews = services.reduce((t, s) => t + (Number(s.rating_count) || 0), 0);
   const rating = reviews ? services.reduce((t, s) => t + Number(s.rating_avg) * (Number(s.rating_count) || 0), 0) / reviews : null;
   const minLic = (l: Row) => { const v = [l.price_creator, l.price_commercial, l.price_sync].map(Number).filter((n) => n > 0); return v.length ? Math.min(...v) : null; };
@@ -95,6 +99,7 @@ async function buildEpk(username: string, viewerId: string | null): Promise<Epk 
   const epk: Epk = {
     id, username: p.username as string, name, avatar: (p.avatar_url as string) ?? null, cover: (p.cover_image as string) ?? null,
     headline: [roleLabel(p.role as string, p.genre as string), p.city, p.label].filter(Boolean).join(" · "), bio: (p.bio as string) ?? null,
+    tagline: [roleLabel(p.role as string, null), p.label].filter(Boolean).join(" · "), city: (p.city as string) || null, genres: String(p.genre ?? "").split(/[,/|]/).map((g) => g.trim()).filter(Boolean).slice(0, 4),
     pro: !!ent && ent.tier !== "free", links,
     stats: { followers: followers.count ?? 0, gigs: gigs.count ?? 0, rating, reviews, licences: licences.reduce((t, l) => t + (Number(l.deals_count) || 0), 0), remixes: remixListings.length },
     tracks, services: svc, fromPence: svc.map((s) => s.fromPence).filter((n): n is number => n !== null).sort((a, b) => a - b)[0] ?? null,

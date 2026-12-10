@@ -160,6 +160,7 @@ export default async function PublicProfilePage({ params, searchParams }: { para
                     <Link href="/profile/edit" className={btn}><Pencil className="w-4 h-4" aria-hidden="true" />Edit profile</Link>
                     <Link href={`/u/${profile.username}?view=visitor`} className={btn2}><Eye className="w-4 h-4" aria-hidden="true" />View as visitor</Link>
                     <Link href="/epk" className={btn2}><Stamp className="w-4 h-4" aria-hidden="true" />My EPK</Link>
+                    <Link href="/epk#press-edit" className={btn2} data-testid="profile-edit-epk"><Pencil className="w-4 h-4" aria-hidden="true" />Edit press kit</Link>
                   </>
                 ) : (
                   <>

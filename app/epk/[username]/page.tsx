@@ -28,6 +28,7 @@ export default async function PublicEpkPage({ params, searchParams }: { params: 
   const e = user ? await loadEpk(username, user.id) : shared;
   if (!e) notFound();
   // The owner sees their editor at /epk, or this page exactly as promoters do with ?preview=1.
+  const ownerPreview = !!e.owner;
   if (e.owner) {
     if (preview !== "1") redirect("/epk");
     e.owner = null;
@@ -40,5 +41,5 @@ export default async function PublicEpkPage({ params, searchParams }: { params: 
       after(() => recordView(ownerId, viewerId).catch(() => undefined));
     }
   }
-  return <div className="bg-[#f4f2ee] dark:bg-black min-h-[calc(100vh-56px)]"><EpkView e={e} signedIn={!!user} /></div>;
+  return <div className="bg-[#f4f2ee] dark:bg-black min-h-[calc(100vh-56px)]"><EpkView e={e} signedIn={!!user} ownerPreview={ownerPreview} /></div>;
 }
