@@ -1,5 +1,6 @@
 import { ticketAllIn, ticketOnSale } from "@/lib/fees";
 import { withBuyerFee } from "@/lib/services/catalog";
+import { SELLER_FEE_RATE, withSellerFee } from "@/lib/fees";
 // Shop posts: an item a member already sells on GRID, shown as a product card in
 // the feed. Every button goes to GRID's existing checkout for that item.
 // Pure (unit-tested): the server loads the rows, this turns them into cards.
@@ -44,8 +45,9 @@ const plural = (n: number, one: string, many = one + "s") => `${n} ${n === 1 ? o
 type Row = Record<string, unknown>;
 const num = (v: unknown) => (typeof v === "number" ? v : v === null || v === undefined || v === "" ? null : Number.isFinite(Number(v)) ? Number(v) : null);
 
-/** A marketplace listing (beat, sample pack, merch, digital service) or a gear listing. */
-export function listingItem(r: Row): ShopItem {
+/** A marketplace listing (beat, sample pack, merch, digital service) or a gear listing.
+ *  feeRate = the seller's GRID fee (lib/pricing/seller-fees); prices are shown with it included. */
+export function listingItem(r: Row, feeRate: number = SELLER_FEE_RATE): ShopItem {
   const kind = String(r.kind);
   const isGear = kind === "gear";
   const price = num(r.price_pence) ?? 0;
@@ -59,10 +61,12 @@ export function listingItem(r: Row): ShopItem {
       action: { label: "Buy now", href: `/marketplace/gear/${r.id}` }, secondary: r.accepts_offers ? { label: "Make an offer", href: `/marketplace/gear/${r.id}#offer` } : null, licence: null, available,
     };
   }
+  // Beats, packs and merch: the buyer pays the price plus GRID's fee, so show them together.
+  const allIn = withSellerFee(price, feeRate);
   return {
-    kind: "listing", id: String(r.id), sellerId: String(r.seller_id), title: String(r.title), label: LISTING_LABEL[kind] ?? "Item", detail: r.pay_what_you_want ? `Pay what you want, from ${gbp(price)}` : null, cover: (r.cover_url as string) ?? null,
-    pricePence: price, priceFrom: !!r.pay_what_you_want, free: false, proof: sold ? `${sold} sold` : null,
-    safe: kind === "merch" ? "Secure checkout by Stripe" : "Instant download after payment · secure checkout by Stripe",
+    kind: "listing", id: String(r.id), sellerId: String(r.seller_id), title: String(r.title), label: LISTING_LABEL[kind] ?? "Item", detail: r.pay_what_you_want ? `Pay what you want, from ${gbp(allIn)} incl. GRID fee` : null, cover: (r.cover_url as string) ?? null,
+    pricePence: allIn, priceFrom: !!r.pay_what_you_want, free: false, proof: sold ? `${sold} sold` : null,
+    safe: kind === "merch" ? "Includes GRID fee · secure checkout by Stripe" : "Includes GRID fee · instant download after payment",
     action: { label: "Buy now", href: `/marketplace?tab=digital`, checkout: true }, secondary: null, licence: null, available,
   };
 }
@@ -85,15 +89,17 @@ export function serviceItem(r: Row): ShopItem {
 }
 
 /** A track for licensing: the three licence prices. */
-export function licenceItem(r: Row): ShopItem {
-  const licence: LicencePrices = { creator: num(r.price_creator), commercial: num(r.price_commercial), sync: num(r.price_sync) };
+export function licenceItem(r: Row, feeRate: number = SELLER_FEE_RATE): ShopItem {
+  // Licence prices as the buyer pays them: GRID's fee included.
+  const fee = (p: number | null) => (p === null ? null : withSellerFee(p, feeRate));
+  const licence: LicencePrices = { creator: fee(num(r.price_creator)), commercial: fee(num(r.price_commercial)), sync: fee(num(r.price_sync)) };
   const offered = Object.values(licence).filter((n): n is number => n !== null);
   const deals = num(r.deals_count) ?? 0;
   return {
     kind: "licence", id: String(r.id), sellerId: String(r.owner_id), title: String(r.track_title), label: "Licence",
     detail: [r.artist_name, r.genre].filter(Boolean).join(" · ") || null, cover: (r.cover_url as string) ?? null,
     pricePence: offered.length ? Math.min(...offered) : null, priceFrom: offered.length > 1, free: false,
-    proof: deals ? `${plural(deals, "licence")} sold` : null, safe: "Signed licence agreement and files after payment",
+    proof: deals ? `${plural(deals, "licence")} sold` : null, safe: "Includes GRID fee · signed licence agreement and files after payment",
     action: { label: "License now", href: `/licensing/deal/${r.id}` }, secondary: null, licence, available: r.status === "active" && offered.length > 0,
   };
 }
@@ -116,8 +122,9 @@ export function eventItem(r: Row, now = Date.now()): ShopItem {
 }
 
 /** A track open for remixes: the stems price, BPM/key, split and how many remixes. */
-export function remixItem(r: Row, c: { stems?: number; remixes?: number } = {}): ShopItem {
-  const price = num(r.stems_price_pence) ?? 0;
+export function remixItem(r: Row, c: { stems?: number; remixes?: number } = {}, feeRate: number = SELLER_FEE_RATE): ShopItem {
+  // Stems as the buyer pays them: GRID's fee included.
+  const price = withSellerFee(num(r.stems_price_pence) ?? 0, feeRate);
   const pct = num(r.artist_pct) ?? 50;
   const remixes = c.remixes ?? 0;
   return {

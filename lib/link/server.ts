@@ -4,6 +4,8 @@ import { PUBLIC_PROFILE_COLUMNS } from "@/lib/db/public-columns";
 import { getEntitlements } from "@/lib/entitlements/server";
 import { DEFAULT_PAGE, type LinkItem, type LinkPage } from "./core";
 import { markSoldOut } from "@/lib/tickets/availability";
+import { sellerFeeRates } from "@/lib/pricing/seller-fees";
+import { SELLER_FEE_RATE, withSellerFee } from "@/lib/fees";
 
 export type LinkProfile = {
   id: string; username: string; full_name: string | null; avatar_url: string | null; cover_image: string | null; bio: string | null; headline: string | null;
@@ -37,6 +39,9 @@ export async function loadLinkPage(username: string) {
       : Promise.resolve({ data: [] }),
   ]);
   if (events?.length) await markSoldOut(events); // sold-out ticket types never set the "From" price
+  // Products are shown with GRID's fee included (gear has no buyer fee).
+  const rate = products?.length ? (await sellerFeeRates([p.id])).get(p.id) : undefined;
+  for (const x of (products ?? []) as { kind: string; price_pence: number }[]) if (x.kind !== "gear") x.price_pence = withSellerFee(Number(x.price_pence) || 0, rate ?? SELLER_FEE_RATE);
   return {
     profile: p,
     settings,

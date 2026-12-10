@@ -140,7 +140,7 @@ export default function TrackBrowser({ onSell }: { onSell?: () => void }) {
                 </div>
                 <div className="flex items-center justify-between gap-2 mt-auto pt-4">
                   <span className="text-sm text-gray-900 dark:text-white">
-                    From <strong>{formatGbp(fromPrice(l.prices, type))}</strong>
+                    From <strong>{formatGbp(fromPrice(l.prices, type))}</strong> <span className="text-[11px] text-gray-500">incl. GRID fee</span>
                   </span>
                   <div className="flex gap-2">
                     {l.previewUrl && (

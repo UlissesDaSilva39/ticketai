@@ -5,6 +5,7 @@ import { hiddenUserIds } from "@/lib/privacy/blocks";
 import { listingItem } from "@/lib/posts/shop";
 import { displayName } from "@/lib/live/server";
 import { sessionFormatLabel, sessionWhen } from "@/lib/live/sessions";
+import { sellerFeeRates } from "@/lib/pricing/seller-fees";
 
 export const dynamic = "force-dynamic";
 
@@ -29,7 +30,9 @@ export async function GET() {
   const { data: people } = candidates.length ? await admin.from("profiles").select("id, full_name, username, avatar_url, role, city").in("id", candidates) : { data: [] as { id: string; full_name: string | null; username: string | null; avatar_url: string | null; role: string | null; city: string | null }[] };
 
   const s = sessionsRes.error ? null : (sessionsRes.data ?? []).find((x) => !hidden.has(x.host_id)) ?? null;
-  const item = (shop ?? []).filter((l) => !hidden.has(l.seller_id)).map((l) => listingItem(l)).find((i) => i.available) ?? null;
+  const shopOk = (shop ?? []).filter((l) => !hidden.has(l.seller_id));
+  const shopRates = await sellerFeeRates(shopOk.map((l) => l.seller_id as string)); // prices include GRID's fee
+  const item = shopOk.map((l) => listingItem(l, shopRates.get(l.seller_id as string))).find((i) => i.available) ?? null;
 
   return NextResponse.json(
     {

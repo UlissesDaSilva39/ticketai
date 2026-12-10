@@ -8,6 +8,8 @@ import { serviceItem } from "@/lib/posts/shop";
 import { accessFor, loadPaidSession, privateSource, stateOf } from "@/lib/live/session-pay";
 import { replayOpen, ticketOnSale } from "@/lib/live/session-money";
 import LiveRoom from "./LiveRoom";
+import { sellerFeeRates } from "@/lib/pricing/seller-fees";
+import { SELLER_FEE_RATE, withSellerFee } from "@/lib/fees";
 
 export const dynamic = "force-dynamic";
 type Props = { params: Promise<{ id: string }> };
@@ -43,6 +45,16 @@ export default async function LivePage({ params }: Props) {
     supabase.auth.getUser(),
   ]);
   const user = auth.user;
+  // Products are shown with GRID's fee included: beats, packs, merch and licences (gear has no buyer fee).
+  const marketIds = (products ?? []).filter((p) => p.kind === "marketplace" && p.ref_id).map((p) => p.ref_id as string);
+  const [hostRates, { data: gearRows }] = await Promise.all([
+    sellerFeeRates([s.host_id]),
+    marketIds.length ? createAdminClient().from("marketplace_listings").select("id").in("id", marketIds).eq("kind", "gear") : Promise.resolve({ data: [] as { id: string }[] }),
+  ]);
+  const gearIds = new Set((gearRows ?? []).map((g) => g.id as string));
+  const hostRate = hostRates.get(s.host_id) ?? SELLER_FEE_RATE;
+  const shownPrice = (p: { kind: string; ref_id: string | null; price_pence: number | null }) =>
+    p.price_pence === null || p.price_pence === undefined ? p.price_pence : (p.kind === "marketplace" && !gearIds.has(String(p.ref_id))) || p.kind === "licence" ? withSellerFee(p.price_pence, hostRate) : p.price_pence;
 
   // GRID Sessions: the host's best service (Hire button), follow state and reminders.
   let session = null;
@@ -110,7 +122,7 @@ export default async function LivePage({ params }: Props) {
         goalLabel: s.goal_label,
       }}
       host={{ name: displayName(host), username: host?.username ?? null, avatarUrl: host?.avatar_url ?? null, headline: host?.headline ?? null }}
-      products={(products ?? []).map((p) => ({ id: p.id, kind: p.kind, refId: p.ref_id, url: p.url, title: p.title, pricePence: p.price_pence, imageUrl: p.image_url, pinned: p.pinned }))}
+      products={(products ?? []).map((p) => ({ id: p.id, kind: p.kind, refId: p.ref_id, url: p.url, title: p.title, pricePence: shownPrice(p), imageUrl: p.image_url, pinned: p.pinned }))}
       viewer={{ signedIn: !!user, isHost: user?.id === s.host_id }}
       gridSession={session}
       paid={paid}

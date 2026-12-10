@@ -3,6 +3,8 @@ import { createServerSupabase } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { rateLimit } from "@/lib/rate-limit";
 import { displayName, pricesOf } from "@/lib/licensing/server";
+import { sellerFeeRates } from "@/lib/pricing/seller-fees";
+import { SELLER_FEE_RATE, withSellerFee } from "@/lib/fees";
 
 export const dynamic = "force-dynamic";
 
@@ -35,6 +37,10 @@ export async function GET(req: NextRequest) {
     ? await supabase.from("profiles").select("id, full_name, username").in("id", ownerIds)
     : { data: [] as { id: string; full_name: string | null; username: string | null }[] };
   const ownerById = new Map((owners ?? []).map((o) => [o.id, o]));
+  // Prices are shown as the buyer pays them: licence fee + the licensor's GRID fee (5% with Premium, else 10%).
+  const rates = await sellerFeeRates(ownerIds);
+  const withFee = (p: ReturnType<typeof pricesOf>, rate: number) =>
+    Object.fromEntries(Object.entries(p).map(([k, v]) => [k, v === null || v === undefined ? v : withSellerFee(v as number, rate)])) as ReturnType<typeof pricesOf>;
 
   return NextResponse.json({
     listings: (rows ?? []).map((r) => ({
@@ -45,7 +51,7 @@ export async function GET(req: NextRequest) {
       description: r.description,
       coverUrl: r.cover_url,
       previewUrl: r.preview_url,
-      prices: pricesOf(r),
+      prices: withFee(pricesOf(r), rates.get(r.owner_id) ?? SELLER_FEE_RATE),
       dealsCount: r.deals_count,
       licensor: displayName(ownerById.get(r.owner_id)),
     })),
