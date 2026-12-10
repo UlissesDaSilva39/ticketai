@@ -5,7 +5,8 @@ import { eventItem, gbp, licenceItem, listingItem, ownerHref, serviceItem } from
 const ID = "0f8fad5b-d9cb-469f-a165-70867728950e";
 test("beat: price, sold count, one-tap checkout", () => {
   const i = listingItem({ id: ID, seller_id: "s", kind: "beat", title: "Lagos Lights", price_pence: 2500, sales_count: 12, status: "active" });
-  assert.equal(i.label, "Beat"); assert.equal(i.pricePence, 2500); assert.equal(i.proof, "12 sold"); assert.equal(i.action.checkout, true); assert.equal(i.available, true);
+  assert.equal(i.label, "Beat"); assert.equal(i.pricePence, 2750); // £25 + 10% GRID fee, as the buyer pays it
+  assert.equal(listingItem({ id: ID, seller_id: "s", kind: "beat", title: "x", price_pence: 2500, status: "active" }, 0.05).pricePence, 2625); // Premium seller assert.equal(i.proof, "12 sold"); assert.equal(i.action.checkout, true); assert.equal(i.available, true);
   assert.equal(listingItem({ id: ID, seller_id: "s", kind: "beat", title: "x", price_pence: 500, status: "paused" }).available, false);
   assert.equal(listingItem({ id: ID, seller_id: "s", kind: "beat", title: "x", price_pence: 500, pay_what_you_want: true, status: "active" }).priceFrom, true);
 });
@@ -20,7 +21,7 @@ test("service: from the cheapest package, rating", () => {
 });
 test("licence: three prices; nothing offered = unavailable", () => {
   const l = licenceItem({ id: ID, owner_id: "o", track_title: "Lagos Lights", artist_name: "Maya", price_creator: 1900, price_commercial: 14900, price_sync: null, deals_count: 8, status: "active" });
-  assert.deepEqual(l.licence, { creator: 1900, commercial: 14900, sync: null }); assert.equal(l.pricePence, 1900); assert.equal(l.proof, "8 licences sold");
+  assert.deepEqual(l.licence, { creator: 2090, commercial: 16390, sync: null }); assert.equal(l.pricePence, 2090); // GRID fee included assert.equal(l.proof, "8 licences sold");
   assert.equal(licenceItem({ id: ID, owner_id: "o", track_title: "x", artist_name: "y", status: "active" }).available, false);
 });
 test("event: cheapest ticket in pounds → pence; free; past event unavailable", () => {

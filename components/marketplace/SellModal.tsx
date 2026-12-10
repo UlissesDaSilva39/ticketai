@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { uploadMedia } from "@/components/grid/media";
 import { createClient } from "@/lib/supabase/client";
+import { PREMIUM_SELLER_FEE_RATE, withSellerFee } from "@/lib/fees";
 
 // "+ Sell on GRID" / "Upload New Product": creates a real marketplace listing.
 // Used by /marketplace and the Seller Dashboard.
@@ -122,7 +123,7 @@ export default function SellModal({ onClose, onCreated }: { onClose: () => void;
         </div>
         {Number(price) >= 1 && (
           <p className="text-[10px] text-gray-500 -mt-2 mb-4">
-            You earn {gbp(Math.round(Number(price) * 100))}. Buyers pay {gbp(Math.round(Number(price) * 100 * (1 + FEE_RATE)))} including the 10% GRID fee.
+            You receive {gbp(Math.round(Number(price) * 100))}. Buyers see {gbp(withSellerFee(Math.round(Number(price) * 100), FEE_RATE))} (includes GRID&apos;s 10% fee). With Premium, buyers see {gbp(withSellerFee(Math.round(Number(price) * 100), PREMIUM_SELLER_FEE_RATE))}, so your price looks cheaper.
           </p>
         )}
 

@@ -57,7 +57,7 @@ export default function TermsPage() {
               <p>Payments on GRID are processed by Stripe. GRID never sees or stores your full card details. Prices are shown in pounds sterling (GBP) and include VAT where it applies. The fee for each service is shown before you pay. Current fees include:</p>
               <ul>
                 <li><strong>Pro and Premium plans:</strong> billed monthly or yearly until you cancel. A free trial may apply the first time. Cancel any time in Manage subscription; your plan stays on until the end of the period you&apos;ve paid for.</li>
-                <li><strong>Marketplace and Licensing:</strong> a GRID fee of 10% (5% for Premium sellers), shown to the buyer at checkout.</li>
+                <li><strong>Marketplace and Licensing:</strong> a GRID fee of 10% (5% for Premium sellers), included in the price the buyer sees.</li>
                 <li><strong>Marketplace gear</strong> (instruments and equipment): the buyer pays the listed price plus any delivery; the seller pays GRID 6% of the item price (3% for Premium sellers), taken from the sale.</li>
                 <li><strong>Tickets:</strong> a 5% booking fee, included in every ticket price we show.</li>
                 <li><strong>GRID LIVE gifts and tips:</strong> bought with GRID coins. Creators receive 70% of the value; GRID keeps the rest.</li>

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ticketAllIn, ticketFeeEach, ticketFromAllIn, ticketOnSale, ticketOrderFee, ticketBookingFee } from "../../lib/fees";
+import { sellerFeeOn, withSellerFee, ticketAllIn, ticketFeeEach, ticketFromAllIn, ticketOnSale, ticketOrderFee, ticketBookingFee } from "../../lib/fees";
 import { buyerFee, orderBuyerFee, withBuyerFee } from "../../lib/services/catalog";
 import { claimedPrices, misleadingPriceClaim } from "../../lib/pricing/claims";
 import { priceFrom } from "../../lib/utils";
@@ -58,4 +58,12 @@ test("honest prices: sellers can't advertise a price nobody can pay", () => {
   assert.equal(misleadingPriceClaim(["Tee £25, quality cotton"], 2000), null); // not a "from" claim
   assert.equal(misleadingPriceClaim([null, "Tickets just £10"], 1050), "Your listing says \"just £10\", but the lowest price anyone can pay is £10.50. Please change it so buyers see the real price (UK consumer law).");
   assert.equal(misleadingPriceClaim(["from £1"], null), null);
+});
+
+test("honest prices: beats, licences and stems include the seller's GRID fee, same rounding as checkout", () => {
+  assert.equal(withSellerFee(2499, 0.1), 2749); // £24.99 + £2.50
+  assert.equal(withSellerFee(2499, 0.05), 2624); // Premium seller: £24.99 + £1.25
+  assert.equal(withSellerFee(14900, 0.1), 16390);
+  for (const p of [100, 499, 999, 1234, 2499, 50000]) for (const r of [0.1, 0.05]) assert.equal(withSellerFee(p, r) - p, Math.round(p * r));
+  assert.equal(sellerFeeOn(1500, 0.1), 150);
 });

@@ -92,7 +92,7 @@ export default function NewListingForm({ embedded = false }: { embedded?: boolea
           </Link>
           <h1 className="text-3xl font-bold text-gray-900 dark:text-white">List a track for licensing</h1>
           <p className="text-gray-600 dark:text-gray-400 mt-1">
-            Set your prices once. Buyers sign the GRID Standard Music Licence and pay by card; you earn the full licence fee.
+            Set your prices once. Buyers sign the GRID Standard Music Licence and pay by card; you earn the full licence fee. Buyers see your price with GRID&apos;s 10% fee included (5% with Premium).
           </p>
         </div>
         )}

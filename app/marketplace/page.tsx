@@ -9,6 +9,7 @@ import { MarketIcon, BookmarkIcon, UsersIcon, CalendarSVG, NoteIcon } from "@/co
 import { useMe, displayName, initials, roleLabel } from "@/lib/hooks/useMe";
 import SellModal, { FEE_RATE, TYPE_LABEL, gbp, type Kind } from "@/components/marketplace/SellModal";
 import GearBrowser from "@/components/marketplace/GearBrowser";
+import { sellerFeeOn, withSellerFee } from "@/lib/fees";
 
 // GRID Marketplace: real listings, Stripe checkout (test mode), downloads after
 // payment, and "Sell on GRID" to create listings. Same layout as before.
@@ -264,14 +265,14 @@ function Marketplace() {
                   </p>
                   <div className="flex justify-between items-end mt-4 pt-4 border-t border-gray-100 dark:border-zinc-800">
                     <div>
-                      <p className="text-xs text-gray-400 uppercase font-semibold">Price {p.payWhatYouWant ? "(or more)" : ""}</p>
-                      <p className="font-bold text-emerald-600 text-lg">{gbp(p.pricePence)}</p>
+                      <p className="text-xs text-gray-400 uppercase font-semibold">{p.payWhatYouWant ? "From" : "Price"}</p>
+                      <p className="font-bold text-emerald-600 text-lg">{gbp(withSellerFee(p.pricePence, p.feeRate ?? FEE_RATE))}</p>
                       <p className="text-[10px] text-amber-600 dark:text-amber-400 font-bold mt-0.5">{p.salesCount > 0 ? `${p.salesCount} sold` : "New listing"}</p>
                       <p className="text-[10px] text-gray-500">Listed {new Date(p.createdAt).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</p>
                     </div>
                     <div className="text-right">
-                      <p className="text-[10px] text-gray-400 uppercase font-semibold">GRID Fee ({Math.round((p.feeRate ?? FEE_RATE) * 100)}%)</p>
-                      <p className="text-xs text-gray-500">{gbp(Math.round(p.pricePence * (p.feeRate ?? FEE_RATE)))}</p>
+                      <p className="text-[10px] text-gray-400 uppercase font-semibold">Includes GRID fee</p>
+                      <p className="text-xs text-gray-500">{gbp(sellerFeeOn(p.pricePence, p.feeRate ?? FEE_RATE))}</p>
                     </div>
                   </div>
                   {p.mine ? (
@@ -347,7 +348,7 @@ function Marketplace() {
                             pricingMode === "fixed" ? "border-emerald-600 bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-400" : "border-gray-200 dark:border-zinc-700 text-gray-600 dark:text-gray-400"
                           }`}
                         >
-                          {gbp(selectedProduct.pricePence)}
+                          {gbp(withSellerFee(selectedProduct.pricePence, feeRate))}
                         </button>
                         <button
                           type="button"
@@ -363,7 +364,7 @@ function Marketplace() {
 
                     {pricingMode === "pwyw" && (
                       <div className="mb-4">
-                        <p className="text-xs font-bold text-gray-500 uppercase mb-2">Your Price (£)</p>
+                        <p className="text-xs font-bold text-gray-500 uppercase mb-2">Amount for the artist (£)</p>
                         <input
                           type="number"
                           min={selectedProduct.pricePence / 100}
@@ -373,7 +374,7 @@ function Marketplace() {
                           className="w-full bg-gray-50 dark:bg-zinc-800 border border-gray-300 dark:border-zinc-700 rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:border-emerald-500"
                         />
                         <p className={`text-[10px] mt-1 ${belowMinimum ? "text-red-600 font-semibold" : "text-gray-500"}`}>
-                          {belowMinimum ? `Minimum is ${gbp(selectedProduct.pricePence)}.` : `Suggested: ${gbp(Math.round(selectedProduct.pricePence * 1.5))} — Support the artist!`}
+                          {belowMinimum ? `Minimum is ${gbp(selectedProduct.pricePence)} for the artist (${gbp(withSellerFee(selectedProduct.pricePence, feeRate))} with the GRID fee).` : `You pay ${gbp(totalPence)} including the GRID fee. Suggested: ${gbp(Math.round(selectedProduct.pricePence * 1.5))} for the artist.`}
                         </p>
                       </div>
                     )}
@@ -382,17 +383,18 @@ function Marketplace() {
                   <div className="mb-4">
                     <p className="text-xs font-bold text-gray-500 uppercase mb-2">Fixed Price</p>
                     <div className="bg-gray-50 dark:bg-zinc-800 rounded-lg p-3">
-                      <p className="font-bold text-gray-900 dark:text-white text-lg">{gbp(selectedProduct.pricePence)}</p>
+                      <p className="font-bold text-gray-900 dark:text-white text-lg">{gbp(withSellerFee(selectedProduct.pricePence, feeRate))}</p>
+                      <p className="text-xs text-gray-500">incl. {gbp(sellerFeeOn(selectedProduct.pricePence, feeRate))} GRID fee</p>
                     </div>
                   </div>
                 )}
 
                 <div className="bg-gray-50 dark:bg-zinc-800/50 rounded-lg p-3 mb-4 space-y-1">
                   <div className="flex justify-between text-xs text-gray-600 dark:text-gray-400">
-                    <span>Item price:</span><span>{gbp(finalPence)}</span>
+                    <span>Includes amount for the artist:</span><span>{gbp(finalPence)}</span>
                   </div>
                   <div className="flex justify-between text-xs text-gray-600 dark:text-gray-400">
-                    <span>GRID Fee ({Math.round(feeRate * 100)}%):</span><span>{gbp(feePence)}</span>
+                    <span>Includes GRID fee ({Math.round(feeRate * 100)}%):</span><span>{gbp(feePence)}</span>
                   </div>
                   <div className="flex justify-between text-sm font-bold text-gray-900 dark:text-white pt-2 border-t border-gray-200 dark:border-zinc-700">
                     <span>Total:</span><span>{gbp(totalPence)}</span>

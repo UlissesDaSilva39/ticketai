@@ -176,7 +176,8 @@ export default function DealForm({
                 >
                   <input type="radio" name="licence" value={t} checked={selected} disabled={disabled} onChange={() => setType(t)} className="sr-only" />
                   <span className="block font-bold text-gray-900 dark:text-white">{info.name}</span>
-                  <span className="block text-xl font-bold text-gray-900 dark:text-white mt-1">{price != null ? formatGbp(price) : "Not offered"}</span>
+                  <span className="block text-xl font-bold text-gray-900 dark:text-white mt-1">{price != null ? formatGbp(price + gridFeeFor(price, listing.feeRate)) : "Not offered"}</span>
+                  {price != null && <span className="block text-[10px] text-gray-500">incl. GRID fee</span>}
                   <span className="block text-xs text-gray-600 dark:text-gray-400 mt-2">{info.short}</span>
                   <span className="block text-xs text-gray-500 mt-1">{info.examples}</span>
                   {selected && (
@@ -266,17 +267,17 @@ export default function DealForm({
             <dd className="text-gray-900 dark:text-white">Worldwide</dd>
           </div>
           <div className="border-t border-gray-200 dark:border-zinc-800 my-3" />
-          <div className="flex justify-between gap-4">
-            <dt className="text-gray-500">Licence fee (to {licensorName})</dt>
-            <dd className="text-gray-900 dark:text-white">{formatGbp(amount)}</dd>
-          </div>
-          <div className="flex justify-between gap-4">
-            <dt className="text-gray-500">GRID fee ({Math.round(listing.feeRate * 100)}%)</dt>
-            <dd className="text-gray-900 dark:text-white">{formatGbp(fee)}</dd>
-          </div>
           <div className="flex justify-between gap-4 text-base pt-1">
             <dt className="font-bold text-gray-900 dark:text-white">Total</dt>
             <dd className="font-bold text-gray-900 dark:text-white">{formatGbp(total)}</dd>
+          </div>
+          <div className="flex justify-between gap-4 text-xs">
+            <dt className="text-gray-500">Includes licence fee to {licensorName}</dt>
+            <dd className="text-gray-500">{formatGbp(amount)}</dd>
+          </div>
+          <div className="flex justify-between gap-4 text-xs">
+            <dt className="text-gray-500">Includes GRID fee ({Math.round(listing.feeRate * 100)}%)</dt>
+            <dd className="text-gray-500">{formatGbp(fee)}</dd>
           </div>
         </dl>
 

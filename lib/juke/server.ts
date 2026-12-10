@@ -2,6 +2,8 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import { hiddenUserIds } from "@/lib/privacy/blocks";
 import { genresIn, JUKE_GENRES, rank, type Candidate, type Taste } from "./core";
+import { sellerFeeRates } from "@/lib/pricing/seller-fees";
+import { SELLER_FEE_RATE, withSellerFee } from "@/lib/fees";
 
 export type JukeCard = Candidate & {
   title: string; subtitle: string | null; image: string | null; href: string; badge: string | null;
@@ -93,13 +95,15 @@ export async function loadCandidates(userId: string, taste: Taste, blocked: Set<
     });
   }
 
+  // Prices shown with GRID's fee included (gear has no buyer fee).
+  const listingRates = await sellerFeeRates(listings.filter((l) => l.kind !== "gear").map((l) => l.seller_id as string));
   for (const l of listings) {
     if (blocked.has(l.seller_id as string) || hidden.has(`listing:${l.id}`)) continue;
     cards.push({
       type: "listing", id: l.id as string, genres: genresIn(l.title as string, l.description as string), city: null, sourceId: (l.seller_id as string) ?? null,
       friendsInvolved: 0, popularity: Number(l.sales_count) || 0, createdAt: (l.created_at as string) ?? null,
       title: l.title as string, subtitle: String(l.kind).replace(/_/g, " "), image: (l.cover_url as string) ?? null,
-      href: l.kind === "gear" ? `/marketplace/gear/${l.id}` : "/marketplace?tab=digital", badge: gbp(Number(l.price_pence) || 0),
+      href: l.kind === "gear" ? `/marketplace/gear/${l.id}` : "/marketplace?tab=digital", badge: gbp(l.kind === "gear" ? Number(l.price_pence) || 0 : withSellerFee(Number(l.price_pence) || 0, listingRates.get(l.seller_id as string) ?? SELLER_FEE_RATE)),
     });
   }
   return cards;

@@ -65,3 +65,10 @@ export function ticketOrderFee(lines: { price: number; qty: number }[], discount
 
 /** "£16.80" from pounds. */
 export const poundsLabel = (n: number) => `£${n.toFixed(2)}`;
+
+/**
+ * Beats, packs, merch, licences and stems: what the buyer pays for an item, GRID fee included.
+ * Same rounding as checkout (fee = round(price × rate)), so the shown price is exactly what's charged.
+ */
+export const sellerFeeOn = (pence: number, rate: number) => Math.round(pence * rate);
+export const withSellerFee = (pence: number, rate: number) => pence + sellerFeeOn(pence, rate);

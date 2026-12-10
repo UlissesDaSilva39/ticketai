@@ -10,6 +10,7 @@ import { typeBadge } from "@/lib/posts/kinds";
 import { loadEpk, type Epk } from "@/lib/epk/server";
 import { cachedPublic } from "@/lib/cache/public-pages";
 import { PUBLIC_PROFILE_COLUMNS } from "@/lib/db/public-columns";
+import { sellerFeeRates } from "@/lib/pricing/seller-fees";
 
 type Row = Record<string, unknown>;
 const quiet = async (q: PromiseLike<{ data: Row[] | null; error: unknown }>) => { const r = await q; return r.error ? [] : r.data ?? []; };
@@ -56,10 +57,11 @@ export async function profileExtras(p: Row, viewerId: string | null, opts: { kee
     similar = rows.filter((r) => !followed.has(r.id as string)).slice(0, opts.keepSimilar ? 12 : 3).map((r) => ({ id: r.id as string, name: publicName(r as { full_name: string; username: string }), username: r.username as string, avatar: (r.avatar_url as string) ?? null, line: [r.genre, r.city].filter(Boolean).join(" · ") }));
   }
 
+  const shopRate = (await sellerFeeRates([id])).get(id); // shop prices include GRID's fee
   const extras: ProfileExtras = {
     epk, following: following.count ?? 0,
     posts: visible.map((x) => ({ id: x.id as string, body: String(x.body ?? "").slice(0, 280), badge: typeBadge(x.post_type as string), createdAt: x.created_at as string, likes: Number(x.like_count) || 0, comments: Number(x.comment_count) || 0, audioTitle: (x.audio_title as string) ?? null })),
-    shop: listings.map(listingItem).filter((i) => i.available),
+    shop: listings.map((l) => listingItem(l, shopRate)).filter((i) => i.available),
     tiers: tiers.map((t) => ({ id: t.id as string, name: t.name as string, pricePence: Number(t.price_pence) || 0, perks: (t.perks as string) ?? null })),
     similar, owner: null,
   };

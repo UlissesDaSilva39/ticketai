@@ -6,6 +6,7 @@ import { listingItem, serviceItem, type ShopItem } from "@/lib/posts/shop";
 import { LISTING_COLS, SERVICE_COLS } from "@/lib/posts/shop-server";
 import { sessionFormatLabel, sessionWhen } from "@/lib/live/sessions";
 import { displayName } from "@/lib/display";
+import { sellerFeeRates } from "@/lib/pricing/seller-fees";
 
 export const dynamic = "force-dynamic";
 
@@ -61,7 +62,9 @@ export async function GET(req: Request) {
     services = (await quiet<Row>(admin.from("service_listings").select(SERVICE_COLS).eq("status", "active").order("rating_count", { ascending: false }).limit(10))).filter((r) => ok(r.seller_id)).map(serviceItem).filter((i) => i.available);
     servicesScope = "popular";
   }
-  const shop = shopRows.filter((r) => ok(r.seller_id)).map(listingItem).filter((i) => i.available).slice(0, 3);
+  const shopOk = shopRows.filter((r) => ok(r.seller_id));
+  const shopRates = await sellerFeeRates(shopOk.map((r) => r.seller_id as string)); // prices include GRID's fee
+  const shop = shopOk.map((r) => listingItem(r, shopRates.get(r.seller_id as string))).filter((i) => i.available).slice(0, 3);
 
   // Latest public track per suggested person, and which of them are boosted right now.
   const nowIso = new Date().toISOString();

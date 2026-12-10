@@ -5,6 +5,8 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { notifyServer } from "@/lib/notify-server";
 import { people, type Person } from "@/lib/writers/server";
 import { REMIX_BUCKET, gbpWhole } from "./terms";
+import { sellerFeeRates } from "@/lib/pricing/seller-fees";
+import { SELLER_FEE_RATE, withSellerFee } from "@/lib/fees";
 
 type Row = Record<string, unknown>;
 const quiet = async (q: PromiseLike<{ data: Row[] | null; error: unknown }>) => { const r = await q; return r.error ? [] : r.data ?? []; };
@@ -14,6 +16,8 @@ export const TRACK_COLS = "id, owner_id, title, artist_name, genre, bpm, song_ke
 export type RemixCard = {
   id: string; title: string; artistName: string; owner: Person | null; genre: string | null; bpm: number | null; songKey: string | null;
   description: string | null; coverUrl: string | null; stemsPricePence: number; artistPct: number; status: string;
+  /** What a buyer pays for the stems: price + the artist's GRID fee (shown everywhere buyers see a price). */
+  stemsBuyerPence: number;
   stems: number; remixes: number; sales: number; hasPreview: boolean; createdAt: string;
 };
 
@@ -35,14 +39,16 @@ export async function trackCounts(ids: string[]) {
 }
 
 export async function toCards(rows: Row[]): Promise<RemixCard[]> {
-  const [ppl, c] = await Promise.all([people(rows.map((r) => r.owner_id as string)), trackCounts(rows.map((r) => r.id as string))]);
+  const [ppl, c, rates] = await Promise.all([people(rows.map((r) => r.owner_id as string)), trackCounts(rows.map((r) => r.id as string)), sellerFeeRates(rows.map((r) => r.owner_id as string))]);
   return rows.map((r) => {
     const id = r.id as string;
     return {
       id, title: r.title as string, artistName: r.artist_name as string, owner: ppl.get(r.owner_id as string) ?? null,
       genre: (r.genre as string) ?? null, bpm: (r.bpm as number) ?? null, songKey: (r.song_key as string) ?? null,
       description: (r.description as string) ?? null, coverUrl: (r.cover_url as string) ?? null,
-      stemsPricePence: Number(r.stems_price_pence) || 0, artistPct: Number(r.artist_pct) || 50, status: r.status as string,
+      stemsPricePence: Number(r.stems_price_pence) || 0,
+      stemsBuyerPence: withSellerFee(Number(r.stems_price_pence) || 0, rates.get(r.owner_id as string) ?? SELLER_FEE_RATE),
+      artistPct: Number(r.artist_pct) || 50, status: r.status as string,
       stems: c.stems.get(id) ?? 0, remixes: c.remixes.get(id) ?? 0, sales: c.sales.get(id) ?? 0, hasPreview: !!r.preview_path,
       createdAt: r.created_at as string,
     };
