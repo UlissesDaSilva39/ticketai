@@ -58,7 +58,7 @@ export default function NewRemixTrack() {
           </label>
           <label className="flex items-center gap-2 text-sm font-semibold pb-2"><input type="checkbox" checked={f.free} onChange={(e) => setF({ ...f, free: e.target.checked })} className="w-4 h-4 accent-emerald-600" />Free stems (more remixes, more reach)</label>
         </div>
-        <p id="price-help" className="text-xs text-gray-600 dark:text-gray-400 mt-1">£1 to £500. Remixers pay the price plus GRID&apos;s fee; you keep the price.</p>
+        <p id="price-help" className="text-xs text-gray-600 dark:text-gray-400 mt-1">£1 to £500. You keep the price; remixers see it with GRID&apos;s fee included (10%, or 5% with Premium).</p>
         <label className={`${label} mt-4`}>Split of official remix sales: <b className="text-emerald-700 dark:text-emerald-400">you {f.pct}% / remixer {100 - f.pct}%</b>
           <input type="range" min={PCT_MIN} max={PCT_MAX} step={5} value={f.pct} onChange={(e) => setF({ ...f, pct: Number(e.target.value) })} className="mt-2 w-full accent-emerald-600" aria-valuetext={splitLabel(f.pct)} />
         </label>

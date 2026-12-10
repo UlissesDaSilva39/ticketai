@@ -10,7 +10,7 @@ import { gbpWhole, remixTerms } from "@/lib/remix/terms";
 import { Msg, PlayCover, card } from "@/components/remix/bits";
 
 type Person = { id: string; name: string } | null;
-type Track = { id: string; title: string; artistName: string; owner: Person; genre: string | null; bpm: number | null; songKey: string | null; description: string | null; coverUrl: string | null; stemsPricePence: number; artistPct: number; status: string; stems: number; remixes: number; sales: number; hasPreview: boolean };
+type Track = { id: string; title: string; artistName: string; owner: Person; genre: string | null; bpm: number | null; songKey: string | null; description: string | null; coverUrl: string | null; stemsPricePence: number; stemsBuyerPence?: number; artistPct: number; status: string; stems: number; remixes: number; sales: number; hasPreview: boolean };
 type Official = { id: string; title: string; genre: string | null; bpm: number | null; remixer: Person; listingId: string | null; earned: number | null; playUrl: string | null };
 type Pending = { id: string; title: string; genre: string | null; bpm: number | null; remixer: Person; createdAt: string; playUrl: string | null };
 type Data = { track: Track; isOwner: boolean; bought: boolean; purchaseId?: string | null; termsVersion: string; previewUrl: string | null; stems: { id: string; name: string; ext: string }[]; official: Official[]; pending: Pending[]; mySubs: { id: string; title: string; status: string }[]; earnings: { stemsPence: number; remixPence: number; sales: number } | null };
@@ -72,7 +72,7 @@ export default function TrackView({ id }: { id: string }) {
           <p className="text-emerald-50/90 text-sm mt-1">{t.remixes} official remix{t.remixes === 1 ? "" : "es"} · {t.sales} producer{t.sales === 1 ? "" : "s"} got the stems</p>
         </div>
         <div className="text-right">
-          <b className="block text-3xl">{t.stemsPricePence ? gbpWhole(t.stemsPricePence) : "Free"}</b>
+          <b className="block text-3xl">{t.stemsPricePence ? gbpWhole(t.stemsBuyerPence ?? t.stemsPricePence) : "Free"}</b>{t.stemsPricePence > 0 && <span className="block text-xs opacity-80">incl. GRID fee</span>}
           <span className="block text-xs text-emerald-100">stems + remix licence</span>
           {d.isOwner ? <span className="mt-2 inline-block rounded-full bg-white/15 px-4 py-2 text-sm font-bold">Your track</span>
             : d.bought ? <><span className="mt-2 inline-flex items-center gap-1 rounded-full bg-white text-emerald-800 px-4 py-2 text-sm font-bold"><Check className="w-4 h-4" aria-hidden="true" />You have the stems</span>{d.purchaseId && <Link href={`/problems/new?kind=stems&id=${d.purchaseId}`} className="mt-2 block text-xs text-emerald-100 underline">Report a problem</Link>}</>
@@ -216,8 +216,8 @@ function GetStems({ d, artist, onDone }: { d: Data; artist: string; onDone: (m: 
   const preview = remixTerms({ trackTitle: t.title, artistName: t.artistName, licensorName: artist, remixerName: name.trim() || "[your name]", stemsPricePence: t.stemsPricePence, artistPct: t.artistPct, date: new Date().toISOString().slice(0, 10) });
   return (
     <section id="get" className={`${card} p-5 scroll-mt-20`} data-testid="get-stems">
-      <h2 className="font-bold text-lg text-gray-900 dark:text-white">{t.stemsPricePence ? `Buy the stems · ${gbpWhole(t.stemsPricePence)}` : "Get the free stems"}</h2>
-      <p className="text-sm text-gray-500">Includes the GRID Remix Licence. {t.stemsPricePence ? "Plus GRID's fee at checkout." : ""}</p>
+      <h2 className="font-bold text-lg text-gray-900 dark:text-white">{t.stemsPricePence ? `Buy the stems · ${gbpWhole(t.stemsBuyerPence ?? t.stemsPricePence)}` : "Get the free stems"}</h2>
+      <p className="text-sm text-gray-500">Includes the GRID Remix Licence. {t.stemsPricePence ? `Price includes GRID's fee (${gbpWhole((t.stemsBuyerPence ?? t.stemsPricePence) - t.stemsPricePence)}).` : ""}</p>
       <label className="mt-3 block text-sm font-semibold">Your full name (to sign the licence)<input value={name} onChange={(e) => setName(e.target.value)} maxLength={200} className={`${input} mt-1`} autoComplete="name" /></label>
       <button type="button" onClick={() => setShow(!show)} className="mt-2 text-sm font-bold text-emerald-700 dark:text-emerald-400 hover:underline">{show ? "Hide" : "Read"} the full Remix Licence</button>
       {show && <pre className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap rounded-lg bg-gray-50 dark:bg-zinc-800 p-3 text-xs text-gray-700 dark:text-gray-300" data-testid="terms-text">{preview}</pre>}

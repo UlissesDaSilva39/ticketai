@@ -8,7 +8,7 @@ import { splitLabel, stemsLabel } from "@/lib/remix/terms";
 import { CoverLink, PlayCover, card } from "@/components/remix/bits";
 
 type Person = { id: string; name: string } | null;
-type Track = { id: string; title: string; artistName: string; owner: Person; genre: string | null; bpm: number | null; songKey: string | null; coverUrl: string | null; stemsPricePence: number; artistPct: number; status: string; stems: number; remixes: number; sales: number };
+type Track = { id: string; title: string; artistName: string; owner: Person; genre: string | null; bpm: number | null; songKey: string | null; coverUrl: string | null; stemsPricePence: number; stemsBuyerPence?: number; artistPct: number; status: string; stems: number; remixes: number; sales: number };
 type Mine = Track & { earnedPence: number; waiting: number };
 type Official = { id: string; title: string; trackId: string; trackTitle: string; artistName: string; remixer: string; genre: string | null; listingId: string | null; coverUrl: string | null; playUrl: string | null };
 
@@ -74,7 +74,7 @@ export default function RemixHub() {
                 <span className="block text-xs text-gray-600 dark:text-gray-400"><b>Remix split</b> {splitLabel(t.artistPct)} · {t.remixes} remix{t.remixes === 1 ? "" : "es"}</span>
               </span>
               <span className="text-right shrink-0">
-                <b className="block text-sm text-gray-900 dark:text-white">{stemsLabel(t.stemsPricePence)}</b>
+                <b className="block text-sm text-gray-900 dark:text-white">{stemsLabel(t.stemsPricePence ? t.stemsBuyerPence ?? t.stemsPricePence : 0)}{t.stemsPricePence > 0 && <span className="block text-[10px] font-normal text-gray-500">incl. GRID fee</span>}</b>
                 <Link href={`/remix/track/${t.id}#get`} className="mt-1 inline-block rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3 py-1.5">{t.stemsPricePence ? "Buy stems" : "Get stems"}</Link>
               </span>
             </div>
