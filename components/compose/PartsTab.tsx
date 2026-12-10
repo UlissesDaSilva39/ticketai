@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Drum, Guitar, Layers, Loader2, Mic2, MessageSquare, Music2, Pause, Piano, Play, Plus, RefreshCw, Repeat, Sparkles, Trash2, Upload, Waves, X, Clock, Lock, Disc3 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { validateAudio } from "@/components/grid/media";
+import LibraryOffers from "./LibraryOffers";
 import { PART_TYPES, WANTABLE, audible, barLabel, partLabel, partShort, secondsPerBar, toBarBeat, toSeconds, type PartType } from "@/lib/compose/core";
 
 type Who = { id: string; name: string; username: string | null; avatar: string | null } | null;
@@ -248,6 +249,8 @@ export default function PartsTab({ songId, meId, isOwner, onChanged }: { songId:
           </div>
         </div>
       </section>
+
+      <LibraryOffers songId={songId} meId={meId} parts={t.parts} />
 
       <BarNotes t={t} songId={songId} here={here} meter={meter} onJump={(bar, beat) => seek(toSeconds(bar, beat, bpm, meter), true)} onSaved={load} />
 

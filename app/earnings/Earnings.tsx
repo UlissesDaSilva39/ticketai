@@ -4,9 +4,9 @@ import HelpLink from "@/components/help/HelpLink";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Banknote, Disc3, CircleCheck, Crown, Gift, HandCoins, Headphones, Landmark, ShieldCheck, ShoppingBag, Stamp, Wallet } from "lucide-react";
+import { Banknote, Disc3, Layers, CircleCheck, Crown, Gift, HandCoins, Headphones, Landmark, ShieldCheck, ShoppingBag, Stamp, Wallet } from "lucide-react";
 
-type Source = "marketplace" | "licensing" | "live" | "reviews" | "tips" | "backstage" | "services" | "remix";
+type Source = "marketplace" | "licensing" | "live" | "reviews" | "tips" | "backstage" | "services" | "remix" | "compose";
 type Data = {
   balance: { totalPence: number; pendingPence: number; availablePence: number; nextClearAt: string | null; thisMonthPence: number; lastMonthPence: number; bySource: Record<Source, number> };
   payouts: { id: string; amount_pence: number; status: string; created_at: string; paid_at: string | null }[];
@@ -27,6 +27,7 @@ const SOURCES: { id: Source; label: string; Icon: typeof Wallet; href: string; c
   { id: "tips", label: "Tips", Icon: HandCoins, href: "/home", cta: "Post to get tips" },
   { id: "reviews", label: "Paid reviews", Icon: Headphones, href: "/submit?tab=review", cta: "Get paid to review" },
   { id: "remix", label: "Remix stems", Icon: Disc3, href: "/remix/new", cta: "Open a track for remixes" },
+  { id: "compose", label: "Compose Room parts", Icon: Layers, href: "/compose/library", cta: "Offer your parts" },
 ];
 
 export default function Earnings() {
