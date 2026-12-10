@@ -163,7 +163,7 @@ export default async function SavedPage({ searchParams }: { searchParams: Promis
             <ul className="grid sm:grid-cols-2 gap-3">
               {events.map((e) => (
                 <li key={e.event_id}>
-                  <Link href={`/events/${e.events!.id}`} className={`${card} flex gap-3 p-3 hover:border-emerald-400 transition-colors`}>
+                  <Link href={`/event/${e.events!.id}`} className={`${card} flex gap-3 p-3 hover:border-emerald-400 transition-colors`}>
                     {e.events!.hero_image ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img src={e.events!.hero_image} alt="" className="w-20 h-20 rounded-xl object-cover flex-none" />

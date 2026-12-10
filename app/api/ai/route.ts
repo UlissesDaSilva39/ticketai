@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { signedInUser, tooMany } from "@/lib/security/route-guard";
+import { ticketFromAllIn } from "@/lib/fees";
+import { markSoldOut } from "@/lib/tickets/availability";
 
 const DEEPSEEK_URL = "https://api.deepseek.com/chat/completions";
 
@@ -124,14 +126,13 @@ export async function POST(request: NextRequest) {
       .gte("start_date", new Date().toISOString())
       .order("start_date", { ascending: true })
       .limit(100);
+    if (data?.length) await markSoldOut(data); // sold-out ticket types never set the lowest price
 
     const all = (data || []) as unknown as EventRow[];
 
     const matches = all
       .filter((e) => {
-        const lowest = e.ticket_types?.length
-          ? Math.min(...e.ticket_types.map((t) => Number(t.price)))
-          : null;
+        const lowest = ticketFromAllIn(e.ticket_types);
         const start = new Date(e.start_date).getTime();
 
         if (filters.city) {
@@ -163,9 +164,8 @@ export async function POST(request: NextRequest) {
       date: e.start_date,
       venue: e.venues?.name || null,
       city: e.venues?.city || null,
-      lowest_price: e.ticket_types?.length
-        ? Math.min(...e.ticket_types.map((t) => Number(t.price)))
-        : null,
+      // Cheapest ticket on sale, booking fee included.
+      lowest_price: ticketFromAllIn(e.ticket_types),
       image: e.hero_image,
     }));
 

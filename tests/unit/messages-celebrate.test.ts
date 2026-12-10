@@ -19,7 +19,7 @@ test("celebrate: headings per moment", () => {
   assert.equal(heading("birthday", "birthday", null), "🎂 Happy birthday!");
   assert.equal(heading("gig", "congrats", "Live at Jazz Café"), "🎉 Good luck with your gig “Live at Jazz Café”!");
   assert.equal(heading("licence", "proud", "Lagos"), "🙌 Congrats on “Lagos” going up for licensing!");
-  assert.equal(targetHref("gig", ID), `/events/${ID}`);
+  assert.equal(targetHref("gig", ID), `/event/${ID}`);
   assert.equal(targetHref("birthday", ID, "mayao"), "/u/mayao");
 });
 

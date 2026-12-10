@@ -1,6 +1,7 @@
 // Strict server-side checks for service listings. Everything a seller sends is
 // cleaned and limited here; nothing is trusted from the browser.
-import { CATEGORIES, MAX_PRICE_PENCE, MIN_PRICE_PENCE, SERVICE_GENRES, isCancellation, isCategory, type Addon, type Package, type Tier } from "./catalog";
+import { CATEGORIES, MAX_PRICE_PENCE, MIN_PRICE_PENCE, SERVICE_GENRES, isCancellation, isCategory, withBuyerFee, type Addon, type Package, type Tier } from "./catalog";
+import { misleadingPriceClaim } from "@/lib/pricing/claims";
 
 const text = (v: unknown, max: number) =>
   typeof v === "string" ? v.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "").trim().slice(0, max) : "";
@@ -87,6 +88,10 @@ export function validateListing(b: Record<string, unknown>): { ok: true; row: Li
     })
     .filter((a): a is Addon => !!a)
     .slice(0, 6);
+
+  // No advertised price lower than the cheapest package a buyer can book (fee included).
+  const claim = misleadingPriceClaim([title, description], Math.min(...packages.map((p) => withBuyerFee(p.price_pence))));
+  if (claim) return { ok: false, error: claim };
 
   return {
     ok: true,

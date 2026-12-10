@@ -11,7 +11,7 @@ const POLICY: KnowledgeEntry[] = [
     id: "fees",
     title: "Fees",
     href: "/terms#payments",
-    text: "Marketplace and Licensing: GRID fee of 10% (5% for Premium sellers), shown at checkout. GRID Services: buyers pay a 5% service fee; sellers pay GRID 10% (5% for Premium). Tickets: a booking fee shown at checkout. GRID LIVE gifts and tips: creators receive 70%. Backstage memberships: artists receive 90%. Paid demos and priority messages: the reviewer receives 50% when they reply.",
+    text: "Marketplace and Licensing: GRID fee of 10% (5% for Premium sellers), shown at checkout. GRID Services: a 5% service fee is included in the price buyers see; sellers pay GRID 10% (5% for Premium). Tickets: a 5% booking fee, already included in every ticket price shown (nothing is added at checkout). GRID LIVE gifts and tips: creators receive 70%. Backstage memberships: artists receive 90%. Paid demos and priority messages: the reviewer receives 50% when they reply.",
   },
   {
     id: "payouts",

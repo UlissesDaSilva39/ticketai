@@ -34,7 +34,7 @@ export async function GET(req: NextRequest) {
     }
   } else if (t.startsWith("event:") && UUID.test(t.slice(6))) {
     const { data } = await admin.from("events").select("id, title").eq("id", t.slice(6)).eq("organizer_id", u).maybeSingle();
-    if (data) [dest, label] = [new URL(`/events/${data.id}`, req.url).toString(), `Tickets: ${data.title}`];
+    if (data) [dest, label] = [new URL(`/event/${data.id}`, req.url).toString(), `Tickets: ${data.title}`];
   } else if (t.startsWith("product:") && UUID.test(t.slice(8))) {
     const { data } = await admin.from("marketplace_listings").select("id, title").eq("id", t.slice(8)).eq("seller_id", u).maybeSingle();
     if (data) [dest, label] = [new URL(`/marketplace?listing=${data.id}`, req.url).toString(), data.title];

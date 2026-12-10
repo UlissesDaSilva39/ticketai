@@ -667,7 +667,7 @@ function PostCard({
 
           {post.event && (
             <Link
-              href={`/events/${post.event.id}`}
+              href={`/event/${post.event.id}`}
               className="mt-3 flex overflow-hidden rounded-xl border border-gray-200 dark:border-zinc-700 hover:border-emerald-400 transition-colors"
             >
               {post.event.hero_image ? (

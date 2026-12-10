@@ -59,7 +59,7 @@ export default function TermsPage() {
                 <li><strong>Pro and Premium plans:</strong> billed monthly or yearly until you cancel. A free trial may apply the first time. Cancel any time in Manage subscription; your plan stays on until the end of the period you&apos;ve paid for.</li>
                 <li><strong>Marketplace and Licensing:</strong> a GRID fee of 10% (5% for Premium sellers), shown to the buyer at checkout.</li>
                 <li><strong>Marketplace gear</strong> (instruments and equipment): the buyer pays the listed price plus any delivery; the seller pays GRID 6% of the item price (3% for Premium sellers), taken from the sale.</li>
-                <li><strong>Tickets:</strong> a booking fee shown at checkout.</li>
+                <li><strong>Tickets:</strong> a 5% booking fee, included in every ticket price we show.</li>
                 <li><strong>GRID LIVE gifts and tips:</strong> bought with GRID coins. Creators receive 70% of the value; GRID keeps the rest.</li>
                 <li><strong>Backstage memberships:</strong> artists receive 90% of each monthly payment.</li>
                 <li><strong>Paid demos and priority messages:</strong> the reviewer receives 50% when they reply. If they don&apos;t reply within 7 days you are refunded in full.</li>
@@ -104,7 +104,7 @@ export default function TermsPage() {
               <p>Sellers on GRID Services are independent; the contract for the work is between the buyer and the seller. GRID provides the platform, holds the payment and helps if something goes wrong.</p>
               <ul>
                 <li><strong>Held payments:</strong> buyers pay up front. GRID holds the money and releases the seller&apos;s share when the buyer approves the work or, if no problem is reported, 3 days after delivery or the event.</li>
-                <li><strong>Fees:</strong> buyers pay a 5% service fee; sellers pay GRID 10% (5% for Premium members).</li>
+                <li><strong>Fees:</strong> a 5% service fee is included in the price buyers see; sellers pay GRID 10% (5% for Premium members).</li>
                 <li><strong>On-site bookings:</strong> bookings more than 7 days away take a 30% deposit, with the balance due 7 days before the event. The seller can decline within 48 hours for a full refund. If the buyer cancels, the seller&apos;s cancellation policy shown on the listing applies.</li>
                 <li><strong>Problems:</strong> either side can report a problem before the payment is released. The payment is frozen while GRID reviews the timeline, and GRID&apos;s decision (refund, release or a split) is final on the platform. This doesn&apos;t affect your legal rights.</li>
                 <li><strong>Stay on GRID:</strong> don&apos;t ask for or make payments outside GRID for work found here. Contact details are hidden until an order is booked.</li>

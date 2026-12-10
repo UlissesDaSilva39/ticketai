@@ -39,7 +39,7 @@ test("checkExtras", () => {
   assert.ok("cols" in u && u.cols.post_type === "update" && u.cols.credits === null && u.cols.release_date === null);
 });
 test("feed button", () => {
-  assert.deepEqual(ctaFor({ post_type: "gig", event_id: "0f8fad5b-d9cb-469f-a165-70867728950e" }), { label: "Get tickets", href: "/events/0f8fad5b-d9cb-469f-a165-70867728950e", external: false });
+  assert.deepEqual(ctaFor({ post_type: "gig", event_id: "0f8fad5b-d9cb-469f-a165-70867728950e" }), { label: "Get tickets", href: "/event/0f8fad5b-d9cb-469f-a165-70867728950e", external: false });
   assert.equal(ctaFor({ cta_kind: "buy", cta_url: "javascript:alert(1)" }), null);
   assert.equal(ctaFor({ cta_kind: "listen", cta_url: "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC" })?.label, "Listen on Spotify");
   assert.equal(ctaFor({}), null);

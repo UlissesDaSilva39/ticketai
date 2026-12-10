@@ -7,7 +7,7 @@ import { entitlement } from "@/lib/entitlements/server";
 import { stripe } from "@/lib/stripe";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { notifyServer } from "@/lib/notify-server";
-import { AUTO_RELEASE_DAYS, BALANCE_DUE_DAYS, DEPOSIT_RATE, buyerFee, type Addon, type Package } from "./catalog";
+import { AUTO_RELEASE_DAYS, BALANCE_DUE_DAYS, DEPOSIT_RATE, orderBuyerFee, type Addon, type Package } from "./catalog";
 
 const DAY = 86_400_000;
 export type Order = Record<string, unknown> & {
@@ -40,7 +40,7 @@ export const daysUntil = (date: string | null) => (date ? Math.floor((new Date(`
 /** Works out the money for an order. Prices always come from the listing (or an accepted quote), never the browser. */
 export async function priceOrder(opts: { sellerId: string; basePence: number; addons: Addon[]; kind: "remote" | "onsite"; eventDate: string | null }) {
   const price = opts.basePence + opts.addons.reduce((s, a) => s + a.price_pence, 0);
-  const fee = buyerFee(price);
+  const fee = orderBuyerFee(opts.basePence, opts.addons);
   const total = price + fee;
   const sellerFee = Math.round(price * (await entitlement(opts.sellerId, "seller_fee_rate")));
   // On-site bookings more than a week away: 30% deposit now, the rest 7 days before.
