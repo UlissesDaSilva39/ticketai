@@ -4,6 +4,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { sendEventReminderEmail } from "@/lib/email";
 import { notifyServer } from "@/lib/notify-server";
 import { bearerMatches } from "@/lib/security/route-guard";
+import { wantsNotification } from "@/lib/trust/settings";
 
 export const dynamic = "force-dynamic";
 
@@ -81,7 +82,7 @@ export async function GET(req: NextRequest) {
       });
 
       const { data: authUser } = await admin.auth.admin.getUserById(uid);
-      if (authUser?.user?.email) {
+      if (authUser?.user?.email && (await wantsNotification(uid, "event_reminder", "email"))) {
         const eventDate = new Date(ev.start_date).toLocaleDateString("en-GB", {
           weekday: "long", day: "numeric", month: "long", year: "numeric",
         });

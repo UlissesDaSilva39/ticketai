@@ -3,6 +3,9 @@ import { Suspense } from "react";
 import { useState, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
+import Link from "next/link";
+import PlanCard from "@/components/trust/PlanCard";
+import NotificationSettingsForm from "@/components/trust/NotificationSettingsForm";
 
 function SettingsPageContent() {
   const router = useRouter();
@@ -11,6 +14,7 @@ function SettingsPageContent() {
   
   const tabs = [
     { id: "notifications", label: "Manage notifications" },
+    { id: "plan", label: "Your plan" },
     { id: "about", label: "About" },
     { id: "accessibility", label: "Accessibility" },
     { id: "help", label: "Help Center" },
@@ -64,17 +68,24 @@ function SettingsPageContent() {
           </h1>
           <div className="rounded-2xl border border-gray-200 bg-white p-8 min-h-[300px]">
             {activeTab === "notifications" && (
-              <div className="space-y-4">
-                <p className="text-sm text-gray-500 mb-6">Choose what updates you want to receive on GRID.</p>
-                {["All notifications", "My posts", "Mentions"].map(item => (
-                  <label key={item} className="flex items-center gap-3 p-4 border rounded-xl cursor-pointer hover:bg-gray-50">
-                    <input type="checkbox" defaultChecked className="w-4 h-4 accent-black" />
-                    <span className="text-sm font-medium">{item}</span>
-                  </label>
-                ))}
+              <div>
+                <p className="text-sm text-gray-500 mb-6">Choose what updates you want to receive on GRID, in the app and by email.</p>
+                <NotificationSettingsForm />
               </div>
             )}
-            {activeTab !== "notifications" && (
+            {activeTab === "plan" && (
+              <PlanCard
+                empty={
+                  <div className="text-sm text-gray-600">
+                    <p className="mb-4">You&apos;re on GRID Free.</p>
+                    <Link href="/pro" className="inline-block rounded-full bg-black text-white font-bold px-5 py-2.5">
+                      See Pro and Premium
+                    </Link>
+                  </div>
+                }
+              />
+            )}
+            {activeTab !== "notifications" && activeTab !== "plan" && (
               <div className="text-gray-500 text-sm leading-relaxed">
                 <p className="mb-4">Welcome to the {tabs.find(t => t.id === activeTab)?.label} section.</p>
                 <p>We are currently updating this area. Check back soon for more details about our {tabs.find(t => t.id === activeTab)?.label.toLowerCase()} policies and features.</p>
