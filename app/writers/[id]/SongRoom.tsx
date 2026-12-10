@@ -37,7 +37,7 @@ export default function SongRoom({ id }: { id: string }) {
   const [missing, setMissing] = useState(false);
   const [tab, setTab] = useState<Tab>((sp.get("tab") as Tab) || "lyrics");
   const [inviteOpen, setInviteOpen] = useState(sp.get("invite") === "1");
-  const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
+  const [note, setNote] = useState<{ ok: boolean; text: string; href?: string } | null>(null);
 
   const load = useCallback(async () => {
     const res = await fetch(`/api/writers/${id}`, { cache: "no-store" }).catch(() => null);
@@ -52,12 +52,12 @@ export default function SongRoom({ id }: { id: string }) {
   if (r.invitedOnly) return <InvitedView r={r} onDone={(accepted) => (accepted ? void load() : router.push("/writers"))} />;
 
   const writers: Who[] = [r.owner!, ...(r.members ?? []).filter((m) => m.status === "active")].filter(Boolean);
-  const flash = (ok: boolean, text: string) => { setNote({ ok, text }); setTimeout(() => setNote(null), 4000); };
+  const flash = (ok: boolean, text: string, href?: string) => { setNote({ ok, text, href }); setTimeout(() => setNote(null), href ? 10000 : 4000); };
 
   async function share() {
     const res = await fetch(`/api/writers/${id}/share`, { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" }).catch(() => null);
     const j = res ? await res.json().catch(() => ({})) : {};
-    flash(!!res?.ok, res?.ok ? "Shared to your feed. Lyrics and demos stay private." : j.error || "Couldn't share.");
+    flash(!!res?.ok, res?.ok ? "Shared to your feed. Lyrics and demos stay private." : j.error || "Couldn't share.", res?.ok && j.postId ? `/post/${j.postId}` : undefined);
   }
 
   const TABS: { id: Tab; label: string; Icon: typeof PenLine }[] = [
@@ -83,7 +83,7 @@ export default function SongRoom({ id }: { id: string }) {
           <button type="button" onClick={() => setInviteOpen(true)} className="rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold px-4 py-2 inline-flex items-center gap-1"><Plus className="w-4 h-4" aria-hidden="true" />Invite</button>
         </span>
       </section>
-      {note && <p role="status" className={`text-sm ${note.ok ? "text-emerald-700" : "text-red-600"}`}>{note.text}</p>}
+      {note && <p role="status" className={`text-sm ${note.ok ? "text-emerald-700" : "text-red-600"}`}>{note.text}{note.href && <> <Link href={note.href} className="font-bold underline" data-testid="see-shared-post">See your post</Link> · <Link href="/home" className="font-bold underline">Open your feed</Link></>}</p>}
 
       <div className={`${card} px-2 flex gap-1 overflow-x-auto`} role="tablist">
         {TABS.map(({ id: t, label, Icon }) => (
