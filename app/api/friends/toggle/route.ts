@@ -6,6 +6,7 @@ import { sendFriendRequestEmail } from "@/lib/email";
 import { notifyServer } from "@/lib/notify-server";
 import { checkRateLimit, rateLimitResponse, getClientKey } from "@/lib/rate-limit";
 import { safeMessage } from "@/lib/security/api-error";
+import { wantsNotification } from "@/lib/trust/settings";
 
 export async function POST(req: NextRequest) {
   try {
@@ -74,7 +75,7 @@ export async function POST(req: NextRequest) {
 
       console.log("[friend-request] sender profile:", senderProfile);
 
-      if (recipientAuth?.user?.email) {
+      if (recipientAuth?.user?.email && (await wantsNotification(friendId, "friend_request", "email"))) {
         const siteUrl = process.env.NEXT_PUBLIC_ROOT_URL || "https://GRID.org.uk";
         await sendFriendRequestEmail({
           toEmail: recipientAuth.user.email,

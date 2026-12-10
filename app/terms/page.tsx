@@ -56,7 +56,7 @@ export default function TermsPage() {
             <>
               <p>Payments on GRID are processed by Stripe. GRID never sees or stores your full card details. Prices are shown in pounds sterling (GBP) and include VAT where it applies. The fee for each service is shown before you pay. Current fees include:</p>
               <ul>
-                <li><strong>Pro and Premium plans:</strong> billed monthly or yearly until you cancel. A free trial may apply the first time. Cancel any time in Manage subscription; your plan stays on until the end of the period you&apos;ve paid for.</li>
+                <li><strong>Pro and Premium plans:</strong> billed monthly or yearly until you cancel. A free trial may apply the first time. We remind you 7 days before each renewal (3 days before a free trial ends). Turn off renewal any time with one click (&ldquo;Don&apos;t renew&rdquo; on the Pro page); your plan stays on until the end of the period you&apos;ve paid for. Yearly plans: cancel within 14 days of being charged and we refund that payment in full.</li>
                 <li><strong>Marketplace and Licensing:</strong> a GRID fee of 10% (5% for Premium sellers), included in the price the buyer sees.</li>
                 <li><strong>Marketplace gear</strong> (instruments and equipment): the buyer pays the listed price plus any delivery; the seller pays GRID 6% of the item price (3% for Premium sellers), taken from the sale.</li>
                 <li><strong>Tickets:</strong> a 5% booking fee, included in every ticket price we show.</li>
@@ -66,6 +66,16 @@ export default function TermsPage() {
                 <li><strong>Boosts and ads:</strong> one-off payments for the period shown. Ads are reviewed before they run; if we can&apos;t approve one, you get a full refund.</li>
               </ul>
               <p><strong>Earnings and payouts:</strong> money you earn is held in your GRID balance for 7 days to cover refunds and chargebacks, then you can withdraw it (minimum shown on your Earnings page). Payouts are made by Stripe to the bank account you connect, or by bank transfer. You are responsible for your own taxes. We may hold or reverse earnings linked to fraud, chargebacks, refunds or breaches of these terms.</p>
+            </>
+          ),
+        },
+        {
+          id: "changes",
+          title: "Changes to prices and fees",
+          body: (
+            <>
+              <p>If we change the price of Pro or Premium, or a selling fee, we tell everyone it affects at least 30 days before the change starts: in the app, by email, and on the Pro, Earnings and Seller pages.</p>
+              <p>If you were already a member before a change starts, you keep your current price or fee for 12 months after the start date. Your plan card on the Pro page shows the date your price is locked until.</p>
             </>
           ),
         },

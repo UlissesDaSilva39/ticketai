@@ -3,6 +3,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { notifyServer } from "@/lib/notify-server";
 import { REMIND_AFTER_DAYS, canEdit, checkReview, cleanTags, firstName, summarise, type Direction, type ReviewKind, type Summary } from "./core";
 import { completedOrders, reviewableOrder, type Reviewable } from "./orders";
+import { wantsNotification } from "@/lib/trust/settings";
 
 // GRID Reviews (server). Reviews live in `reviews` (service role only). GRID Services buyer reviews
 // stay in `service_reviews` (written on the service order page) and are counted in the same ratings.
@@ -33,8 +34,9 @@ async function names(ids: string[]) {
 const nameOf = (m: Map<string, { full_name: string | null; username: string | null }>, id: string) => { const p = m.get(id); return firstName(p?.full_name, p?.username); };
 
 async function tell(userId: string, title: string, body: string, href: string) {
-  await notifyServer({ userId, type: "marketplace_sale", title, body, href }).catch(() => undefined);
-  if (!process.env.RESEND_API_KEY) return;
+  // Review asks and replies follow the "Reviews" switches (in the app / by email).
+  if (await wantsNotification(userId, "review", "app")) await notifyServer({ userId, type: "marketplace_sale", title, body, href }).catch(() => undefined);
+  if (!process.env.RESEND_API_KEY || !(await wantsNotification(userId, "review", "email"))) return;
   let to: string | null = null;
   try { to = (await createAdminClient().auth.admin.getUserById(userId)).data.user?.email ?? null; } catch { to = null; }
   if (!to) return;

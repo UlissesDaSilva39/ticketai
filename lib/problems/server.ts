@@ -6,6 +6,7 @@ import {
   GRID_DECIDE_WORKING_DAYS, type OrderKind, type Outcome,
 } from "./core";
 import { freeze, loadOrder, refund, release, type OrderRef } from "./orders";
+import { wantsNotification } from "@/lib/trust/settings";
 
 // GRID Problem centre (server). Cases live in problem_cases / problem_case_events (service role only).
 
@@ -32,8 +33,10 @@ async function emailOf(userId: string) {
 async function tell(userId: string, c: Pick<CaseRow, "case_no">, title: string, body: string) {
   const href = caseHref(c.case_no);
   await notifyServer({ userId, type: "marketplace_sale", title, body, href }).catch(() => undefined);
+  // Case emails follow the "Problems & disputes" email switch (the in-app notice always shows).
+  if (!process.env.RESEND_API_KEY || !(await wantsNotification(userId, "problem", "email"))) return;
   const to = await emailOf(userId);
-  if (!to || !process.env.RESEND_API_KEY) return;
+  if (!to) return;
   await new Resend(process.env.RESEND_API_KEY).emails
     .send({ from: process.env.RESEND_FROM || "GRID Support <onboarding@resend.dev>", to, subject: `${title} (${caseRef(c.case_no)})`.slice(0, 150), text: `${body}\n\nOpen the case: ${siteUrl()}${href}` })
     .catch((e: unknown) => console.error("[problem email]", e instanceof Error ? e.message : e));

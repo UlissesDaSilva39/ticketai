@@ -4,6 +4,7 @@ import Link from "next/link";
 import { PlayIcon, NoteIcon, MarketIcon, BookmarkIcon, UsersIcon, CalendarSVG } from "@/components/MusicIcons";
 import { useMe, displayName, initials, roleLabel, compactNumber } from "@/lib/hooks/useMe";
 import SellModal, { TYPE_LABEL, gbp, type Kind } from "@/components/marketplace/SellModal";
+import TermsBanner from "@/components/trust/TermsBanner";
 
 // Seller Dashboard: the member's real marketplace products, sales, revenue,
 // balance and withdrawals. Same layout as before.
@@ -146,6 +147,7 @@ export default function SellerDashboard() {
 
         {/* MAIN COLUMN */}
         <main className="col-span-12 lg:col-span-9 space-y-4">
+          <TermsBanner only="fees" />
 
           {/* HEADER */}
           <div className="bg-white dark:bg-zinc-900 rounded-xl border border-gray-200 dark:border-zinc-800 p-6 shadow-sm flex flex-col md:flex-row justify-between items-start md:items-center gap-4">

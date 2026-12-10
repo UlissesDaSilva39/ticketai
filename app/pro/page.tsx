@@ -5,6 +5,8 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useProStatus, PRO_LIMITS, goToProCheckout, openBillingPortal, changePlan } from "@/lib/hooks/useProStatus";
 import { refreshMe } from "@/lib/hooks/useMe";
+import PlanCard from "@/components/trust/PlanCard";
+import TermsBanner from "@/components/trust/TermsBanner";
 
 const CheckIcon = ({ className = "w-4 h-4" }: { className?: string }) => (
   <svg className={className} fill="none" stroke="currentColor" strokeWidth={2.5} viewBox="0 0 24 24">
@@ -84,7 +86,8 @@ const FAQ = [
   },
   { q: "How much does it cost after the trial?", a: "Pro is £5 per month and Premium is £15 per month. Pay yearly and get 2 months free: Pro £50 a year, Premium £150 a year. Billed by Stripe; prices include VAT where applicable." },
   { q: "Can I switch between Pro and Premium?", a: "Yes, any time on this page. Stripe adjusts your next invoice for the days left in the month." },
-  { q: "Can I cancel anytime?", a: "Yes. Use “Manage subscription” on this page. You keep your plan until the end of the period you've paid for." },
+  { q: "Can I cancel anytime?", a: "Yes. Press “Don't renew” on your plan card on this page: one click, no questions. You keep your plan until the end of the period you've paid for. On a yearly plan, cancel within 14 days of being charged and we refund that payment in full." },
+  { q: "Will my price go up?", a: "Not without warning. We remind you 7 days before every renewal, give 30 days' notice of any price or fee change, and members who joined before a change keep their current price for 12 months after it starts." },
   {
     q: "What counts as a new conversation?",
     a: "Messaging someone you haven't talked to before. Replying in a conversation you already have is always unlimited, and applying to an opportunity doesn't count.",
@@ -211,7 +214,13 @@ function ProPageInner() {
             </p>
           )}
 
-          {pro?.active && (
+          {pro?.source === "subscription" && (
+            <div className="mt-6 mx-auto max-w-2xl">
+              <PlanCard askRenewOff={params.get("renew") === "off"} />
+            </div>
+          )}
+          <TermsBanner only="prices" className="mt-4 mx-auto max-w-2xl" />
+          {pro?.active && pro.source !== "subscription" && (
             <div className="mt-6 mx-auto max-w-md rounded-2xl border border-emerald-200 dark:border-emerald-900 bg-white dark:bg-zinc-900 p-5 text-left">
               <p className="flex items-center gap-2 font-bold text-gray-900 dark:text-white">
                 <CrownIcon className={`w-5 h-5 ${tier === "premium" ? "text-violet-600" : "text-amber-500"}`} /> You have GRID {tier === "premium" ? "Premium" : "Pro"}
