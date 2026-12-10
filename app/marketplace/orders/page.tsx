@@ -8,6 +8,7 @@ import { sellerName } from "@/lib/gear/server";
 import OrderActions from "./OrderActions";
 import ConfirmReturn from "./ConfirmReturn";
 import OffersPanel from "./OffersPanel";
+import { caseRef } from "@/lib/problems/core";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "My gear orders | GRID Marketplace" };
@@ -39,6 +40,9 @@ export default async function GearOrdersPage({ searchParams }: { searchParams: P
     others.length ? admin.from("profiles").select("id, full_name, username").in("id", others) : Promise.resolve({ data: [] }),
   ]);
   const L = new Map((listings ?? []).map((l) => [l.id, l]));
+  // Problem centre cases on these orders (for "View case").
+  const { data: caseRows } = rows.length ? await admin.from("problem_cases").select("order_id, case_no").eq("order_kind", "gear").in("order_id", rows.map((r) => r.id)) : { data: [] };
+  const caseOf = new Map((caseRows ?? []).map((c) => [c.order_id as string, c.case_no as number]));
   const P = new Map((people ?? []).map((p) => [p.id, sellerName(p)]));
   const card = "bg-white dark:bg-zinc-900 rounded-2xl border border-gray-200 dark:border-zinc-800 shadow-sm";
   const chip = (on: boolean) => `px-4 py-2 rounded-full text-sm font-semibold border ${on ? "bg-emerald-600 border-emerald-600 text-white" : "bg-white dark:bg-zinc-900 border-gray-200 dark:border-zinc-700 text-gray-700 dark:text-gray-300 hover:border-emerald-400"}`;
@@ -90,6 +94,7 @@ export default async function GearOrdersPage({ searchParams }: { searchParams: P
                         <p className="mt-2 text-xs rounded-lg bg-gray-50 dark:bg-zinc-800 p-2 text-gray-700 dark:text-gray-300"><b>Send to:</b> {[o.shipping?.name, addr.line1, addr.line2, addr.city, addr.postal_code].filter(Boolean).join(", ")}</p>
                       )}
                       {o.problem && <p className="mt-2 text-xs rounded-lg bg-amber-50 dark:bg-amber-950/40 p-2 text-amber-900 dark:text-amber-200">{o.problem}</p>}
+                      {caseOf.has(o.id) && <Link href={`/problems/${caseRef(caseOf.get(o.id)!)}`} className="mt-2 inline-block text-xs font-bold text-emerald-700 dark:text-emerald-400">View case {caseRef(caseOf.get(o.id)!)} →</Link>}
                     </div>
                   </div>
                   <OrderActions id={o.id} role={role} can={orderActions(o, role) as unknown as Record<string, boolean>} otherId={role === "buyer" ? o.seller_id : o.buyer_id} />
