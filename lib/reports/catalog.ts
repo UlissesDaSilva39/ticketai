@@ -1,5 +1,5 @@
 // What members can report, and why. Values match the checks on content_reports.
-export const REPORT_TARGETS = ["post", "comment", "profile", "listing", "gear", "event", "message"] as const;
+export const REPORT_TARGETS = ["post", "comment", "profile", "listing", "gear", "event", "message", "review"] as const;
 export type ReportTarget = (typeof REPORT_TARGETS)[number];
 
 export const REPORT_REASONS = [
@@ -37,6 +37,7 @@ export function targetHref(type: string, id: string, extra?: { username?: string
     case "profile": return extra?.username ? `/u/${extra.username}` : null;
     case "gear": return `/marketplace/gear/${id}`;
     case "event": return `/event/${id}`;
+    case "review": return `/admin/reviews/${id}`;
     default: return null;
   }
 }

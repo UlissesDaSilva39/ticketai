@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ShieldAlert } from "lucide-react";
+import { ShieldAlert, Star } from "lucide-react";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { Sidebar } from "@/components/sidebar/Sidebar";
 import { loadOrders, loadProblems, type OrderKind } from "@/lib/orders/hub";
 import OrderRow from "./OrderRow";
+import { toReview } from "@/lib/reviews/server";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "My orders | GRID" };
@@ -20,7 +21,7 @@ export default async function MyOrdersPage({ searchParams }: { searchParams: Pro
   const supabase = await createServerSupabase();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login?redirect=/orders");
-  const [all, problems] = await Promise.all([loadOrders(user.id, side), loadProblems(user.id)]);
+  const [all, problems, reviewTodo] = await Promise.all([loadOrders(user.id, side), loadProblems(user.id), toReview(user.id).catch(() => [])]);
   const list = type ? all.filter((o) => o.kind === type) : all;
   const openProblems = problems.filter((o) => o.problem?.open).length; // buying and selling
   const count = (k: string) => (k ? all.filter((o) => o.kind === k).length : all.length);
@@ -48,6 +49,19 @@ export default async function MyOrdersPage({ searchParams }: { searchParams: Pro
               <Link key={f.id || "all"} href={href(side, f.id)} aria-current={type === f.id ? "page" : undefined} className={`${chip(type === f.id)} !py-1 text-xs`}>{f.label} · {count(f.id)}</Link>
             ))}
           </nav>
+          {reviewTodo.length > 0 && (
+            <section aria-labelledby="todo-h" className="rounded-2xl border border-amber-200 dark:border-amber-900 bg-amber-50/60 dark:bg-amber-950/20 px-5 py-4" data-testid="orders-to-review">
+              <div className="flex items-center justify-between gap-3"><h2 id="todo-h" className="font-bold text-gray-900 dark:text-white flex items-center gap-1.5"><Star className="w-4 h-4 fill-amber-400 text-amber-400" aria-hidden="true" />To review ({reviewTodo.length})</h2><Link href="/reviews/mine" className="text-sm font-bold text-emerald-700 dark:text-emerald-400">See all</Link></div>
+              <ul className="mt-2 space-y-2">
+                {reviewTodo.slice(0, 3).map((o) => (
+                  <li key={`${o.kind}-${o.id}-${o.direction}`} className="flex items-center justify-between gap-3 rounded-lg bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 px-3 py-2 text-sm">
+                    <span className="min-w-0 truncate"><b>{o.title}</b> <span className="text-gray-500">· {o.direction === "buyer_to_seller" ? o.otherName : `rate ${o.otherName} as a buyer`}</span></span>
+                    <Link href={o.href} className="shrink-0 font-bold text-emerald-700 dark:text-emerald-400">{o.direction === "buyer_to_seller" ? "Review" : "Rate buyer"}</Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
           <section className="rounded-2xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 px-5">
             {list.length === 0 ? (
               <div className="py-12 text-center">
