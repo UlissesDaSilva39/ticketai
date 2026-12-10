@@ -1,3 +1,4 @@
+import { ticketFromAllIn } from "@/lib/fees";
 // GRID Discover: pure helpers (unit-tested). Filters come from the page address, so they
 // are always cleaned before use and never put inside a database filter string.
 
@@ -56,12 +57,10 @@ export function dateRange(when: string, now = new Date()): { from: Date; to: Dat
   return { from, to: null };
 }
 
-/** Cheapest ticket price in pence from an event's ticket types (null when there are none). */
+/** Cheapest ticket on sale in pence, booking fee included (null when none are on sale). */
 export function priceFrom(ticketTypes: unknown): number | null {
-  if (!Array.isArray(ticketTypes) || !ticketTypes.length) return null;
-  const prices = ticketTypes.map((t) => Number((t as { price?: unknown })?.price)).filter((n) => Number.isFinite(n) && n >= 0);
-  if (!prices.length) return null;
-  return Math.round(Math.min(...prices) * 100);
+  const from = ticketFromAllIn(ticketTypes);
+  return from === null ? null : Math.round(from * 100);
 }
 export const priceLabel = (pence: number | null) => (pence === null ? "See details" : pence === 0 ? "Free" : `From £${(pence / 100).toFixed(pence % 100 ? 2 : 0)}`);
 

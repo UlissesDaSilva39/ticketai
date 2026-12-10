@@ -59,7 +59,7 @@ export default function MyTicketsPage() {
                   </div>
                 </div>
                 <div className="mt-3 flex gap-2">
-                  <Link href={"/events/" + ticket.eventId} className="text-xs font-bold text-emerald-600 hover:underline">
+                  <Link href={"/event/" + ticket.eventId} className="text-xs font-bold text-emerald-600 hover:underline">
                     View event →
                   </Link>
                 </div>

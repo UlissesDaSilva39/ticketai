@@ -3,6 +3,7 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import { eventItem, licenceItem, listingItem, remixItem, serviceItem, type ItemKind, type ShopItem } from "./shop";
 import { ratingsFor } from "@/lib/reviews/server";
+import { markSoldOut } from "@/lib/tickets/availability";
 
 export const LISTING_COLS = "id, seller_id, kind, title, price_pence, pay_what_you_want, cover_url, status, sales_count, condition, accepts_offers, shipping_pence, collection, quantity";
 export const SERVICE_COLS = "id, seller_id, title, specialty, packages, mode, city, cover_url, status, rating_avg, rating_count, orders_completed";
@@ -60,6 +61,7 @@ export async function loadItems(refs: { kind: string; id: string }[]) {
   for (const l of listings) { const i = listingItem(l); map.set(`${i.kind}:${i.id}`, i); }
   for (const s of services) { const i = serviceItem(s); map.set(`service:${i.id}`, i); }
   for (const l of licences) { const i = licenceItem(l); map.set(`licence:${i.id}`, i); }
+  await markSoldOut(events); // sold-out ticket types never set the "From" price
   for (const e of events) { const i = eventItem(e); map.set(`event:${i.id}`, i); }
   const count = (rows: Row[], id: unknown) => rows.filter((x) => x.track_id === id).length;
   for (const r of remixes) { const i = remixItem(r, { stems: count(stems, r.id), remixes: count(subs, r.id) }); map.set(`remix:${i.id}`, i); }

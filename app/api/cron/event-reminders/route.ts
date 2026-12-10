@@ -77,7 +77,7 @@ export async function GET(req: NextRequest) {
         type: "event_reminder",
         title: "Tomorrow: " + ev.title,
         body: "Your event starts in less than 24 hours.",
-        href: "/events/" + ev.id,
+        href: "/event/" + ev.id,
       });
 
       const { data: authUser } = await admin.auth.admin.getUserById(uid);
@@ -91,7 +91,7 @@ export async function GET(req: NextRequest) {
             toName: authUser.user.email.split("@")[0],
             eventTitle: ev.title,
             eventDate,
-            eventUrl: siteUrl + "/events/" + ev.id,
+            eventUrl: siteUrl + "/event/" + ev.id,
             status: "going",
           });
         } catch (e) {
@@ -138,7 +138,7 @@ export async function GET(req: NextRequest) {
         type: "event_reminder",
         title: "Starting soon: " + ev.title,
         body: "Your event starts in less than 2 hours.",
-        href: "/events/" + ev.id,
+        href: "/event/" + ev.id,
       });
 
       await admin.from("reminders_sent").insert({
@@ -180,7 +180,7 @@ export async function GET(req: NextRequest) {
         type: "review_request",
         title: "How was " + ev.title + "?",
         body: "Leave a quick review to help other attendees.",
-        href: "/events/" + ev.id,
+        href: "/event/" + ev.id,
       });
 
       await admin.from("reminders_sent").insert({

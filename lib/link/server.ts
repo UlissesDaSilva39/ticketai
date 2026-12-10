@@ -3,6 +3,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { PUBLIC_PROFILE_COLUMNS } from "@/lib/db/public-columns";
 import { getEntitlements } from "@/lib/entitlements/server";
 import { DEFAULT_PAGE, type LinkItem, type LinkPage } from "./core";
+import { markSoldOut } from "@/lib/tickets/availability";
 
 export type LinkProfile = {
   id: string; username: string; full_name: string | null; avatar_url: string | null; cover_image: string | null; bio: string | null; headline: string | null;
@@ -35,6 +36,7 @@ export async function loadLinkPage(username: string) {
       ? admin.from("marketplace_listings").select("id, kind, title, price_pence, cover_url").eq("seller_id", p.id).eq("status", "active").order("sales_count", { ascending: false }).limit(4)
       : Promise.resolve({ data: [] }),
   ]);
+  if (events?.length) await markSoldOut(events); // sold-out ticket types never set the "From" price
   return {
     profile: p,
     settings,

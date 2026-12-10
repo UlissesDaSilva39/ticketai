@@ -5,7 +5,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Check, Clock, Lock, MessageSquareQuote, RefreshCw, Timer, X } from "lucide-react";
 import MessageButton from "@/components/MessageButton";
-import { BALANCE_DUE_DAYS, DEPOSIT_RATE, buyerFee, gbp, type Addon, type Package, type Tier } from "@/lib/services/catalog";
+import { BALANCE_DUE_DAYS, DEPOSIT_RATE, buyerFee, gbp, orderBuyerFee, withBuyerFee, type Addon, type Package, type Tier } from "@/lib/services/catalog";
 
 type L = { id: string; seller_id: string; mode: "remote" | "onsite" | "both"; packages: Package[]; addons: Addon[] };
 const input = "w-full px-3 py-2.5 rounded-xl border border-gray-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 text-gray-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500";
@@ -27,8 +27,11 @@ export default function OrderPanel({ listing, sellerName, isOwner, signedIn, una
   const [quoteOpen, setQuoteOpen] = useState(false);
 
   const p = listing.packages.find((x) => x.tier === tier) ?? listing.packages[0];
-  const price = p.price_pence + listing.addons.filter((a) => addons.includes(a.id)).reduce((s, a) => s + a.price_pence, 0);
-  const total = price + buyerFee(price);
+  const chosen = listing.addons.filter((a) => addons.includes(a.id));
+  const price = p.price_pence + chosen.reduce((s, a) => s + a.price_pence, 0);
+  // Every price here includes GRID's service fee, so what's shown adds up to what's paid (same rule as the server).
+  const fee = orderBuyerFee(p.price_pence, chosen);
+  const total = price + fee;
   const onsite = kind === "onsite";
   const days = eventDate ? Math.floor((new Date(`${eventDate}T12:00:00Z`).getTime() - Date.now()) / 86400000) : 0;
   const deposit = onsite && days > BALANCE_DUE_DAYS ? Math.round(total * DEPOSIT_RATE) : total;
@@ -63,8 +66,9 @@ export default function OrderPanel({ listing, sellerName, isOwner, signedIn, una
       <div className="p-5 space-y-4">
         <div className="flex items-baseline justify-between gap-3">
           <p className="font-bold text-gray-900 dark:text-white">{p.name}</p>
-          <p className="text-2xl font-bold text-gray-900 dark:text-white">{gbp(p.price_pence)}</p>
+          <p className="text-2xl font-bold text-gray-900 dark:text-white">{gbp(withBuyerFee(p.price_pence))}</p>
         </div>
+        <p className="-mt-3 text-xs text-gray-500">incl. {gbp(buyerFee(p.price_pence))} GRID service fee · buyer protection</p>
         <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-gray-600 dark:text-gray-400">
           {!onsite && <span className="inline-flex items-center gap-1"><Clock className="w-4 h-4" aria-hidden="true" /> {p.delivery_days}-day delivery</span>}
           {!onsite && <span className="inline-flex items-center gap-1"><RefreshCw className="w-4 h-4" aria-hidden="true" /> {p.revisions} revision{p.revisions === 1 ? "" : "s"}</span>}
@@ -81,7 +85,7 @@ export default function OrderPanel({ listing, sellerName, isOwner, signedIn, una
             {listing.addons.map((a) => (
               <label key={a.id} className="flex items-center justify-between gap-3 text-sm text-gray-700 dark:text-gray-300">
                 <span className="flex items-center gap-2"><input type="checkbox" checked={addons.includes(a.id)} onChange={(e) => setAddons((x) => (e.target.checked ? [...x, a.id] : x.filter((y) => y !== a.id)))} className="w-4 h-4 accent-emerald-600" /> {a.name}</span>
-                <span className="font-semibold">+{gbp(a.price_pence)}</span>
+                <span className="font-semibold">+{gbp(withBuyerFee(a.price_pence))}</span>
               </label>
             ))}
           </fieldset>
@@ -125,8 +129,8 @@ export default function OrderPanel({ listing, sellerName, isOwner, signedIn, una
         )}
 
         <div className="space-y-1 text-sm border-t border-gray-100 dark:border-zinc-800 pt-3">
-          <div className="flex justify-between text-gray-600 dark:text-gray-400"><span>Service</span><span>{gbp(price)}</span></div>
-          <div className="flex justify-between text-gray-600 dark:text-gray-400"><span>GRID service fee</span><span>{gbp(buyerFee(price))}</span></div>
+          <div className="flex justify-between text-gray-600 dark:text-gray-400"><span>{p.name}{chosen.length ? ` + ${chosen.length} extra${chosen.length === 1 ? "" : "s"}` : ""}</span><span>{gbp(total)}</span></div>
+          <div className="flex justify-between text-xs text-gray-500"><span>Includes GRID service fee</span><span>{gbp(fee)}</span></div>
           <div className="flex justify-between font-bold text-gray-900 dark:text-white"><span>Total</span><span>{gbp(total)}</span></div>
           {onsite && deposit < total && <p className="text-xs text-emerald-700 dark:text-emerald-400 font-semibold">Pay {gbp(deposit)} deposit today ({Math.round(DEPOSIT_RATE * 100)}%), the rest {BALANCE_DUE_DAYS} days before the event.</p>}
         </div>

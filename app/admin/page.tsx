@@ -12,6 +12,7 @@ const LINKS = [
   { href: "/admin/audit", title: "Audit log", text: "Every admin action: who did what, and when. Permanent." },
   { href: "/admin/security", title: "Security events", text: "Blocked cross-site requests, rate-limit hits, refused admin access and account deletions." },
   { href: "/admin/ledger", title: "Money ledger", text: "Every payment, fee, refund and payout, month by month, with CSV for your accountant." },
+  { href: "/admin/problems", title: "Problem centre", text: "Every buyer problem case, with 24-hour deadlines, AI suggestions and decisions (refund, partial refund or release)." },
   { href: "/admin/disputes", title: "Service disputes", text: "Settle reported GRID Services orders (refund, release or split)." },
   { href: "/admin/messages", title: "Contact messages", text: "Messages sent from the Contact page." },
   { href: "/admin/surveys", title: "Surveys", text: "Answers from the GRID Surveys card, with CSV download." },

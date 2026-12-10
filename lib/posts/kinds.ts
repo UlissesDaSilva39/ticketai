@@ -162,7 +162,7 @@ export function ctaFor(p: { cta_kind?: string | null; cta_url?: string | null; e
   const kind = isCta(p.cta_kind) ? p.cta_kind : p.post_type === "gig" && p.event_id ? "tickets" : null;
   if (!kind) return null;
   const label = CTAS.find((c) => c.id === kind)!.label;
-  if (kind === "tickets" && p.event_id && /^[0-9a-f-]{36}$/i.test(p.event_id)) return { label, href: `/events/${p.event_id}`, external: false };
+  if (kind === "tickets" && p.event_id && /^[0-9a-f-]{36}$/i.test(p.event_id)) return { label, href: `/event/${p.event_id}`, external: false };
   const url = safeCtaUrl(p.cta_url);
   if (!url) return null;
   const e = embedFor(url);

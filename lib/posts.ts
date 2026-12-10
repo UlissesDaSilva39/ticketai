@@ -1,4 +1,5 @@
 ﻿import type { SupabaseClient } from "@supabase/supabase-js";
+import { ticketFromAllIn } from "@/lib/fees";
 
 export type PostAuthor = {
   id: string;
@@ -109,9 +110,7 @@ export function timeAgo(iso: string): string {
   return new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 }
 
+/** Cheapest ticket on sale in pounds, booking fee included (null when none are on sale). */
 export function priceFrom(types: Array<{ price: number }> | null): number | null {
-  if (!types || types.length === 0) return null;
-  const valid = types.map((t) => Number(t.price)).filter((n) => !isNaN(n));
-  if (valid.length === 0) return null;
-  return Math.min(...valid);
+  return ticketFromAllIn(types);
 }

@@ -20,6 +20,8 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
   if (!t || (!isOwner && t.status === "draft") || (await hiddenUserIds(u.id)).includes(t.owner_id as string)) return NextResponse.json({ error: "Not found" }, { status: 404 });
   const admin = createAdminClient();
   const bought = isOwner || (await hasStems(id, u.id));
+  // The buyer's paid stems purchase, so they can report a problem with it (Problem centre).
+  const { data: paidBuy } = !isOwner && bought ? await createAdminClient().from("remix_purchases").select("id").eq("track_id", id).eq("buyer_id", u.id).eq("status", "paid").gt("total_pence", 0).order("paid_at", { ascending: false }).limit(1) : { data: [] };
   const [[card], stemsRes, subsRes, listingsRes] = await Promise.all([
     toCards([t]),
     admin.from("remix_stems").select("id, name, file_path, created_at").eq("track_id", id).order("created_at", { ascending: true }),
@@ -61,7 +63,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
   }
 
   return NextResponse.json({
-    track: card, isOwner, bought, termsVersion: REMIX_TERMS_VERSION,
+    track: card, isOwner, bought, purchaseId: (paidBuy?.[0]?.id as string | undefined) ?? null, termsVersion: REMIX_TERMS_VERSION,
     previewUrl: await signed(t.preview_path as string),
     stems, official, pending, mySubs, earnings,
   });
