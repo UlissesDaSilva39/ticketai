@@ -5,6 +5,8 @@ import { notifyServer } from "@/lib/notify-server";
 import { checkShares, isWriterRole, type ShareInput } from "@/lib/writers/core";
 import { activity, currentSheet, people, writers } from "@/lib/writers/server";
 import { roomGuard } from "@/lib/writers/route-helpers";
+import { promisesFor } from "@/lib/compose/library-server";
+import { brokenPromises, pctLabel } from "@/lib/compose/library-core";
 
 // POST /api/writers/:id/splits { shares: [{ userId, role, pct, pro?, ipi? }], masterNote? }
 // Proposes a new version of the split sheet. Any writer can propose; everyone named must sign it.
@@ -24,6 +26,12 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   const song = g.a.song;
   const { activeIds } = await writers(id, song.owner_id as string);
   if (shares.some((s) => !activeIds.includes(s.userId))) return NextResponse.json({ error: "Only writers who have joined the song can be on the split sheet." }, { status: 400 });
+  // Shares agreed in the Compose Room parts library or Parts wanted can't be dropped or cut.
+  const broken = brokenPromises(shares, await promisesFor(id).catch(() => []));
+  if (broken.length) {
+    const ppl0 = await people(broken.map((x) => x.userId));
+    return NextResponse.json({ error: broken.map((x) => `${ppl0.get(x.userId)?.name ?? "A composer"} must have at least ${pctLabel(x.pct)} (agreed when their part was added).`).join(" ") }, { status: 400 });
+  }
   const masterNote = String(b.masterNote ?? "").trim().slice(0, 300) || null;
 
   const admin = createAdminClient();

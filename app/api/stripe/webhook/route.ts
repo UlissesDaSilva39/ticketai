@@ -6,6 +6,7 @@ import { handleBillingEvent } from "@/lib/pro";
 import { handleMarketplaceEvent } from "@/lib/marketplace";
 import { handleLicenceEvent } from "@/lib/licensing/server";
 import { handleRemixEvent } from "@/lib/remix/server";
+import { handleComposeEvent } from "@/lib/compose/library-server";
 import { handleCoinsEvent } from "@/lib/live/server";
 import { handlePromotionEvent } from "@/lib/promote/server";
 import { handleAdEvent } from "@/lib/ads/server";
@@ -46,6 +47,8 @@ export async function POST(req: NextRequest) {
     if (await handleLicenceEvent(event)) return NextResponse.json({ received: true });
     // GRID Remix stems purchases.
     if (await handleRemixEvent(event)) return NextResponse.json({ received: true });
+    // Compose Room parts library uses and Parts wanted fees.
+    if (await handleComposeEvent(event)) return NextResponse.json({ received: true });
     // GRID LIVE coin packs.
     if (await handleCoinsEvent(event)) return NextResponse.json({ received: true });
     // Paid promotions ("Boost anything") and self-serve ad campaigns.

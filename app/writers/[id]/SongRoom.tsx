@@ -18,6 +18,7 @@ type Room = {
   invitedOnly?: boolean; owner?: Who; role?: string | null;
   song: { id: string; title: string; genre: string | null; bpm?: number | null; key?: string | null; lyrics?: string; lyricsVersion?: number; stage?: string; createdAt?: string };
   me?: { id: string; isOwner: boolean };
+  promises?: { id: string; name: string; pct: number; source: string }[];
   members?: Member[];
   notes?: { id: string; kind: string; body: string; at: string; author: Who | null }[];
   demos?: { id: string; title: string; at: string; by: string | null; url: string | null }[];
@@ -219,12 +220,22 @@ function Demos({ r, onSaved }: { r: Room; onSaved: () => void }) {
 }
 
 type Row = { userId: string; name: string; role: WriterRole; pct: string; pro: string; ipi: string };
+const p0 = (ps: { source: string }[]) => (ps.some((p) => p.source === "wanted") ? "These came with parts you bought or picked, so they can't be lowered." : "These came with parts you used from the library, so they can't be lowered.");
 
 function Splits({ r, writers, onSaved }: { r: Room; writers: Who[]; onSaved: () => void }) {
   const sheet = r.sheet ?? null;
   const memberRole = (id: string): WriterRole => ((r.members ?? []).find((m) => m.id === id)?.role as WriterRole) ?? "composer";
   const initial = useMemo<Row[]>(() => {
     if (sheet) return sheet.shares.map((s) => ({ userId: s.id, name: s.name, role: s.role as WriterRole, pct: String(s.pct), pro: s.pro ?? "", ipi: s.ipi ?? "" }));
+    // Composers who joined through the parts library start at their agreed share; the rest is split evenly.
+    const promised = new Map<string, number>();
+    for (const p of r.promises ?? []) promised.set(p.id, (promised.get(p.id) ?? 0) + p.pct);
+    const free = writers.filter((w) => !promised.has(w.id));
+    const left = 100 - [...promised.values()].reduce((t, n) => t + n, 0);
+    if (promised.size && free.length && left > 0) {
+      const even = Math.floor((left * 100) / free.length) / 100;
+      return writers.map((w) => ({ userId: w.id, name: w.name, role: memberRole(w.id), pct: promised.has(w.id) ? String(promised.get(w.id)) : (w.id === free[0].id ? (left - even * (free.length - 1)).toFixed(2) : even.toFixed(2)), pro: "PRS", ipi: "" }));
+    }
     const even = Math.floor(10000 / writers.length) / 100;
     return writers.map((w, i) => ({ userId: w.id, name: w.name, role: memberRole(w.id), pct: String(i === 0 ? (100 - even * (writers.length - 1)).toFixed(2) : even.toFixed(2)), pro: "PRS", ipi: "" }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -241,6 +252,13 @@ function Splits({ r, writers, onSaved }: { r: Room; writers: Who[]; onSaved: () 
   const signedCount = sheet?.shares.filter((s) => s.signedAt).length ?? 0;
   const total = rows.reduce((t, x) => t + Math.round((Number(x.pct) || 0) * 100), 0) / 100;
   const missingWriters = writers.filter((w) => !rows.some((x) => x.userId === w.id));
+  const promises = r.promises ?? [];
+  const unkept = sheet ? promises.filter((p) => (sheet.shares.find((s) => s.id === p.id)?.pct ?? 0) < p.pct) : [];
+  const agreed = promises.length > 0 && (
+    <div className="mt-3 rounded-lg bg-emerald-50 dark:bg-emerald-900/20 p-3 text-sm text-emerald-900 dark:text-emerald-200" data-testid="split-promises">
+      <b>Agreed in the Compose Room:</b> {promises.map((p) => `${p.name} at least ${p.pct}%`).join(", ")}. {p0(promises)}
+    </div>
+  );
 
   async function propose() {
     const shares = rows.map((x) => ({ userId: x.userId, role: x.role, pct: Number(x.pct), pro: x.pro.trim() || null, ipi: x.ipi.replace(/\s/g, "") || null }));
@@ -274,6 +292,7 @@ function Splits({ r, writers, onSaved }: { r: Room; writers: Who[]; onSaved: () 
     <section className={`${card} p-5`} data-testid="split-editor">
       <h2 className="font-bold text-lg text-gray-900 dark:text-white">{sheet ? `Propose a change (version ${sheet.version + 1})` : "Agree the splits"}</h2>
       <p className="text-sm text-gray-500">Who wrote what. Shares must add up to 100%. Everyone named will be asked to sign, and nothing is final until they all have.</p>
+      {agreed}
       <div className="mt-4 space-y-2">
         {rows.map((x, i) => (
           <div key={x.userId} className="grid grid-cols-12 gap-2 items-center rounded-lg border border-gray-100 dark:border-zinc-800 p-2">
@@ -304,6 +323,7 @@ function Splits({ r, writers, onSaved }: { r: Room; writers: Who[]; onSaved: () 
         <span className={`text-xs font-bold rounded-full px-2 py-0.5 ${sheet!.status === "signed" ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"}`}>{sheet!.status === "signed" ? "Signed by everyone" : `${signedCount} of ${sheet!.shares.length} signed`}</span>
       </div>
       <p className="text-sm text-gray-500">Who wrote what, agreed before release. This is what PRS for Music and other societies ask for.</p>
+      {unkept.length > 0 && <div className="mt-3 rounded-lg bg-amber-50 dark:bg-amber-900/20 p-3 text-sm text-amber-900 dark:text-amber-200" role="status" data-testid="split-update-needed"><b>Update the split sheet:</b> {unkept.map((p) => `${p.name} joined with ${p.pct}%`).join(", ")}. Propose a new version so everyone is paid correctly when the track earns.</div>}
       <p className="mt-4 text-xs font-bold uppercase text-gray-500">Song (composition &amp; lyrics)</p>
       {sheet!.shares.map((s) => (
         <div key={s.id} className="mt-2 flex flex-wrap items-center gap-3 rounded-lg border border-gray-100 dark:border-zinc-800 p-2.5" data-testid="share-row">

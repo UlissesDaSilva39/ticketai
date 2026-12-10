@@ -6,6 +6,7 @@ import { UUID } from "@/lib/privacy/blocks";
 import { access, activity, canWork, currentSheet, DEMO_BUCKET, people, sheetHash, writers } from "@/lib/writers/server";
 import { listingIncome } from "@/lib/writers/licensing";
 import { TEMPLATE_NAME, type CowriteFields } from "@/lib/writers/agreements";
+import { promisesFor } from "@/lib/compose/library-server";
 
 export const dynamic = "force-dynamic";
 type Row = Record<string, unknown>;
@@ -54,9 +55,13 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
   const signed = demos.length ? (await admin.storage.from(DEMO_BUCKET).createSignedUrls(demos.map((d) => d.file_path as string), 3600)).data ?? [] : [];
   const ppl = await people([song.owner_id as string, ...rows.map((r) => r.user_id as string), ...notes.map((n) => n.author_id as string).filter(Boolean), ...demos.map((d) => d.uploader_id as string).filter(Boolean), ...(cur?.shares ?? []).map((s) => s.user_id as string)]);
   const hashNow = cur ? await sheetHash(song, cur.sheet, cur.shares) : null;
+  // Shares promised in the Compose Room parts library / Parts wanted (empty before that SQL has run).
+  const promised = await promisesFor(id).catch(() => []);
+  const promisedPpl = promised.length ? await people(promised.map((x) => x.userId)) : new Map();
   return NextResponse.json({
     song: { id, title: song.title, genre: song.genre, bpm: song.bpm, key: song.song_key, lyrics: song.lyrics, lyricsVersion: song.lyrics_version, stage: song.stage, createdAt: song.created_at },
     me: { id: user.id, isOwner: a.isOwner },
+    promises: promised.map((x) => ({ id: x.userId, name: promisedPpl.get(x.userId)?.name ?? "A composer", pct: x.pct, source: x.source })),
     owner: ppl.get(song.owner_id as string),
     members: rows.filter((r) => r.status === "active" || r.status === "invited").map((r) => ({ ...ppl.get(r.user_id as string), role: r.role, status: r.status })),
     notes: notes.map((n) => ({ id: n.id, kind: n.kind, body: n.body, at: n.created_at, author: n.author_id ? ppl.get(n.author_id as string) ?? null : null })),

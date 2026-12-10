@@ -22,10 +22,10 @@ export type SellerBalance = {
   bySource: Record<IncomeSource, number>;
 };
 
-export type IncomeSource = "marketplace" | "licensing" | "live" | "reviews" | "tips" | "backstage" | "services" | "remix";
+export type IncomeSource = "marketplace" | "licensing" | "live" | "reviews" | "tips" | "backstage" | "services" | "remix" | "compose";
 
 export async function sellerBalance(db: SupabaseClient, sellerId: string): Promise<SellerBalance> {
-  const [{ data: ordersFull, error: ordersErr }, payoutsRes, licencesRes, giftsRes, repliesRes, tipsRes, backstageRes, servicesRes, sessionsRes, remixRes] = await Promise.all([
+  const [{ data: ordersFull, error: ordersErr }, payoutsRes, licencesRes, giftsRes, repliesRes, tipsRes, backstageRes, servicesRes, sessionsRes, remixRes, partUsesRes, takesRes] = await Promise.all([
     db.from("marketplace_orders").select("id, listing_id, amount_pence, paid_at, status, held, delivery_method, shipped_at, received_at, release_at, released_at, problem_at, refunded_at").eq("seller_id", sellerId).eq("status", "paid"),
     db.from("marketplace_payouts").select("id, amount_pence, status, created_at, paid_at").eq("seller_id", sellerId).order("created_at", { ascending: false }),
     // Licence deals earn into the same balance (table may not exist yet: treat as none).
@@ -44,6 +44,9 @@ export async function sellerBalance(db: SupabaseClient, sellerId: string): Promi
     db.from("session_purchases").select("id, stream_id, host_earn_pence, settled_at").eq("host_id", sellerId).eq("status", "earned"),
     // GRID Remix: stems sold to remixers (artist's share after GRID's fee).
     db.from("remix_purchases").select("id, track_id, amount_pence, paid_at").eq("seller_id", sellerId).eq("status", "paid").gt("amount_pence", 0),
+    // Compose Room: parts used from the library, and picked Parts wanted takes (composer's share after GRID's fee).
+    db.from("compose_part_uses").select("id, listing_id, composer_earn_pence, paid_at").eq("composer_id", sellerId).eq("status", "paid"),
+    db.from("compose_requests").select("id, composer_earn_pence, awarded_at").eq("composer_id", sellerId).eq("status", "awarded"),
   ]);
   // Before the gear migration has run the new columns don't exist yet: fall back to the old query.
   const orders = ordersErr
@@ -56,6 +59,8 @@ export async function sellerBalance(db: SupabaseClient, sellerId: string): Promi
     ...(backstageRes.error ? [] : (backstageRes.data ?? []).map((b) => ({ id: b.id, listing_id: "backstage", amount_pence: b.artist_earn_pence, paid_at: b.paid_at, source: "backstage" as const }))),
     ...(sessionsRes.error ? [] : (sessionsRes.data ?? []).map((p) => ({ id: p.id, listing_id: p.stream_id, amount_pence: p.host_earn_pence, paid_at: p.settled_at, source: "live" as const }))),
     ...(remixRes.error ? [] : (remixRes.data ?? []).map((p) => ({ id: p.id, listing_id: p.track_id, amount_pence: p.amount_pence, paid_at: p.paid_at, source: "remix" as const }))),
+    ...(partUsesRes.error ? [] : (partUsesRes.data ?? []).map((p) => ({ id: p.id, listing_id: p.listing_id, amount_pence: Number(p.composer_earn_pence) || 0, paid_at: p.paid_at, source: "compose" as const }))),
+    ...(takesRes.error ? [] : (takesRes.data ?? []).map((p) => ({ id: p.id, listing_id: "wanted", amount_pence: Number(p.composer_earn_pence) || 0, paid_at: p.awarded_at, source: "compose" as const }))),
   ];
   // Writers Room songs: each licence sale is split between the writers on its signed split sheet.
   let licenceDeals = licencesRes.error ? [] : licencesRes.data ?? [];
@@ -82,7 +87,7 @@ export async function sellerBalance(db: SupabaseClient, sellerId: string): Promi
     ...gifts,
     ...extra,
   ];
-  const bySource: Record<IncomeSource, number> = { marketplace: 0, licensing: 0, live: 0, reviews: 0, tips: 0, backstage: 0, services: 0, remix: 0 };
+  const bySource: Record<IncomeSource, number> = { marketplace: 0, licensing: 0, live: 0, reviews: 0, tips: 0, backstage: 0, services: 0, remix: 0, compose: 0 };
   for (const o of paid) bySource[o.source] += o.amount_pence;
   const payouts = payoutsRes.error ? [] : payoutsRes.data ?? [];
 

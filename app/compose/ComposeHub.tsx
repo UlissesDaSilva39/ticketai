@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { BadgePoundSterling, Check, Crown, FileSignature, Layers, Music2, PenLine, Plus, SlidersHorizontal, Users, X } from "lucide-react";
+import { BadgePoundSterling, Check, Crown, FileSignature, HandCoins, Layers, Music2, PenLine, Plus, SlidersHorizontal, Users, X } from "lucide-react";
 import { STAGES, WRITER_ROLES, roleName, stageIndex } from "@/lib/writers/core";
 import { METERS, WANTABLE, partShort } from "@/lib/compose/core";
 import { Face, Faces, type Who } from "@/components/writers/Avatars";
@@ -77,6 +77,8 @@ export default function ComposeHub({ rail }: { rail: React.ReactNode }) {
             <button type="button" onClick={open} data-testid="start-track" className="px-5 py-2.5 rounded-full font-bold bg-white text-emerald-800 hover:bg-emerald-50 inline-flex items-center gap-1"><Plus className="w-4 h-4" aria-hidden="true" />Start a track</button>
             <Link href="/writers/find" className="px-5 py-2.5 rounded-full font-bold border-2 border-white/70 hover:bg-white/10 inline-flex items-center gap-1"><Users className="w-4 h-4" aria-hidden="true" />Find composers</Link>
             <Link href="/licensing/new" className="px-5 py-2.5 rounded-full font-bold bg-emerald-400 text-emerald-950 hover:bg-emerald-300 inline-flex items-center gap-1"><BadgePoundSterling className="w-4 h-4" aria-hidden="true" />Sell my music</Link>
+            <Link href="/compose/library" className="px-5 py-2.5 rounded-full font-bold border-2 border-white/70 hover:bg-white/10 inline-flex items-center gap-1" data-testid="hub-library"><Layers className="w-4 h-4" aria-hidden="true" />Parts library</Link>
+            <Link href="/compose/wanted" className="px-5 py-2.5 rounded-full font-bold border-2 border-white/70 hover:bg-white/10 inline-flex items-center gap-1" data-testid="hub-wanted"><HandCoins className="w-4 h-4" aria-hidden="true" />Parts wanted</Link>
           </div>
           <div className="mt-5 grid grid-cols-4 gap-2 text-center text-[11px]">
             {([[Plus, "Create"], [Layers, "Exchange"], [SlidersHorizontal, "Arrange"], [FileSignature, "Sign & license"]] as const).map(([Icon, l], i) => <div key={l} className="rounded-lg bg-white/10 py-2"><Icon className="w-4 h-4 mx-auto" aria-hidden="true" /><b className="block mt-1">{i + 1}. {l}</b></div>)}
