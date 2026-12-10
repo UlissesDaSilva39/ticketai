@@ -34,7 +34,7 @@ export const canWork = (a: Access | null) => !!a && (a.status === "owner" || a.s
 
 /** Owner + active members (the people who can be on the split sheet). */
 export async function writers(songId: string, ownerId: string) {
-  const rows = await quiet(createAdminClient().from("writer_song_members").select("user_id, role, status, created_at").eq("song_id", songId));
+  const rows = await quiet(createAdminClient().from("writer_song_members").select("*").eq("song_id", songId));
   return { rows, activeIds: [ownerId, ...rows.filter((r) => r.status === "active").map((r) => r.user_id as string)] };
 }
 

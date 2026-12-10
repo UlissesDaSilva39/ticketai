@@ -10,12 +10,15 @@ import { Face, Faces, type Who } from "@/components/writers/Avatars";
 import AgreementsTab, { type AgreementRow } from "./AgreementsTab";
 import LicenseTab from "./LicenseTab";
 import PartsTab from "@/components/compose/PartsTab";
-import { Layers } from "lucide-react";
+import { Layers, LayoutDashboard } from "lucide-react";
+import RoomOverview from "@/components/compose/RoomOverview";
+import SplitHistory from "@/components/writers/SplitHistory";
 
 type Member = Who & { role: string; status: string };
 type Share = Who & { role: string; pct: number; pro: string | null; ipi: string | null; signedAt: string | null; typedName: string | null };
 type Room = {
   invitedOnly?: boolean; owner?: Who; role?: string | null;
+  proposal?: { by: string; myPct: number | null; shares: { id: string; name: string; role: string; pct: number; me: boolean }[]; counter: { pct: number; note: string | null } | null } | null;
   song: { id: string; title: string; genre: string | null; bpm?: number | null; key?: string | null; lyrics?: string; lyricsVersion?: number; stage?: string; createdAt?: string };
   me?: { id: string; isOwner: boolean };
   promises?: { id: string; name: string; pct: number; source: string }[];
@@ -27,7 +30,7 @@ type Room = {
   agreements?: AgreementRow[];
   listing?: { id: string; status: string; artistName: string; prices: { creator: number | null; commercial: number | null; sync: number | null }; sales: number; myEarnedPence: number; totalPence: number; leadId: string } | null;
 };
-type Tab = "lyrics" | "demos" | "parts" | "splits" | "agreements" | "license";
+type Tab = "overview" | "lyrics" | "demos" | "parts" | "splits" | "agreements" | "license";
 
 const card = "bg-white dark:bg-zinc-900 rounded-xl border border-gray-200 dark:border-zinc-800 shadow-sm";
 const input = "rounded-lg border border-gray-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-2 py-1.5 text-sm text-gray-900 dark:text-white";
@@ -41,7 +44,7 @@ export default function SongRoom({ id, mode = "song" }: { id: string; mode?: "so
   const sp = useSearchParams();
   const [r, setR] = useState<Room | null>(null);
   const [missing, setMissing] = useState(false);
-  const [tab, setTab] = useState<Tab>((sp.get("tab") as Tab) || (compose ? "parts" : "lyrics"));
+  const [tab, setTab] = useState<Tab>((sp.get("tab") as Tab) || "overview");
   const [inviteOpen, setInviteOpen] = useState(sp.get("invite") === "1");
   const [note, setNote] = useState<{ ok: boolean; text: string; href?: string } | null>(null);
 
@@ -67,6 +70,7 @@ export default function SongRoom({ id, mode = "song" }: { id: string; mode?: "so
   }
 
   const TABS: { id: Tab; label: string; Icon: typeof PenLine }[] = [
+    { id: "overview", label: "Overview", Icon: LayoutDashboard },
     ...(compose ? [{ id: "parts" as Tab, label: "Parts", Icon: Layers }] : [
       { id: "lyrics" as Tab, label: "Lyrics & notes", Icon: PenLine },
       { id: "demos" as Tab, label: "Demos & stems", Icon: Upload },
@@ -104,7 +108,8 @@ export default function SongRoom({ id, mode = "song" }: { id: string; mode?: "so
         ))}
       </div>
 
-      <div className="grid grid-cols-12 gap-4">
+      {tab === "overview" && <RoomOverview songId={id} compose={compose} onOpen={(t) => setTab(t)} onChanged={load} />}
+      {tab !== "overview" && <div className="grid grid-cols-12 gap-4">
         <div className="col-span-12 lg:col-span-8 min-w-0">
           {tab === "parts" && compose && <PartsTab songId={id} meId={r.me!.id} isOwner={!!r.me?.isOwner} onChanged={load} />}
           {tab === "lyrics" && !compose && <Lyrics r={r} onSaved={load} />}
@@ -120,7 +125,7 @@ export default function SongRoom({ id, mode = "song" }: { id: string; mode?: "so
           <Notes r={r} onSaved={load} compose={compose} />
           <WritersList r={r} onInvite={() => setInviteOpen(true)} compose={compose} />
         </aside>
-      </div>
+      </div>}
 
       {inviteOpen && <InviteDialog id={id} compose={compose} onClose={() => setInviteOpen(false)} onSent={() => { setInviteOpen(false); flash(true, "Invite sent. They'll get a notification."); void load(); }} />}
     </div>
@@ -129,20 +134,71 @@ export default function SongRoom({ id, mode = "song" }: { id: string; mode?: "so
 
 function InvitedView({ r, onDone }: { r: Room; onDone: (accepted: boolean) => void }) {
   const [busy, setBusy] = useState(false);
-  async function go(action: "accept" | "decline") {
-    setBusy(true);
-    await fetch(`/api/writers/${r.song.id}/respond`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action }) }).catch(() => null);
+  const [err, setErr] = useState("");
+  const [mode, setMode] = useState<"accept" | "counter" | null>(null);
+  const [typed, setTyped] = useState("");
+  const [agree, setAgree] = useState(false);
+  const [want, setWant] = useState("");
+  const [why, setWhy] = useState("");
+  const [sent, setSent] = useState(!!r.proposal?.counter);
+  const p = r.proposal ?? null;
+  async function go(action: "accept" | "decline" | "counter") {
+    setBusy(true); setErr("");
+    const body = action === "decline" ? { action } : action === "counter" ? { action, pct: Number(want), note: why, typedName: typed, agree } : { action, typedName: typed, agree };
+    const res = await fetch(`/api/writers/${r.song.id}/respond`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).catch(() => null);
+    const j = res ? await res.json().catch(() => ({})) : {};
+    setBusy(false);
+    if (!res?.ok) return setErr(j.error || "Couldn't do that. Try again.");
+    if (action === "counter") { setSent(true); setMode(null); return; }
     onDone(action === "accept");
   }
+  const others = (p?.shares ?? []).filter((x) => !x.me);
+  const signBox = (
+    <div className="mt-3 text-left space-y-2">
+      <label className="block text-sm font-semibold text-gray-800 dark:text-gray-200">Type your full name to sign<input value={typed} onChange={(e) => setTyped(e.target.value)} className={`${input} mt-1 w-full`} aria-label="Your full name" /></label>
+      <label className="flex items-start gap-2 text-sm text-gray-700 dark:text-gray-300"><input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} className="mt-1" />{mode === "counter" ? "If they agree to my %, this is my signature on the split." : `I agree to ${p?.myPct}% of the song on this split, and this is my signature.`}</label>
+    </div>
+  );
   return (
     <div className={`${card} p-8 text-center max-w-lg mx-auto`} data-testid="invited-view">
       <Music2 className="w-10 h-10 mx-auto text-emerald-600" aria-hidden="true" />
-      <h1 className="mt-2 text-xl font-bold text-gray-900 dark:text-white">{r.owner?.name ?? "A writer"} invited you to co-write “{r.song.title}”</h1>
-      <p className="mt-1 text-sm text-gray-500">As {roleName(r.role ?? "composer").toLowerCase()}. Join to see the lyrics, demos and split sheet.</p>
-      <div className="mt-4 flex justify-center gap-2">
-        <button type="button" disabled={busy} onClick={() => go("accept")} className="rounded-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-5 py-2 disabled:opacity-60">Join song</button>
-        <button type="button" disabled={busy} onClick={() => go("decline")} className="rounded-full border border-gray-300 dark:border-zinc-700 font-bold px-5 py-2 disabled:opacity-60">Decline</button>
-      </div>
+      {p ? (
+        <>
+          <p className="mt-2 text-xs font-bold uppercase text-emerald-700">Invitation</p>
+          <h1 className="text-xl font-bold text-gray-900 dark:text-white">{p.by} invited you to co-write “{r.song.title}” as {roleName(r.role ?? "composer").toLowerCase()}, for {p.myPct}% of the song.</h1>
+          {others.length > 0 && <p className="mt-1 text-sm text-gray-500">You&apos;d share with {others.map((x) => `${x.name} (${x.pct}%)`).join(", ")}.</p>}
+          {sent ? (
+            <p role="status" className="mt-4 rounded-lg bg-gray-50 dark:bg-zinc-800 p-3 text-sm text-gray-700 dark:text-gray-300" data-testid="counter-sent">You suggested {r.proposal?.counter?.pct ?? want}%. {p.by} can accept it or keep their offer; you&apos;ll get a notification.</p>
+          ) : mode === "accept" ? (
+            <>{signBox}<div className="mt-3 flex justify-center gap-2"><button type="button" disabled={busy} onClick={() => go("accept")} className="rounded-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-5 py-2 disabled:opacity-60">Sign and join</button><button type="button" onClick={() => setMode(null)} className="rounded-full border border-gray-300 dark:border-zinc-700 font-bold px-5 py-2">Back</button></div></>
+          ) : mode === "counter" ? (
+            <>
+              <div className="mt-3 text-left space-y-2">
+                <label className="block text-sm font-semibold text-gray-800 dark:text-gray-200">The share you&apos;d accept (%)<input value={want} onChange={(e) => setWant(e.target.value)} inputMode="decimal" className={`${input} mt-1 w-full`} aria-label="Suggested share" /></label>
+                <label className="block text-sm font-semibold text-gray-800 dark:text-gray-200">Why (optional)<input value={why} onChange={(e) => setWhy(e.target.value)} maxLength={300} placeholder="For example: I wrote the whole hook." className={`${input} mt-1 w-full`} aria-label="Why" /></label>
+              </div>
+              {signBox}
+              <div className="mt-3 flex justify-center gap-2"><button type="button" disabled={busy || !want} onClick={() => go("counter")} className="rounded-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-5 py-2 disabled:opacity-60">Send suggestion</button><button type="button" onClick={() => setMode(null)} className="rounded-full border border-gray-300 dark:border-zinc-700 font-bold px-5 py-2">Back</button></div>
+            </>
+          ) : (
+            <div className="mt-4 flex flex-wrap justify-center gap-2">
+              <button type="button" disabled={busy} onClick={() => setMode("accept")} className="rounded-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-5 py-2 inline-flex items-center gap-1 disabled:opacity-60"><Check className="w-4 h-4" aria-hidden="true" />Accept and sign {p.myPct}%</button>
+              <button type="button" disabled={busy} onClick={() => setMode("counter")} className="rounded-full border border-gray-300 dark:border-zinc-700 font-bold px-5 py-2">Suggest another %</button>
+              <button type="button" disabled={busy} onClick={() => go("decline")} className="rounded-full border border-gray-300 dark:border-zinc-700 font-bold px-5 py-2 inline-flex items-center gap-1"><X className="w-4 h-4" aria-hidden="true" />Decline</button>
+            </div>
+          )}
+        </>
+      ) : (
+        <>
+          <h1 className="mt-2 text-xl font-bold text-gray-900 dark:text-white">{r.owner?.name ?? "A writer"} invited you to co-write “{r.song.title}”</h1>
+          <p className="mt-1 text-sm text-gray-500">As {roleName(r.role ?? "composer").toLowerCase()}. Join to see the lyrics, demos and split sheet.</p>
+          <div className="mt-4 flex justify-center gap-2">
+            <button type="button" disabled={busy} onClick={() => go("accept")} className="rounded-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-5 py-2 disabled:opacity-60">Join song</button>
+            <button type="button" disabled={busy} onClick={() => go("decline")} className="rounded-full border border-gray-300 dark:border-zinc-700 font-bold px-5 py-2 disabled:opacity-60">Decline</button>
+          </div>
+        </>
+      )}
+      {err && <p role="alert" className="mt-3 text-sm text-red-600">{err}</p>}
     </div>
   );
 }
@@ -247,6 +303,7 @@ function Splits({ r, writers, onSaved }: { r: Room; writers: Who[]; onSaved: () 
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [typed, setTyped] = useState("");
   const [agree, setAgree] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
 
   const mine = sheet?.shares.find((s) => s.id === r.me?.id);
   const signedCount = sheet?.shares.filter((s) => s.signedAt).length ?? 0;
@@ -320,6 +377,8 @@ function Splits({ r, writers, onSaved }: { r: Room; writers: Who[]; onSaved: () 
     <section className={`${card} p-5`} data-testid="split-sheet">
       <div className="flex flex-wrap justify-between items-center gap-2">
         <h2 className="font-bold text-lg text-gray-900 dark:text-white">Split sheet <span className="text-sm font-normal text-gray-500">· version {sheet!.version}</span></h2>
+        <button type="button" onClick={() => setHistoryOpen(true)} className="ml-auto text-xs font-bold text-gray-600 dark:text-gray-400 hover:text-emerald-700 inline-flex items-center gap-1" data-testid="split-history-btn"><History className="w-3.5 h-3.5" aria-hidden="true" />History</button>
+        {historyOpen && <SplitHistory songId={r.song.id} onClose={() => setHistoryOpen(false)} />}
         <span className={`text-xs font-bold rounded-full px-2 py-0.5 ${sheet!.status === "signed" ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"}`}>{sheet!.status === "signed" ? "Signed by everyone" : `${signedCount} of ${sheet!.shares.length} signed`}</span>
       </div>
       <p className="text-sm text-gray-500">Who wrote what, agreed before release. This is what PRS for Music and other societies ask for.</p>
@@ -399,6 +458,7 @@ function InviteDialog({ id, onClose, onSent, compose = false }: { id: string; on
   const [q, setQ] = useState("");
   const [found, setFound] = useState<(Who & { sub: string })[]>([]);
   const [role, setRole] = useState<WriterRole>("lyricist");
+  const [pct, setPct] = useState("");
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState("");
   useEffect(() => {
@@ -410,7 +470,7 @@ function InviteDialog({ id, onClose, onSent, compose = false }: { id: string; on
   }, [q]);
   async function invite(userId: string) {
     setBusy(userId); setErr("");
-    const res = await fetch(`/api/writers/${id}/invite`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ userId, role }) }).catch(() => null);
+    const res = await fetch(`/api/writers/${id}/invite`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ userId, role, ...(pct.trim() ? { pct: Number(pct) } : {}) }) }).catch(() => null);
     const j = res ? await res.json().catch(() => ({})) : {};
     setBusy("");
     if (res?.ok) onSent(); else setErr(j.error || "Couldn't send the invite.");
@@ -420,6 +480,7 @@ function InviteDialog({ id, onClose, onSent, compose = false }: { id: string; on
       <div className="w-full max-w-md rounded-2xl bg-white dark:bg-zinc-900 p-5" data-testid="invite-dialog">
         <div className="flex items-center justify-between"><h2 id="invite-title" className="text-lg font-bold text-gray-900 dark:text-white">Invite a {compose ? "co-composer" : "co-writer"}</h2><button type="button" onClick={onClose} aria-label="Close" className="text-gray-400 hover:text-gray-700"><X className="w-5 h-5" /></button></div>
         <label className="mt-3 block text-sm font-semibold text-gray-800 dark:text-gray-200">Their role<select value={role} onChange={(e) => setRole(e.target.value as WriterRole)} className={`${input} mt-1 w-full`}>{WRITER_ROLES.map((ro) => <option key={ro.id} value={ro.id}>{ro.label}</option>)}</select></label>
+        <label className="mt-3 block text-sm font-semibold text-gray-800 dark:text-gray-200">Proposed share of the song (%, optional)<input value={pct} onChange={(e) => setPct(e.target.value)} inputMode="decimal" placeholder="For example 30" className={`${input} mt-1 w-full`} data-testid="invite-pct" /><span className="block text-xs font-normal text-gray-500 mt-1">It comes out of your share. They accept it (that&apos;s their signature), suggest another %, or decline. Nothing changes until they accept.</span></label>
         <label className="mt-3 flex items-center gap-2 rounded-full bg-gray-100 dark:bg-zinc-800 px-3 py-2 text-sm"><Search className="w-4 h-4 text-gray-500" aria-hidden="true" /><input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search GRID members by name" aria-label="Search GRID members" className="w-full bg-transparent outline-none text-gray-900 dark:text-white" /></label>
         <ul className="mt-3 max-h-72 overflow-y-auto space-y-1">
           {q.trim().length >= 2 && found.length === 0 && <li className="text-sm text-gray-500 p-2">No members found.</li>}
