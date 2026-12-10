@@ -1028,7 +1028,7 @@ const isScheduled = (p: FeedPost) => !!p.publish_at && isFuture(Date.parse(p.pub
 const LICENCE_NAMES = { creator: ["Creator", "YouTube, TikTok, podcasts"], commercial: ["Commercial", "Ads & brand content"], sync: ["Sync", "Film, TV & games"] } as const;
 
 /** Product card on a Sell post: price, proof and one button into GRID's existing checkout. */
-function ShopCard({ item, isMine, signedIn }: { item: ShopItem | null; isMine: boolean; signedIn: boolean }) {
+export function ShopCard({ item, isMine, signedIn, back = "/home" }: { item: ShopItem | null; isMine: boolean; signedIn: boolean; back?: string }) {
   const offered = item?.licence ? (Object.keys(LICENCE_NAMES) as (keyof typeof LICENCE_NAMES)[]).filter((k) => item.licence![k] !== null) : [];
   const [licence, setLicence] = useState<keyof typeof LICENCE_NAMES | null>(offered.includes("commercial") ? "commercial" : offered[0] ?? null);
   const [busy, setBusy] = useState(false);
@@ -1038,12 +1038,12 @@ function ShopCard({ item, isMine, signedIn }: { item: ShopItem | null; isMine: b
     return <p className="mt-3 rounded-xl border border-dashed border-gray-300 dark:border-zinc-700 px-3 py-3 text-sm text-gray-500 flex items-center gap-2"><ShoppingBag className="w-4 h-4" aria-hidden="true" />This item is no longer on sale.</p>;
   }
   async function buy() {
-    if (!signedIn) return router.push("/login?redirect=/home");
+    if (!signedIn) return router.push(`/login?redirect=${encodeURIComponent(back)}`);
     setBusy(true);
     setErr(null);
     const r = await fetch("/api/marketplace/checkout", { method: "POST", headers: { "Content-Type": "application/json" }, credentials: "include", body: JSON.stringify({ listingId: item!.id }) }).catch(() => null);
     const d = await r?.json().catch(() => ({}));
-    if (r?.status === 401) return router.push("/login?redirect=/home");
+    if (r?.status === 401) return router.push(`/login?redirect=${encodeURIComponent(back)}`);
     if (!r?.ok || !d?.url) { setBusy(false); setErr(d?.error || "Couldn't start checkout. Try again."); return; }
     window.location.href = d.url;
   }

@@ -25,6 +25,8 @@ const PUBLIC_EXACT = new Set([
   // GRID Sessions: what's on (asking, tipping and reminders still require login; hosting is /sessions/new)
   "/sessions",
   // Discover: browse events, artists, venues, promoters, festivals and labels (following, booking and saving still need login)
+  // GRID Reels: watching (liking, following, tipping, buying and posting still need login)
+  "/reels",
   "/discover", "/discover/events", "/discover/artists", "/discover/venues", "/discover/promoters", "/discover/festivals", "/discover/labels", "/events",
 ]);
 
