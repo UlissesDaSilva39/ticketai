@@ -281,6 +281,7 @@ function Marketplace() {
                       Your listing
                     </Link>
                     {!p.promoted && <PromoteButton kind="listing" refId={p.id} label="Boost" className="inline-flex items-center gap-1 px-3 py-2 rounded-lg text-sm font-bold text-white bg-emerald-600 hover:bg-emerald-700 transition-colors" />}
+                    <Link href={`/create?template=drop&listing=${p.id}`} data-cta="marketplace-create-post" className="inline-flex items-center gap-1 px-3 py-2 rounded-lg text-sm font-bold text-emerald-700 dark:text-emerald-400 border border-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-900/20 transition-colors">Create post</Link>
                     </div>
                   ) : p.owned && p.downloadable && p.orderId ? (
                     <a href={`/api/marketplace/download/${p.orderId}`} className="block text-center w-full mt-4 bg-emerald-50 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400 font-bold text-sm py-2 rounded-lg group-hover:bg-emerald-600 group-hover:text-white transition-colors">

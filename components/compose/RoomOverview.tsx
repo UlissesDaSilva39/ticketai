@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Clock, History, Link2, MessageSquare, Music2, Play, Plus, ShoppingBag, Upload, X } from "lucide-react";
+import { Clock, History, Share2, Sparkles, Link2, MessageSquare, Music2, Play, Plus, ShoppingBag, Upload, X } from "lucide-react";
 import SplitHistory from "@/components/writers/SplitHistory";
 import ImportSplits from "@/components/writers/ImportSplits";
 
@@ -43,11 +43,16 @@ export default function RoomOverview({ songId, compose, onOpen, onChanged }: { s
     onChanged();
   };
 
+  const [teasers, setTeasers] = useState<{ signed: boolean; writers: string[]; allowed: string[]; waiting: string[]; mine: boolean; onSplit: boolean } | null>(null);
   useEffect(() => {
     let alive = true;
     fetch(`/api/writers/${songId}/overview`, { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => alive && d && setO(d))
+      .catch(() => undefined);
+    fetch(`/api/writers/${songId}/teasers`, { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => alive && d && setTeasers(d))
       .catch(() => undefined);
     return () => {
       alive = false;
@@ -95,6 +100,24 @@ export default function RoomOverview({ songId, compose, onOpen, onChanged }: { s
               )}
             </div>
           ))}
+        </div>
+      )}
+      {teasers?.signed && (
+        <div className="rounded-xl bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-900 p-3 text-sm text-emerald-900 dark:text-emerald-200 flex flex-wrap items-center gap-2" data-testid="teaser-banner">
+          <Sparkles className="w-4 h-4 shrink-0" aria-hidden="true" />
+          {teasers.waiting.length === 0 ? (
+            <>
+              <span className="flex-1 min-w-[12rem]"><b>Everyone signed.</b> Let people hear it: share a 20-second teaser.</span>
+              <Link href={`/create?template=finished&song=${songId}`} className="rounded-full bg-emerald-600 text-white text-xs font-bold px-3 py-1.5" data-testid="share-teaser">Share a teaser</Link>
+            </>
+          ) : (
+            <>
+              <span className="flex-1 min-w-[12rem]"><b>Teasers on social media:</b> {teasers.allowed.length} of {teasers.writers.length} writers allowed. Everyone on the split needs to allow it.</span>
+              {teasers.onSplit && !teasers.mine && (
+                <button type="button" className="rounded-full bg-emerald-600 text-white text-xs font-bold px-3 py-1.5" disabled={!!busy} onClick={() => post(`/api/writers/${songId}/teasers`, { allow: true }, "teasers", "You've allowed 30-second teasers.")} data-testid="allow-teasers-room">Allow teasers from me</button>
+              )}
+            </>
+          )}
         </div>
       )}
       {msg && (
@@ -198,9 +221,10 @@ export default function RoomOverview({ songId, compose, onOpen, onChanged }: { s
                         <Play className="w-3.5 h-3.5 text-white" aria-hidden="true" />
                       </span>
                       <b className="w-28 text-gray-900 dark:text-white">{p.part}</b>
-                      <span className="text-gray-500 text-xs truncate">
+                      <span className="text-gray-500 text-xs truncate flex-1">
                         {p.by} · v{p.version} · {ago(p.at)}
                       </span>
+                      <Link href={`/create?template=stems&part=${p.id}`} className="text-xs font-bold text-emerald-700 dark:text-emerald-400 inline-flex items-center gap-1 shrink-0" aria-label={`Share the ${p.part}`}><Share2 className="w-3.5 h-3.5" aria-hidden="true" />Share</Link>
                     </li>
                   ))
                 : o.demos.map((d) => (

@@ -17,6 +17,7 @@ import GridStories from "@/components/grid/GridStories";
 import GridComposer, { type SavedPost } from "@/components/grid/GridComposer";
 import HomeFeed from "@/components/home/HomeFeed";
 import SuggestedPeople from "@/components/home/SuggestedPeople";
+import MilestoneCard from "@/components/create/MilestoneCard";
 import { useMe, displayName, initials, roleLabel, compactNumber, type MeProfile } from "@/lib/hooks/useMe";
 import ProBadge from "@/components/ProBadge";
 import { LiveNowStrip, LiveSidebarLink } from "@/components/home/LiveNow";
@@ -190,6 +191,11 @@ export default function HomePage() {
 
           {/* Composer (photo/video/audio/event posts) */}
           <div id="composer" />
+          <Link href="/create" data-cta="home-create-content" className="flex items-center gap-3 bg-white dark:bg-zinc-900 rounded-xl border border-gray-200 dark:border-zinc-800 shadow-sm px-4 py-3 hover:border-emerald-400 transition-colors" data-testid="home-create-content">
+            <span className="w-9 h-9 rounded-full bg-emerald-600 text-white grid place-items-center shrink-0" aria-hidden="true"><Sparkles className="w-4 h-4" /></span>
+            <span className="flex-1 min-w-0"><b className="block text-sm text-gray-900 dark:text-white">Create content</b><span className="block text-xs text-gray-500 truncate">Turn a track, a part or a drop into a clip and captions for GRID, Instagram, TikTok and X</span></span>
+            <span className="text-xs font-bold text-emerald-700 dark:text-emerald-400 shrink-0">Create →</span>
+          </Link>
           <GridComposer
             userName={myName}
             userInitial={me ? initials(myName) : ""}
@@ -230,6 +236,7 @@ export default function HomePage() {
           <InviteCard />
           <SponsoredCard />
           <OpenCollabs />
+          <MilestoneCard />
 
           <SuggestedPeople />
         </aside>
