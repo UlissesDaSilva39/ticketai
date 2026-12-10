@@ -6,6 +6,7 @@ import { sendNewMessageEmail } from "@/lib/email";
 import { notifyServer } from "@/lib/notify-server";
 import { checkRateLimit, rateLimitResponse, getClientKey } from "@/lib/rate-limit";
 import { safeMessage } from "@/lib/security/api-error";
+import { wantsNotification } from "@/lib/trust/settings";
 
 export async function POST(req: NextRequest) {
   try {
@@ -84,7 +85,7 @@ export async function POST(req: NextRequest) {
     try {
       const { data: recipientAuth } = await admin.auth.admin.getUserById(recipientId);
 
-      if (recipientAuth?.user?.email) {
+      if (recipientAuth?.user?.email && (await wantsNotification(recipientId, "message", "email"))) {
         const siteUrl = process.env.NEXT_PUBLIC_ROOT_URL || "https://GRID.org.uk";
         await sendNewMessageEmail({
           toEmail: recipientAuth.user.email,

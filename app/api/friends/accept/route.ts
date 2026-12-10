@@ -3,6 +3,7 @@ import { createServerSupabase } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { sendFriendAcceptedEmail } from "@/lib/email";
 import { notifyServer } from "@/lib/notify-server";
+import { wantsNotification } from "@/lib/trust/settings";
 
 export async function POST(req: NextRequest) {
   const supabase = await createServerSupabase();
@@ -43,7 +44,7 @@ export async function POST(req: NextRequest) {
       });
 
       // Email
-      if (senderAuth?.user?.email) {
+      if (senderAuth?.user?.email && (await wantsNotification(senderId, "friend_accepted", "email"))) {
         const siteUrl = process.env.NEXT_PUBLIC_ROOT_URL || "https://GRID.org.uk";
         await sendFriendAcceptedEmail({
           toEmail: senderAuth.user.email,

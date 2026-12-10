@@ -3,6 +3,8 @@
 //   const n = await entitlement(userId, "groups_owned");
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getTier, type Tier } from "@/lib/pro";
+import { liveChanges, joinedAt } from "@/lib/trust/terms-store";
+import { applyChanges } from "@/lib/trust/terms-core";
 import { FEATURES, defaultsFor, isFeatureKey, type Entitlements, type FeatureKey, type FeatureValue } from "./catalog";
 
 type Override = { plan: Tier; feature_key: string; value: unknown; enabled: boolean };
@@ -39,9 +41,23 @@ export async function entitlementsForTier(tier: Tier): Promise<Entitlements> {
   return out as Entitlements;
 }
 
+/** A plan's values with scheduled fee changes applied (new members get the new value once it starts). */
+async function withTerms(tier: Tier, base: Entitlements, userId: string | null): Promise<Entitlements> {
+  const changes = (await liveChanges().catch(() => [])).filter((c) => c.plan === tier && c.subject in base);
+  if (!changes.length) return base;
+  // Members who joined before a change keep the old value for 12 months after it starts.
+  const joined = userId ? await joinedAt(userId).catch(() => null) : null;
+  return applyChanges(base, tier, changes, joined);
+}
+
 export async function getEntitlements(userId: string): Promise<{ tier: Tier; features: Entitlements }> {
   const tier = await getTier(userId).catch(() => "free" as Tier);
-  return { tier, features: await entitlementsForTier(tier) };
+  return { tier, features: await withTerms(tier, await entitlementsForTier(tier), userId) };
+}
+
+/** A plan's values for someone joining today (scheduled changes that have started apply). */
+export async function entitlementsForNewMember(tier: Tier): Promise<Entitlements> {
+  return withTerms(tier, await entitlementsForTier(tier), null);
 }
 
 export async function entitlement<K extends FeatureKey>(userId: string, key: K): Promise<FeatureValue<K>> {

@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Banknote, Disc3, Layers, CircleCheck, Crown, Gift, HandCoins, Headphones, Landmark, ShieldCheck, ShoppingBag, Stamp, Wallet } from "lucide-react";
+import TermsBanner from "@/components/trust/TermsBanner";
 
 type Source = "marketplace" | "licensing" | "live" | "reviews" | "tips" | "backstage" | "services" | "remix" | "compose";
 type Data = {
@@ -89,6 +90,7 @@ export default function Earnings() {
           <p className="text-xs font-bold uppercase tracking-wide text-emerald-700 dark:text-emerald-400 inline-flex items-center gap-1.5"><Wallet className="w-3.5 h-3.5" aria-hidden="true" /> Earnings</p>
           <h1 className="text-3xl sm:text-4xl font-bold text-gray-900 dark:text-white mt-1">Everything you earn on GRID, in one place</h1>
         </header>
+        <TermsBanner only="fees" />
         {note && (
           <p role={note.ok ? "status" : "alert"} className={`flex items-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold ${note.ok ? "bg-emerald-50 dark:bg-emerald-900/30 text-emerald-900 dark:text-emerald-200" : "bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300"}`}>
             {note.ok && <CircleCheck className="w-5 h-5 text-emerald-600 flex-none" aria-hidden="true" />} {note.text}
