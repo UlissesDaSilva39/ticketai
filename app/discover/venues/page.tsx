@@ -1,79 +1,28 @@
-﻿'use client'
-import { useState, useEffect } from 'react'
-import Link from 'next/link'
+import type { Metadata } from "next";
+import { parseFilters } from "@/lib/discover/core";
+import { discoverVenueMembers, discoverVenuePlaces } from "@/lib/discover/server";
+import { followingSet, viewer } from "@/lib/discover/viewer";
+import { Empty, Frame, Hero, SearchBar, Tabs } from "@/components/discover/Shell";
+import { PersonTile, PlaceTile } from "@/components/discover/Cards";
 
-export default function DiscoverVenuesPage() {
-  const [venues, setVenues] = useState<any[]>([])
-  const [search, setSearch] = useState('London')
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
+export const metadata: Metadata = { title: "Venues on GRID", description: "Clubs, bars and halls on GRID, with what's on next." };
+export const dynamic = "force-dynamic";
 
-  const fetchVenues = async (query: string) => {
-    setLoading(true)
-    setError('')
-    try {
-      const res = await fetch(`/api/venues?keyword=${query}`)
-      const data = await res.json()
-      if (data.error) {
-        setError(data.error)
-        setVenues([])
-      } else {
-        setVenues(data.venues || [])
-      }
-    } catch (e) {
-      setError('Failed to load venues')
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  useEffect(() => { fetchVenues('London') }, [])
-
+export default async function DiscoverVenues({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const f = parseFilters(await searchParams);
+  const [v, members, places] = await Promise.all([viewer(), discoverVenueMembers(f).catch(() => []), discoverVenuePlaces(f).catch(() => [])]);
+  const following = await followingSet(v.userId, members.map((p) => p.id));
   return (
-    <div className="max-w-7xl mx-auto px-6 py-12">
-      <div className="mb-8">
-        <h1 className="text-4xl font-bold mb-2 text-gray-900 dark:text-gray-100">Discover venues</h1>
-        <p className="text-gray-600 dark:text-gray-400">Browse real venues and clubs powered by Ticketmaster.</p>
-      </div>
-
-      <form onSubmit={(e) => { e.preventDefault(); fetchVenues(search); }} className="mb-8 flex gap-2 max-w-md">
-        <input 
-          type="text" value={search} onChange={(e) => setSearch(e.target.value)}
-          placeholder="Search by city (e.g. London, Berlin)..."
-          className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-black"
-        />
-        <button type="submit" className="px-6 py-2 bg-black text-white font-semibold rounded-lg hover:bg-gray-800">
-          Search
-        </button>
-      </form>
-
-      {error && (
-        <div className="bg-red-50 text-red-600 p-4 rounded-lg mb-6 border border-red-100">
-          <strong>Error:</strong> {error}
-        </div>
+    <Frame kind="venues" f={f} signedIn={v.signedIn}>
+      <Hero kind="venues" f={f} />
+      <Tabs kind="venues" f={f} />
+      <SearchBar kind="venues" f={f} placeholder="Search venues" chips={["Pro"]} />
+      {members.length === 0 && places.length === 0 ? <Empty text="No venues match yet" cta="List my venue" href="/venues/join" /> : (
+        <>
+          {members.length > 0 && <ul className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4" aria-label="Venues on GRID">{members.map((p) => <PersonTile key={p.id} p={p} kind="venues" signedIn={v.signedIn} following={following.has(p.id)} />)}</ul>}
+          {places.length > 0 && <section aria-label="Venue listings"><h2 className="font-bold text-gray-900 dark:text-white mb-2">Venue listings</h2><ul className="space-y-3">{places.map((p) => <PlaceTile key={p.id} v={p} />)}</ul></section>}
+        </>
       )}
-
-      {loading ? (
-        <div className="text-center py-20 text-gray-500 dark:text-gray-400">Loading venues...</div>
-      ) : venues.length === 0 ? (
-        <div className="text-center py-20 text-gray-500 dark:text-gray-400">
-          No venues found for "{search}". Try "London" or "Manchester".
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-          {venues.map((venue: any) => (
-            <Link key={venue.id} href={`/venues/${venue.id}`} className="group border border-gray-200 dark:border-gray-800 rounded-xl overflow-hidden hover:shadow-lg transition-all bg-white dark:bg-gray-900">
-              <div className="h-48 bg-gray-100 dark:bg-gray-800 relative">
-                <img src={venue.image} alt={venue.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
-              </div>
-              <div className="p-5">
-                <h3 className="text-lg font-bold text-gray-900 dark:text-gray-100 group-hover:underline line-clamp-1">{venue.name}</h3>
-                <p className="text-sm text-gray-600 dark:text-gray-400">{venue.city}</p>
-              </div>
-            </Link>
-          ))}
-        </div>
-      )}
-    </div>
-  )
+    </Frame>
+  );
 }
