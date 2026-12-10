@@ -4,6 +4,7 @@ import HelpLink from "@/components/help/HelpLink";
 import { useState } from "react";
 import { Check, Rocket, X } from "lucide-react";
 import { PROMO_KINDS, PROMO_PLANS, type PromoKind, type PromoPlan } from "@/lib/promote/catalog";
+import { perDay, plansFor } from "@/lib/promote/boost-core";
 
 const fmt = (p: number) => `£${(p / 100).toFixed(2)}`;
 
@@ -25,7 +26,7 @@ export default function PromoteButton({
   promotedUntil?: string | null;
 }) {
   const [open, setOpen] = useState(false);
-  const [plan, setPlan] = useState<PromoPlan>("3d");
+  const [plan, setPlan] = useState<PromoPlan>(kind === "live" ? "1d" : "3d");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -85,7 +86,7 @@ export default function PromoteButton({
 
             <fieldset className="mt-5 space-y-2">
               <legend className="sr-only">How long</legend>
-              {PROMO_PLANS.map((p) => (
+              {plansFor(kind).map((p) => (
                 <label
                   key={p.id}
                   className={`flex items-center justify-between gap-3 p-4 rounded-xl border-2 cursor-pointer transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-emerald-500 ${plan === p.id ? "border-emerald-600 bg-emerald-50 dark:bg-emerald-900/20" : "border-gray-200 dark:border-zinc-700 hover:border-emerald-400"}`}
@@ -100,7 +101,7 @@ export default function PromoteButton({
                       {p.tag && <span className="text-xs font-bold text-emerald-700 dark:text-emerald-400">{p.tag}</span>}
                     </span>
                   </span>
-                  <span className="font-bold text-gray-900 dark:text-white">{fmt(p.pence)}</span>
+                  <span className="text-right"><span className="block font-bold text-gray-900 dark:text-white">{fmt(p.pence)}</span>{p.days > 1 && <span className="block text-xs text-gray-500">{perDay(p)}</span>}</span>
                 </label>
               ))}
             </fieldset>

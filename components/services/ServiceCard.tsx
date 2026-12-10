@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Headphones, MapPin, Music2, Rocket, Sliders, Star } from "lucide-react";
 import { CATEGORIES, gbp, type ServiceCategory } from "@/lib/services/catalog";
+import PromoSeen from "@/components/promote/PromoSeen";
 
 export type ServiceCardData = {
   id: string;
@@ -32,7 +33,7 @@ export default function ServiceCard({ s }: { s: ServiceCardData }) {
           <Icon className="w-12 h-12 text-white/80" aria-hidden="true" />
         )}
         <span className="absolute top-2 left-2 px-2 py-0.5 rounded-full bg-black/60 backdrop-blur text-white text-[11px] font-bold">{s.specialty}</span>
-        {s.promoted && <span className="absolute top-2 right-2 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-black/60 backdrop-blur text-white text-[11px] font-bold"><Rocket className="w-3 h-3" aria-hidden="true" /> Promoted</span>}
+        {s.promoted && <><span className="absolute top-2 right-2 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-black/60 backdrop-blur text-white text-[11px] font-bold"><Rocket className="w-3 h-3" aria-hidden="true" /> Promoted</span><PromoSeen kind="service" id={s.id} /></>}
       </div>
       <div className="p-4 flex flex-col flex-1">
         <div className="flex items-center gap-2 text-xs text-gray-500">

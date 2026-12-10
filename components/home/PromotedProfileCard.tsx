@@ -4,6 +4,7 @@
 import Link from "next/link";
 import { BadgeCheck, Rocket } from "lucide-react";
 import FollowButton from "@/components/FollowButton";
+import PromoSeen from "@/components/promote/PromoSeen";
 
 export type PromotedProfile = { id: string; name: string; username: string; avatar: string | null; cover: string | null; line: string; followers: number };
 
@@ -16,7 +17,7 @@ export default function PromotedProfileCard({ p, signedIn }: { p: PromotedProfil
           // eslint-disable-next-line @next/next/no-img-element
           <img src={p.cover} alt="" className="absolute inset-0 w-full h-full object-cover" />
         )}
-        <span className="absolute top-2 left-3 inline-flex items-center gap-1 rounded bg-white/90 text-emerald-800 text-[10px] font-bold uppercase tracking-wide px-1.5 py-0.5"><Rocket className="w-3 h-3" aria-hidden="true" />Promoted</span>
+        <span className="absolute top-2 left-3 inline-flex items-center gap-1 rounded bg-white/90 text-emerald-800 text-[10px] font-bold uppercase tracking-wide px-1.5 py-0.5"><Rocket className="w-3 h-3" aria-hidden="true" />Promoted</span><PromoSeen kind="profile" id={p.id} />
       </div>
       <div className="px-5 pb-4 flex flex-wrap items-start gap-x-4 gap-y-2">
         <Link href={`/u/${p.username}`} className="relative z-10 -mt-8 w-16 h-16 rounded-full ring-4 ring-white dark:ring-zinc-900 overflow-hidden bg-emerald-800 text-white font-bold text-xl grid place-items-center shrink-0">

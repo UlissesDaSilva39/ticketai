@@ -8,6 +8,7 @@ import { CONDITIONS, DEPARTMENTS, conditionLabel, departmentById } from "@/lib/g
 import { clearRecent, readRecent, type RecentGear } from "@/lib/gear/recent";
 import DeptIcon from "./DeptIcon";
 import { PromoBanner, ProtectionModal, SellNudge } from "./GearPromos";
+import PromoSeen from "@/components/promote/PromoSeen";
 
 // GRID Marketplace: Gear. Sections, search, filters and results.
 type Gear = {
@@ -70,7 +71,7 @@ export function GearCard({ g }: { g: Gear }) {
         </div>
         {pctOff(g) > 0 && <span className="absolute bottom-2 right-2 px-2 py-0.5 rounded-full text-[11px] font-bold bg-red-600 text-white">−{pctOff(g)}%</span>}
         {!g.mine && <SaveHeart id={g.id} initial={!!g.saved} />}
-        {g.promoted && <span className="absolute bottom-2 left-2 px-2 py-0.5 rounded-full bg-amber-400 text-[11px] font-bold text-gray-900">Promoted</span>}
+        {g.promoted && <><span className="absolute bottom-2 left-2 px-2 py-0.5 rounded-full bg-amber-400 text-[11px] font-bold text-gray-900">Promoted</span><PromoSeen kind="listing" id={g.id} /></>}
       </div>
       <div className="p-3 flex-1 flex flex-col">
         <p className="text-sm font-bold text-gray-900 dark:text-white line-clamp-2 group-hover:text-emerald-700 dark:group-hover:text-emerald-400">{g.title}</p>
