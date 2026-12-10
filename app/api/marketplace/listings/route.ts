@@ -5,6 +5,7 @@ import { rateLimit } from "@/lib/rate-limit";
 import { promotedIds } from "@/lib/promote/server";
 import { sellerFeeRate } from "@/lib/fees";
 import { DOWNLOADABLE, MAX_PRICE_PENCE, MIN_PRICE_PENCE, isKind } from "@/lib/marketplace";
+import { ratingsFor } from "@/lib/reviews/server";
 import { misleadingPriceClaim } from "@/lib/pricing/claims";
 import { sellerFeeRates } from "@/lib/pricing/seller-fees";
 
@@ -61,6 +62,8 @@ export async function GET(req: NextRequest) {
   // Each seller's GRID fee (5% with Premium, else 10%), from the same plan engine checkout uses.
   const rates = await sellerFeeRates(sellerIds);
 
+  // Seller ratings from verified reviews.
+  const ratings = await ratingsFor(sellerIds).catch(() => new Map());
   let owned = new Set<string>();
   let orderByListing = new Map<string, string>();
   if (user && rows?.length) {
@@ -87,7 +90,7 @@ export async function GET(req: NextRequest) {
         coverUrl: r.cover_url,
         salesCount: r.sales_count,
         createdAt: r.created_at,
-        seller: { id: r.seller_id, name: nameOf(s), username: s?.username ?? null },
+        seller: { id: r.seller_id, name: nameOf(s), username: s?.username ?? null, rating: ratings.get(r.seller_id)?.seller.count ? { avg: ratings.get(r.seller_id)!.seller.avg, count: ratings.get(r.seller_id)!.seller.count, topRated: ratings.get(r.seller_id)!.seller.topRated } : null },
         mine: user?.id === r.seller_id,
         promoted: promotedSet.has(r.id),
         feeRate: rates.get(r.seller_id) ?? sellerFeeRate(null),

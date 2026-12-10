@@ -28,7 +28,7 @@ type Listing = {
   coverUrl: string | null;
   salesCount: number;
   createdAt: string;
-  seller: { id: string; name: string; username: string | null };
+  seller: { id: string; name: string; username: string | null; rating?: { avg: number; count: number; topRated: boolean } | null };
   mine: boolean;
   promoted?: boolean;
   feeRate?: number;
@@ -262,6 +262,7 @@ function Marketplace() {
                   <h3 className="font-bold text-gray-900 dark:text-white text-base truncate">{p.title}</h3>
                   <p className="text-sm text-gray-500 mt-0.5">
                     by {p.seller.username ? <Link href={`/u/${p.seller.username}`} className="hover:underline">{p.seller.name}</Link> : p.seller.name}
+                    {p.seller.rating && <span className="ml-1.5 inline-flex items-center gap-0.5 text-xs font-semibold text-gray-700 dark:text-gray-300" data-testid="seller-rating"><span className="text-amber-500" aria-hidden="true">★</span>{p.seller.rating.avg.toFixed(1)} ({p.seller.rating.count}){p.seller.rating.topRated && <span className="ml-1 rounded-full bg-amber-100 text-amber-900 px-1.5 text-[10px] font-bold">Top rated</span>}</span>}
                   </p>
                   <div className="flex justify-between items-end mt-4 pt-4 border-t border-gray-100 dark:border-zinc-800">
                     <div>

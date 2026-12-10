@@ -1,4 +1,5 @@
 import { writerLicenceIncome } from "@/lib/writers/licensing";
+import { writerMerchIncome } from "@/lib/writers/merch";
 import { remixLicenceIncome } from "@/lib/remix/licensing";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { effectiveRelease, type HeldOrder } from "@/lib/gear/catalog";
@@ -79,14 +80,30 @@ export async function sellerBalance(db: SupabaseClient, sellerId: string): Promi
     console.error("[sellerBalance] licence splits:", e instanceof Error ? e.message : e);
     licenceDeals = [];
   }
+  // Merch linked to a Writers/Compose Room song with sharing on: split by the signed split sheet.
+  let marketOrders = orders ?? [];
+  let merchShares: { id: string; listing_id: string; amount_pence: number; paid_at: string | null }[] = [];
+  try {
+    const mi = await writerMerchIncome(db, sellerId, marketOrders.map((o) => ({ id: o.id, listing_id: o.listing_id, amount_pence: o.amount_pence, paid_at: o.paid_at ?? null })));
+    if (mi) {
+      const mine = new Map(mi.own.map((o) => [o.id, o.amount_pence]));
+      marketOrders = marketOrders.filter((o) => mine.has(o.id)).map((o) => ({ ...o, amount_pence: mine.get(o.id)! }));
+      merchShares = mi.extra;
+    }
+  } catch (e) {
+    // Couldn't work out merch splits right now: hold marketplace income back rather than over-pay.
+    console.error("[sellerBalance] merch splits:", e instanceof Error ? e.message : e);
+    marketOrders = [];
+  }
   const gifts = giftsRes.error
     ? []
     : (giftsRes.data ?? []).map((g) => ({ id: g.id, listing_id: g.stream_id, amount_pence: g.host_earn_pence, paid_at: g.created_at, source: "live" as const }));
   const paid = [
     // Gear payments are held until the buyer has the item: they only count once released.
-    ...(orders ?? [])
+    ...marketOrders
       .map((o) => ({ id: o.id, listing_id: o.listing_id, amount_pence: o.amount_pence, paid_at: effectiveRelease({ ...o, held: !!(o as { held?: boolean }).held } as HeldOrder), source: "marketplace" as const }))
       .filter((o) => o.paid_at !== null),
+    ...merchShares.map((o) => ({ ...o, source: "marketplace" as const })),
     ...licenceDeals.map((o) => ({ ...o, source: "licensing" as const })),
     ...gifts,
     ...extra,

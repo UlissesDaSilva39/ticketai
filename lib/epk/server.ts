@@ -5,6 +5,7 @@ import { getEntitlements } from "@/lib/entitlements/server";
 import { hiddenUserIds } from "@/lib/privacy/blocks";
 import { cachedPublic } from "@/lib/cache/public-pages";
 import { BOOKER_ROLES, epkChecks, strength, type Check, type Highlight } from "./core";
+import { ratingsFor } from "@/lib/reviews/server";
 import { withBuyerFee } from "@/lib/services/catalog";
 
 type Row = Record<string, unknown>;
@@ -83,8 +84,10 @@ async function buildEpk(username: string, viewerId: string | null): Promise<Epk 
   const name = displayName(p);
   const links = LINKS.filter((l) => typeof p[l.key] === "string" && String(p[l.key]).trim()).map((l) => ({ ...l, href: toHref(l.key, String(p[l.key]).trim()) }));
   const svc = services.map((s) => ({ id: s.id as string, title: s.title as string, fromPence: pkgMin(s.packages), rating: Number(s.rating_count) > 0 ? Number(s.rating_avg) : null, reviews: Number(s.rating_count) || 0 }));
-  const reviews = services.reduce((t, s) => t + (Number(s.rating_count) || 0), 0);
-  const rating = reviews ? services.reduce((t, s) => t + Number(s.rating_avg) * (Number(s.rating_count) || 0), 0) / reviews : null;
+  // Overall seller rating from every verified review (gear, beats, merch, licences, stems, Compose Room and services).
+  const all = (await ratingsFor([id]).catch(() => new Map())).get(id)?.seller;
+  const reviews = all?.count || services.reduce((t, s) => t + (Number(s.rating_count) || 0), 0);
+  const rating = all?.count ? all.avg : reviews ? services.reduce((t, s) => t + Number(s.rating_avg) * (Number(s.rating_count) || 0), 0) / reviews : null;
   const minLic = (l: Row) => { const v = [l.price_creator, l.price_commercial, l.price_sync].map(Number).filter((n) => n > 0); return v.length ? Math.min(...v) : null; };
   const gbp = (n: number) => `£${(n / 100).toFixed(n % 100 ? 2 : 0)}`;
   const tracks: Epk["tracks"] = [

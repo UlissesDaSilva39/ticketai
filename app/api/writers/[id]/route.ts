@@ -31,7 +31,22 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
   if (!canWork(a)) {
     const ppl = await people([song.owner_id as string]);
     const mine = rows.find((r) => r.user_id === user.id);
-    return NextResponse.json({ invitedOnly: true, song: { id, title: song.title, genre: song.genre }, owner: ppl.get(song.owner_id as string), role: mine?.role ?? null });
+    // An invite can carry a proposed split: show what they'd get and who else is on it.
+    let proposal = null;
+    if (mine?.proposal_id) {
+      const { data: p } = await createAdminClient().from("writer_split_proposals").select("id, created_by, shares, status").eq("id", mine.proposal_id).maybeSingle();
+      if (p && p.status === "open") {
+        const shares = (p.shares ?? []) as { userId: string; role: string; pct: number }[];
+        const names = await people([...shares.map((x) => x.userId), p.created_by as string]);
+        proposal = {
+          by: names.get(p.created_by as string)?.name ?? "A writer",
+          myPct: shares.find((x) => x.userId === user.id)?.pct ?? null,
+          shares: shares.map((x) => ({ id: x.userId, name: names.get(x.userId)?.name ?? "A writer", role: x.role, pct: x.pct, me: x.userId === user.id })),
+          counter: mine.counter_pct !== null && mine.counter_pct !== undefined ? { pct: Number(mine.counter_pct), note: (mine.counter_note as string) ?? null } : null,
+        };
+      }
+    }
+    return NextResponse.json({ invitedOnly: true, song: { id, title: song.title, genre: song.genre }, owner: ppl.get(song.owner_id as string), role: mine?.role ?? null, proposal });
   }
   const admin = createAdminClient();
   const [agreements, wlRes] = await Promise.all([

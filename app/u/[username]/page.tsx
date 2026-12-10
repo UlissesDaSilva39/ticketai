@@ -24,6 +24,7 @@ import MyPromotions from "@/components/promote/MyPromotions";
 import { myPromotions } from "@/lib/promote/server";
 import { profileExtras, publicName, publicProfile, similarFor } from "@/lib/profile/server";
 import type { Event } from "@/lib/types";
+import ReviewsSection from "@/components/reviews/ReviewsSection";
 
 export const dynamic = "force-dynamic";
 
@@ -223,6 +224,8 @@ export default async function PublicProfilePage({ params, searchParams }: { para
               </div>
             </section>
           )}
+
+          {block !== "i_blocked" && <div id="reviews" className="scroll-mt-20"><ReviewsSection personId={profile.id} ownerName={name} viewerId={user?.id ?? null} card={card} /></div>}
 
           <section id="posts" className={`${card} p-5 scroll-mt-20`} data-testid="profile-posts">
             <h2 className={h2}>Posts</h2>
