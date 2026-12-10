@@ -9,6 +9,8 @@ import { WRITER_ROLES, checkShares, roleName, type WriterRole } from "@/lib/writ
 import { Face, Faces, type Who } from "@/components/writers/Avatars";
 import AgreementsTab, { type AgreementRow } from "./AgreementsTab";
 import LicenseTab from "./LicenseTab";
+import PartsTab from "@/components/compose/PartsTab";
+import { Layers } from "lucide-react";
 
 type Member = Who & { role: string; status: string };
 type Share = Who & { role: string; pct: number; pro: string | null; ipi: string | null; signedAt: string | null; typedName: string | null };
@@ -24,18 +26,21 @@ type Room = {
   agreements?: AgreementRow[];
   listing?: { id: string; status: string; artistName: string; prices: { creator: number | null; commercial: number | null; sync: number | null }; sales: number; myEarnedPence: number; totalPence: number; leadId: string } | null;
 };
-type Tab = "lyrics" | "demos" | "splits" | "agreements" | "license";
+type Tab = "lyrics" | "demos" | "parts" | "splits" | "agreements" | "license";
 
 const card = "bg-white dark:bg-zinc-900 rounded-xl border border-gray-200 dark:border-zinc-800 shadow-sm";
 const input = "rounded-lg border border-gray-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-2 py-1.5 text-sm text-gray-900 dark:text-white";
 const when = (iso: string) => { const m = Math.max(1, Math.round((Date.now() - Date.parse(iso)) / 60000)); return m < 60 ? `${m}m` : m < 1440 ? `${Math.round(m / 60)}h` : new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short" }); };
 
-export default function SongRoom({ id }: { id: string }) {
+/** A Writers Room song, or (mode "compose") a Compose Room track: same splits, agreements and licensing, with Parts instead of lyrics. */
+export default function SongRoom({ id, mode = "song" }: { id: string; mode?: "song" | "compose" }) {
+  const compose = mode === "compose";
+  const home = compose ? "/compose" : "/writers";
   const router = useRouter();
   const sp = useSearchParams();
   const [r, setR] = useState<Room | null>(null);
   const [missing, setMissing] = useState(false);
-  const [tab, setTab] = useState<Tab>((sp.get("tab") as Tab) || "lyrics");
+  const [tab, setTab] = useState<Tab>((sp.get("tab") as Tab) || (compose ? "parts" : "lyrics"));
   const [inviteOpen, setInviteOpen] = useState(sp.get("invite") === "1");
   const [note, setNote] = useState<{ ok: boolean; text: string; href?: string } | null>(null);
 
@@ -46,10 +51,10 @@ export default function SongRoom({ id }: { id: string }) {
   }, [id]);
   useEffect(() => { const t = setTimeout(() => void load(), 0); return () => clearTimeout(t); }, [load]);
 
-  if (missing) return <div className={`${card} p-8 text-center`}><p className="font-bold text-gray-900 dark:text-white">Song not found</p><p className="text-sm text-gray-500 mt-1">It may have been removed, or you&apos;re not one of its writers.</p><Link href="/writers" className="mt-3 inline-block text-sm font-bold text-emerald-700">← Writers Room</Link></div>;
+  if (missing) return <div className={`${card} p-8 text-center`}><p className="font-bold text-gray-900 dark:text-white">{compose ? "Track" : "Song"} not found</p><p className="text-sm text-gray-500 mt-1">It may have been removed, or you&apos;re not one of its {compose ? "composers" : "writers"}.</p><Link href={home} className="mt-3 inline-block text-sm font-bold text-emerald-700">← {compose ? "Compose Room" : "Writers Room"}</Link></div>;
   if (!r) return <div className={`${card} h-40 animate-pulse`} />;
 
-  if (r.invitedOnly) return <InvitedView r={r} onDone={(accepted) => (accepted ? void load() : router.push("/writers"))} />;
+  if (r.invitedOnly) return <InvitedView r={r} onDone={(accepted) => (accepted ? void load() : router.push(home))} />;
 
   const writers: Who[] = [r.owner!, ...(r.members ?? []).filter((m) => m.status === "active")].filter(Boolean);
   const flash = (ok: boolean, text: string, href?: string) => { setNote({ ok, text, href }); setTimeout(() => setNote(null), href ? 10000 : 4000); };
@@ -57,12 +62,14 @@ export default function SongRoom({ id }: { id: string }) {
   async function share() {
     const res = await fetch(`/api/writers/${id}/share`, { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" }).catch(() => null);
     const j = res ? await res.json().catch(() => ({})) : {};
-    flash(!!res?.ok, res?.ok ? "Shared to your feed. Lyrics and demos stay private." : j.error || "Couldn't share.", res?.ok && j.postId ? `/post/${j.postId}` : undefined);
+    flash(!!res?.ok, res?.ok ? (compose ? "Shared to your feed. Parts stay private." : "Shared to your feed. Lyrics and demos stay private.") : j.error || "Couldn't share.", res?.ok && j.postId ? `/post/${j.postId}` : undefined);
   }
 
   const TABS: { id: Tab; label: string; Icon: typeof PenLine }[] = [
-    { id: "lyrics", label: "Lyrics & notes", Icon: PenLine },
-    { id: "demos", label: "Demos & stems", Icon: Upload },
+    ...(compose ? [{ id: "parts" as Tab, label: "Parts", Icon: Layers }] : [
+      { id: "lyrics" as Tab, label: "Lyrics & notes", Icon: PenLine },
+      { id: "demos" as Tab, label: "Demos & stems", Icon: Upload },
+    ]),
     { id: "splits", label: "Split sheet", Icon: Check },
     { id: "agreements", label: "Agreements", Icon: FileSignature },
     { id: "license", label: "License & earn", Icon: BadgePoundSterling },
@@ -70,13 +77,13 @@ export default function SongRoom({ id }: { id: string }) {
 
   return (
     <div className="space-y-4">
-      <Link href="/writers" className="inline-flex items-center gap-1 text-sm font-bold text-emerald-700 dark:text-emerald-400 hover:underline"><ArrowLeft className="w-4 h-4" aria-hidden="true" />Writers Room</Link>
+      <Link href={home} className="inline-flex items-center gap-1 text-sm font-bold text-emerald-700 dark:text-emerald-400 hover:underline"><ArrowLeft className="w-4 h-4" aria-hidden="true" />{compose ? "Compose Room" : "Writers Room"}</Link>
       <section className={`${card} p-5 flex flex-wrap items-center gap-4`} data-testid="room-header">
         <span className="w-16 h-16 rounded-xl bg-gradient-to-br from-sky-400 to-indigo-700 grid place-items-center shrink-0"><Music2 className="w-7 h-7 text-white" aria-hidden="true" /></span>
         <span className="flex-1 min-w-[12rem]">
-          <p className="text-xs font-bold uppercase text-emerald-700 dark:text-emerald-400">Song room</p>
+          <p className="text-xs font-bold uppercase text-emerald-700 dark:text-emerald-400">{compose ? "Track room" : "Song room"}</p>
           <h1 className="text-2xl font-bold text-gray-900 dark:text-white">{r.song.title}</h1>
-          <p className="text-sm text-gray-500 flex flex-wrap items-center gap-2">{[r.song.genre, r.song.bpm ? `${r.song.bpm} BPM` : null, r.song.key].filter(Boolean).join(" · ")}<Faces people={writers} max={6} /><span>{writers.length} writer{writers.length === 1 ? "" : "s"}</span></p>
+          <p className="text-sm text-gray-500 flex flex-wrap items-center gap-2">{[r.song.genre, r.song.bpm ? `${r.song.bpm} BPM` : null, r.song.key].filter(Boolean).join(" · ")}<Faces people={writers} max={6} /><span>{writers.length} {compose ? "composer" : "writer"}{writers.length === 1 ? "" : "s"}</span></p>
         </span>
         <span className="flex flex-wrap gap-2">
           <button type="button" onClick={share} className="rounded-full border border-gray-300 dark:border-zinc-700 text-sm font-bold px-4 py-2 inline-flex items-center gap-1 hover:border-emerald-500"><Share2 className="w-4 h-4" aria-hidden="true" />Share to feed</button>
@@ -98,22 +105,23 @@ export default function SongRoom({ id }: { id: string }) {
 
       <div className="grid grid-cols-12 gap-4">
         <div className="col-span-12 lg:col-span-8 min-w-0">
-          {tab === "lyrics" && <Lyrics r={r} onSaved={load} />}
-          {tab === "demos" && <Demos r={r} onSaved={load} />}
+          {tab === "parts" && compose && <PartsTab songId={id} meId={r.me!.id} isOwner={!!r.me?.isOwner} onChanged={load} />}
+          {tab === "lyrics" && !compose && <Lyrics r={r} onSaved={load} />}
+          {tab === "demos" && !compose && <Demos r={r} onSaved={load} />}
           {tab === "splits" && <Splits r={r} writers={writers} onSaved={load} />}
           {tab === "agreements" && <AgreementsTab songId={id} rows={r.agreements ?? []} sheetSigned={r.sheet?.status === "signed"} sheetVersion={r.sheet?.version ?? null} writers={writers} meId={r.me!.id} openId={sp.get("a")} onChanged={load} />}
           {tab === "license" && <LicenseTab songId={id} isLead={!!r.me?.isOwner} leadName={r.owner?.name ?? "The Lead Writer"} stage={r.song.stage ?? "writing"} sheetSigned={r.sheet?.status === "signed"}
             shares={(r.sheet?.shares ?? []).map((x) => ({ id: x.id, name: x.name, pct: x.pct }))}
             agreementSigned={(r.agreements ?? []).some((x) => x.template === "cowrite" && x.status === "signed" && x.sheetVersion === r.sheet?.version && r.sheet?.status === "signed")}
-            demos={(r.demos ?? []).map((d) => ({ id: d.id, title: d.title }))} listing={r.listing ?? null} defaultArtist={writers.map((w) => w.name).join(" & ")} onChanged={load} />}
+            demos={(r.demos ?? []).map((d) => ({ id: d.id, title: d.title }))} listing={r.listing ?? null} defaultArtist={writers.map((w) => w.name).join(" & ")} onChanged={load} recordingHint={compose ? "A full mix is uploaded in Parts" : undefined} />}
         </div>
         <aside className="col-span-12 lg:col-span-4 space-y-4 min-w-0">
-          <Notes r={r} onSaved={load} />
-          <WritersList r={r} onInvite={() => setInviteOpen(true)} />
+          <Notes r={r} onSaved={load} compose={compose} />
+          <WritersList r={r} onInvite={() => setInviteOpen(true)} compose={compose} />
         </aside>
       </div>
 
-      {inviteOpen && <InviteDialog id={id} onClose={() => setInviteOpen(false)} onSent={() => { setInviteOpen(false); flash(true, "Invite sent. They'll get a notification."); void load(); }} />}
+      {inviteOpen && <InviteDialog id={id} compose={compose} onClose={() => setInviteOpen(false)} onSent={() => { setInviteOpen(false); flash(true, "Invite sent. They'll get a notification."); void load(); }} />}
     </div>
   );
 }
@@ -326,7 +334,7 @@ function Splits({ r, writers, onSaved }: { r: Room; writers: Who[]; onSaved: () 
   );
 }
 
-function Notes({ r, onSaved }: { r: Room; onSaved: () => void }) {
+function Notes({ r, onSaved, compose = false }: { r: Room; onSaved: () => void; compose?: boolean }) {
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   async function post(e: React.FormEvent) {
@@ -340,7 +348,7 @@ function Notes({ r, onSaved }: { r: Room; onSaved: () => void }) {
   return (
     <section className={`${card} p-4`} data-testid="room-notes">
       <h2 className="font-bold text-gray-900 dark:text-white inline-flex items-center gap-1.5"><MessageSquare className="w-4 h-4 text-emerald-600" aria-hidden="true" />Notes &amp; activity</h2>
-      <form onSubmit={post} className="mt-2 flex gap-2"><input value={text} onChange={(e) => setText(e.target.value)} maxLength={2000} placeholder="Leave a note for your co-writers" aria-label="Note" className={`${input} flex-1`} /><button type="submit" disabled={busy || !text.trim()} className="rounded-full bg-emerald-600 text-white text-xs font-bold px-3 disabled:opacity-50">Post</button></form>
+      <form onSubmit={post} className="mt-2 flex gap-2"><input value={text} onChange={(e) => setText(e.target.value)} maxLength={2000} placeholder={compose ? "Leave a note for your co-composers" : "Leave a note for your co-writers"} aria-label="Note" className={`${input} flex-1`} /><button type="submit" disabled={busy || !text.trim()} className="rounded-full bg-emerald-600 text-white text-xs font-bold px-3 disabled:opacity-50">Post</button></form>
       <ul className="mt-3 space-y-2 max-h-96 overflow-y-auto">
         {(r.notes ?? []).map((n) => (
           <li key={n.id} className={`text-sm ${n.kind === "note" ? "rounded-lg bg-gray-50 dark:bg-zinc-800 p-2" : "text-gray-600 dark:text-gray-400"}`}>
@@ -352,22 +360,22 @@ function Notes({ r, onSaved }: { r: Room; onSaved: () => void }) {
   );
 }
 
-function WritersList({ r, onInvite }: { r: Room; onInvite: () => void }) {
+function WritersList({ r, onInvite, compose = false }: { r: Room; onInvite: () => void; compose?: boolean }) {
   return (
     <section className={`${card} p-4`} data-testid="room-writers">
-      <h2 className="font-bold text-gray-900 dark:text-white">Writers</h2>
+      <h2 className="font-bold text-gray-900 dark:text-white">{compose ? "Composers" : "Writers"}</h2>
       <ul className="mt-2 space-y-2">
-        {r.owner && <li className="flex items-center gap-2 text-sm"><Face p={r.owner} size="w-8 h-8 text-[10px]" /><span className="flex-1"><b className="text-gray-900 dark:text-white">{r.owner.name}</b><span className="block text-xs text-gray-500">Started the song</span></span></li>}
+        {r.owner && <li className="flex items-center gap-2 text-sm"><Face p={r.owner} size="w-8 h-8 text-[10px]" /><span className="flex-1"><b className="text-gray-900 dark:text-white">{r.owner.name}</b><span className="block text-xs text-gray-500">{compose ? "Started the track" : "Started the song"}</span></span></li>}
         {(r.members ?? []).map((m) => (
           <li key={m.id} className="flex items-center gap-2 text-sm"><Face p={m} size="w-8 h-8 text-[10px]" /><span className="flex-1"><b className="text-gray-900 dark:text-white">{m.name}</b><span className="block text-xs text-gray-500">{roleName(m.role)}{m.status === "invited" ? " · invited" : ""}</span></span></li>
         ))}
       </ul>
-      <button type="button" onClick={onInvite} className="mt-3 w-full rounded-full border-2 border-emerald-600 text-emerald-700 dark:text-emerald-400 text-sm font-bold py-1.5">+ Invite a co-writer</button>
+      <button type="button" onClick={onInvite} className="mt-3 w-full rounded-full border-2 border-emerald-600 text-emerald-700 dark:text-emerald-400 text-sm font-bold py-1.5">+ Invite a {compose ? "co-composer" : "co-writer"}</button>
     </section>
   );
 }
 
-function InviteDialog({ id, onClose, onSent }: { id: string; onClose: () => void; onSent: () => void }) {
+function InviteDialog({ id, onClose, onSent, compose = false }: { id: string; onClose: () => void; onSent: () => void; compose?: boolean }) {
   const [q, setQ] = useState("");
   const [found, setFound] = useState<(Who & { sub: string })[]>([]);
   const [role, setRole] = useState<WriterRole>("lyricist");
@@ -390,7 +398,7 @@ function InviteDialog({ id, onClose, onSent }: { id: string; onClose: () => void
   return (
     <div className="fixed inset-0 z-50 bg-black/50 grid place-items-center p-4" role="dialog" aria-modal="true" aria-labelledby="invite-title">
       <div className="w-full max-w-md rounded-2xl bg-white dark:bg-zinc-900 p-5" data-testid="invite-dialog">
-        <div className="flex items-center justify-between"><h2 id="invite-title" className="text-lg font-bold text-gray-900 dark:text-white">Invite a co-writer</h2><button type="button" onClick={onClose} aria-label="Close" className="text-gray-400 hover:text-gray-700"><X className="w-5 h-5" /></button></div>
+        <div className="flex items-center justify-between"><h2 id="invite-title" className="text-lg font-bold text-gray-900 dark:text-white">Invite a {compose ? "co-composer" : "co-writer"}</h2><button type="button" onClick={onClose} aria-label="Close" className="text-gray-400 hover:text-gray-700"><X className="w-5 h-5" /></button></div>
         <label className="mt-3 block text-sm font-semibold text-gray-800 dark:text-gray-200">Their role<select value={role} onChange={(e) => setRole(e.target.value as WriterRole)} className={`${input} mt-1 w-full`}>{WRITER_ROLES.map((ro) => <option key={ro.id} value={ro.id}>{ro.label}</option>)}</select></label>
         <label className="mt-3 flex items-center gap-2 rounded-full bg-gray-100 dark:bg-zinc-800 px-3 py-2 text-sm"><Search className="w-4 h-4 text-gray-500" aria-hidden="true" /><input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search GRID members by name" aria-label="Search GRID members" className="w-full bg-transparent outline-none text-gray-900 dark:text-white" /></label>
         <ul className="mt-3 max-h-72 overflow-y-auto space-y-1">

@@ -13,9 +13,9 @@ const TYPES = [["creator", "Creator", "One online video or podcast"], ["commerci
 const pounds = (p: number | null) => (p === null ? "" : String(p / 100));
 const pence = (v: string) => (v.trim() === "" ? null : Math.round(Number(v) * 100));
 
-export default function LicenseTab({ songId, isLead, leadName, stage, sheetSigned, shares, agreementSigned, demos, listing, defaultArtist, onChanged }: {
+export default function LicenseTab({ songId, isLead, leadName, stage, sheetSigned, shares, agreementSigned, demos, listing, defaultArtist, onChanged, recordingHint }: {
   songId: string; isLead: boolean; leadName: string; stage: string; sheetSigned: boolean; shares: Share[]; agreementSigned: boolean;
-  demos: { id: string; title: string }[]; listing: Listing | null; defaultArtist: string; onChanged: () => void;
+  demos: { id: string; title: string }[]; listing: Listing | null; defaultArtist: string; onChanged: () => void; recordingHint?: string;
 }) {
   const [form, setForm] = useState({ artistName: defaultArtist, description: "", demoId: demos[0]?.id ?? "", creator: "29", commercial: "249", sync: "799", confirm: false });
   const [prices, setPrices] = useState({ creator: pounds(listing?.prices.creator ?? null), commercial: pounds(listing?.prices.commercial ?? null), sync: pounds(listing?.prices.sync ?? null) });
@@ -65,7 +65,7 @@ export default function LicenseTab({ songId, isLead, leadName, stage, sheetSigne
   const steps = [
     { done: sheetSigned, label: "Everyone signed the split sheet" },
     { done: agreementSigned, label: "Everyone signed a Co-Writing & Split Agreement for it" },
-    { done: demos.length > 0, label: "A recording is uploaded in Demos & stems" },
+    { done: demos.length > 0, label: recordingHint ?? "A recording is uploaded in Demos & stems" },
   ];
   const ready = steps.every((s) => s.done);
   return (

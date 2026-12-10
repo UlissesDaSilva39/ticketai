@@ -24,6 +24,8 @@ const PUBLIC_EXACT = new Set([
   "/groups",
   // GRID Sessions: what's on (asking, tipping and reminders still require login; hosting is /sessions/new)
   "/sessions",
+  // Discover: browse events, artists, venues, promoters, festivals and labels (following, booking and saving still need login)
+  "/discover", "/discover/events", "/discover/artists", "/discover/venues", "/discover/promoters", "/discover/festivals", "/discover/labels", "/events",
 ]);
 
 const SEG = "[^/]+";
