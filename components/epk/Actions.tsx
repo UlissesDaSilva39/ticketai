@@ -1,13 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Link2, MessageCircle, Plus, Rocket, Share2, Trash2 } from "lucide-react";
+import { CalendarDays, Link2, MessageCircle, Plus, Rocket, Share2, Trash2 } from "lucide-react";
 import { MAX_HIGHLIGHTS, MAX_PHOTOS, type Highlight } from "@/lib/epk/core";
 
 const btn2 = "rounded-full border border-emerald-600 text-emerald-700 dark:text-emerald-400 font-bold px-4 py-2 text-sm inline-flex items-center gap-1 hover:bg-emerald-50 dark:hover:bg-emerald-900/20 disabled:opacity-60";
 
-export function MessageButton({ userId, name, username, signedIn }: { userId: string; name: string; username: string; signedIn: boolean }) {
+export function MessageButton({ userId, name, username, signedIn, label = "Message", className = btn2, testId = "epk-message", iconOnly = false }: { userId: string; name: string; username: string; signedIn: boolean; label?: string; className?: string; testId?: string; iconOnly?: boolean }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
@@ -20,7 +21,7 @@ export function MessageButton({ userId, name, username, signedIn }: { userId: st
     if (r?.ok && j.conversationId) router.push(`/messages/${j.conversationId}?draft=${encodeURIComponent(`Hi ${name}, I saw your EPK on GRID and I'd like to talk about a booking.`)}`);
     else setErr(j.error || "Couldn't start the chat.");
   }
-  return <span className="inline-flex flex-col"><button type="button" onClick={go} disabled={busy} className={btn2} data-testid="epk-message"><MessageCircle className="w-4 h-4" aria-hidden="true" />Message</button>{err && <span role="alert" className="text-xs text-red-600 mt-1">{err}</span>}</span>;
+  return <span className="inline-flex flex-col"><button type="button" onClick={go} disabled={busy} className={className} data-testid={testId} aria-label={iconOnly ? `Message ${name}` : undefined}><MessageCircle className={iconOnly ? "w-5 h-5" : "w-4 h-4"} aria-hidden="true" />{iconOnly ? null : label}</button>{err && <span role="alert" className="text-xs text-red-600 mt-1">{err}</span>}</span>;
 }
 
 export function ShareButtons({ path }: { path: string }) {
@@ -40,6 +41,43 @@ export function ShareButtons({ path }: { path: string }) {
       <p className="mt-2 text-xs text-gray-500" role="status">{note || "Promoters can open it without logging in."}</p>
     </div>
   );
+}
+
+const gbp = (n: number) => `£${(n / 100).toLocaleString("en-GB", { minimumFractionDigits: n % 100 ? 2 : 0, maximumFractionDigits: 2 })}`;
+
+type Svc = { id: string; title: string; fromPence: number | null; rating: number | null; reviews: number };
+
+/** The booking box on a public press kit: pick a service, then request it (or message first). */
+export function BookBox({ services, first, userId, name, username, signedIn }: { services: Svc[]; first: string; userId: string; name: string; username: string; signedIn: boolean }) {
+  const cheapest = services.filter((s) => s.fromPence).sort((a, b) => a.fromPence! - b.fromPence!)[0] ?? services[0];
+  const [pick, setPick] = useState(cheapest?.id ?? "");
+  if (!services.length) return null;
+  return (
+    <div>
+      <fieldset className="mt-4 space-y-2">
+        <legend className="sr-only">Choose what to book</legend>
+        {services.map((s) => {
+          const on = s.id === pick;
+          return (
+            <label key={s.id} className={`flex items-start gap-3 rounded-lg border p-3 cursor-pointer transition-colors ${on ? "border-emerald-600 bg-emerald-50/60 dark:bg-emerald-900/20" : "border-gray-200 dark:border-zinc-700 hover:border-gray-300"}`} data-testid="epk-service">
+              <input type="radio" name="epk-service" value={s.id} checked={on} onChange={() => setPick(s.id)} className="mt-0.5 h-4 w-4 accent-emerald-600 shrink-0" />
+              <span className="flex-1 min-w-0"><b className="block text-sm text-gray-900 dark:text-white break-words">{s.title}</b><span className="text-xs text-gray-500">{s.rating ? `${s.rating.toFixed(1)} ★ · ${s.reviews} review${s.reviews === 1 ? "" : "s"}` : "New on GRID"}</span></span>
+              <b className="text-sm text-gray-900 dark:text-white whitespace-nowrap">{s.fromPence ? gbp(s.fromPence) : "Ask"}</b>
+            </label>
+          );
+        })}
+      </fieldset>
+      <Link href={`/services/${pick}`} className="mt-4 w-full rounded-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 inline-flex justify-center items-center gap-1.5" data-testid="epk-request"><CalendarDays className="w-4 h-4" aria-hidden="true" />Request this booking</Link>
+      <div className="mt-2 [&>span]:flex"><MessageButton userId={userId} name={name} username={username} signedIn={signedIn} label={`Message ${first} first`} className={`${btn2} w-full justify-center`} testId="epk-message-first" /></div>
+    </div>
+  );
+}
+
+/** Small "Copy link" button (owner bar). */
+export function CopyLink({ path, className }: { path: string; className: string }) {
+  const [done, setDone] = useState(false);
+  async function copy() { try { await navigator.clipboard.writeText(`${window.location.origin}${path}`); setDone(true); setTimeout(() => setDone(false), 2000); } catch { /* clipboard blocked */ } }
+  return <button type="button" onClick={copy} className={className} data-testid="epk-owner-copy"><Link2 className="w-4 h-4" aria-hidden="true" /><span role="status">{done ? "Copied" : "Copy link"}</span></button>;
 }
 
 export function BoostButton({ userId }: { userId: string }) {
@@ -65,6 +103,9 @@ export function PressEditor({ initial }: { initial: { highlights: Highlight[]; p
   const [rider, setRider] = useState(initial.riderUrl ?? "");
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const box = useRef<HTMLDetailsElement>(null);
+  // "Edit press kit" links land here (/epk#press-edit) with the editor already open.
+  useEffect(() => { if (window.location.hash === "#press-edit" && box.current) { box.current.open = true; box.current.scrollIntoView({ block: "start" }); } }, []);
   async function save() {
     setBusy(true); setMsg(null);
     const r = await fetch("/api/epk/press", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ highlights: h.filter((x) => x.text.trim()).map((x) => ({ text: x.text, url: x.url?.trim() || null })), photos, riderUrl: rider.trim() || null }) }).catch(() => null);
@@ -75,7 +116,7 @@ export function PressEditor({ initial }: { initial: { highlights: Highlight[]; p
     router.refresh();
   }
   return (
-    <details id="press-edit" className="bg-white dark:bg-zinc-900 rounded-xl border border-gray-200 dark:border-zinc-800 shadow-sm p-5 scroll-mt-20" data-testid="press-editor">
+    <details ref={box} id="press-edit" className="bg-white dark:bg-zinc-900 rounded-xl border border-gray-200 dark:border-zinc-800 shadow-sm p-5 scroll-mt-20" data-testid="press-editor">
       <summary className="cursor-pointer font-bold text-gray-900 dark:text-white">Edit press highlights, photos and tech rider</summary>
       <p className="mt-2 text-xs text-gray-500">Only add press you can link to. Promoters trust what they can check.</p>
       <div className="mt-3 space-y-2">
