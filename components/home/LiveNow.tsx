@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { CalendarClock, ChevronRight, Plus, Radio } from "lucide-react";
 import { CoinIcon, LiveDot } from "@/components/live/icons";
+import PromoSeen from "@/components/promote/PromoSeen";
 
 // "Who's live right now" for the home page: a snapshot strip in the feed and a
 // compact count + faces on the sidebar link. Both share one request.
@@ -96,7 +97,7 @@ function Snapshot({ card }: { card: LiveCard }) {
         </span>
       )}
       {card.promoted && (
-        <span className="absolute top-8 left-2 px-1.5 py-0.5 rounded bg-black/60 backdrop-blur text-white text-[10px] font-bold">Promoted</span>
+        <><span className="absolute top-8 left-2 px-1.5 py-0.5 rounded bg-black/60 backdrop-blur text-white text-[10px] font-bold">Promoted</span><PromoSeen kind="live" id={card.id} /></>
       )}
       <div className="absolute inset-x-0 bottom-0 p-2.5 text-white">
         <div className="flex items-center gap-1.5">

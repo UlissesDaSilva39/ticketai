@@ -32,6 +32,7 @@ import ProBadge from "@/components/ProBadge";
 import { addComment, deleteComment, getComments, incrementShare, type FeedComment } from "@/app/home/actions";
 import { eventDate, type SavedPost } from "@/components/grid/GridComposer";
 import { initials, roleLabel } from "@/lib/hooks/useMe";
+import PromoSeen from "@/components/promote/PromoSeen";
 
 type Author = { name: string; username: string | null; avatar: string | null; role: string | null; genre: string | null; pro?: boolean; tier?: "pro" | "premium" };
 type FeedPost = SavedPost & { author_type?: string | null; boosted?: boolean; edited_at?: string | null; post_type?: string | null; link_url?: string | null; cta_kind?: string | null; cta_url?: string | null; credits?: string | null; tags?: string[] | null; release_date?: string | null; poll_options?: string[] | null; poll_closes_at?: string | null; poll?: PollState; looking_roles?: string[] | null; looking_where?: string | null; looking_when?: string | null; looking_budget?: string | null; audience?: string | null; publish_at?: string | null; item_kind?: string | null; item_id?: string | null; item?: ShopItem | null };
@@ -564,7 +565,7 @@ function PostCard({
 
   return (
     <article className={`bg-white dark:bg-zinc-900 rounded-xl border p-5 shadow-sm ${post.boosted ? "border-emerald-300 dark:border-emerald-800" : "border-gray-200 dark:border-zinc-800"}`}>
-      {post.boosted && <p className="mb-2 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-emerald-700 dark:text-emerald-400"><Rocket className="w-3.5 h-3.5" aria-hidden="true" /> Promoted</p>}
+      {post.boosted && <><p className="mb-2 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-emerald-700 dark:text-emerald-400"><Rocket className="w-3.5 h-3.5" aria-hidden="true" /> Promoted</p><PromoSeen kind="post" id={post.id} /></>}
       <div className="flex items-start gap-3">
         {profileHref ? <Link href={profileHref}>{avatar}</Link> : avatar}
         <div className="flex-1 min-w-0">

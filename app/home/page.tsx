@@ -21,6 +21,8 @@ import { useMe, displayName, initials, roleLabel, compactNumber, type MeProfile 
 import ProBadge from "@/components/ProBadge";
 import { LiveNowStrip, LiveSidebarLink } from "@/components/home/LiveNow";
 import SponsoredCard from "@/components/ads/SponsoredCard";
+import BoostSuggestCard from "@/components/promote/BoostSuggestCard";
+import { isPublicNow } from "@/lib/posts/kinds";
 import StartEarning from "@/components/home/StartEarning";
 import { Bot, BarChart3, Coins, Headphones, Link2, Mic2, Rocket, Wallet, Sparkles, LayoutGrid, PenLine, Disc3, Clapperboard } from "lucide-react";
 
@@ -63,7 +65,7 @@ export default function HomePage() {
     if (a.paused) void a.play().catch(() => setIsPlaying(false));
     else a.pause();
   }
-  const [postToast, setPostToast] = useState(false);
+  const [postToast, setPostToast] = useState<false | { boostId: string | null }>(false);
   const [newPost, setNewPost] = useState<SavedPost | null>(null);
 
   return (
@@ -199,8 +201,10 @@ export default function HomePage() {
             tier={(me?.pro?.tier as "free" | "pro" | "premium" | undefined) ?? "free"}
             onPublished={(post) => {
               setNewPost(post);
-              setPostToast(true);
-              setTimeout(() => setPostToast(false), 3000);
+              // Public posts get a "Boost it" link in the toast (not scheduled, private or already boosted ones).
+              const canBoost = isPublicNow(post as { audience?: string | null; publish_at?: string | null }) && !(post as { boosted?: boolean }).boosted;
+              setPostToast({ boostId: canBoost ? String(post.id) : null });
+              setTimeout(() => setPostToast(false), canBoost ? 8000 : 3000);
             }}
           />
 
@@ -228,6 +232,7 @@ export default function HomePage() {
         <aside className="col-span-12 lg:col-span-3 space-y-4">
           {!isPro && !meLoading && <ProTrialCard />}
           <InviteCard />
+          <BoostSuggestCard />
           <SponsoredCard />
           <OpenCollabs />
 
@@ -244,6 +249,7 @@ export default function HomePage() {
           <span>
             <span className="block font-bold">Posted</span>
             <span className="block text-xs text-gray-400">Your update is live on your network.</span>
+            {postToast.boostId && <Link href={`/boost?kind=post&id=${postToast.boostId}`} data-cta="toast-boost" className="mt-1 inline-flex items-center gap-1 text-xs font-bold text-emerald-400 hover:underline"><Rocket className="w-3.5 h-3.5" aria-hidden="true" />Want more people to see it? Boost it</Link>}
           </span>
         </div>
       )}

@@ -5,6 +5,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { rateLimit } from "@/lib/rate-limit";
 import { isPromoKind, promoPlan } from "@/lib/promote/catalog";
 import { promotableTitle } from "@/lib/promote/server";
+import { planAllowed } from "@/lib/promote/boost-core";
 import { safePath } from "@/lib/live/server";
 
 export const dynamic = "force-dynamic";
@@ -24,6 +25,7 @@ export async function POST(req: NextRequest) {
   if (!isPromoKind(kind) || !plan || typeof refId !== "string" || !UUID.test(refId)) {
     return NextResponse.json({ error: "Choose what to promote and for how long." }, { status: 400 });
   }
+  if (!planAllowed(kind, plan.id)) return NextResponse.json({ error: "A live can be boosted for 24 hours." }, { status: 400 });
   const title = await promotableTitle(kind, refId, user.id);
   if (!title) return NextResponse.json({ error: "You can only promote your own posts, listings, lives or profile." }, { status: 403 });
 

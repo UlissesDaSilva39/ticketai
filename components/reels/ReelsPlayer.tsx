@@ -9,6 +9,7 @@ import TipButton from "@/components/coins/TipButton";
 import { ShopCard } from "@/components/home/HomeFeed";
 import { gbp } from "@/lib/posts/shop";
 import { shortCount, type Reel, type ReelTab } from "@/lib/reels/core";
+import PromoSeen from "@/components/promote/PromoSeen";
 
 const TABS: { id: ReelTab; label: string; Icon: typeof Play }[] = [
   { id: "foryou", label: "For you", Icon: Play },
@@ -305,7 +306,7 @@ function ReelCard({ r, idx, active, near, muted, setMuted, onLike, onSave, onFol
       <div className="absolute top-3 left-3 right-3 flex items-center justify-between text-white">
         <span className="flex items-center gap-2">
           <span className="text-xs font-bold bg-black/40 rounded-full px-2.5 py-1">Reels</span>
-          {r.boosted && <span className="text-[11px] font-bold bg-amber-400 text-gray-900 rounded-full px-2 py-0.5">Promoted</span>}
+          {r.boosted && <><span className="text-[11px] font-bold bg-amber-400 text-gray-900 rounded-full px-2 py-0.5">Promoted</span><PromoSeen kind="post" id={r.id} /></>}
           <span className="text-[11px] font-bold bg-black/40 rounded-full px-2 py-0.5 flex items-center gap-1" data-testid="reel-views"><Play className="w-3 h-3 fill-white" aria-hidden="true" />{shortCount(r.views)} views</span>
         </span>
         <button type="button" onClick={() => setMuted(!muted)} aria-label={muted ? "Turn sound on" : "Turn sound off"} className="grid h-9 w-9 place-items-center rounded-full bg-black/40">

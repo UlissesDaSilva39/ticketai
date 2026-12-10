@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { BadgeCheck, Lock, MessageSquare, Rocket, Users } from "lucide-react";
 import { GROUP_CATEGORIES, compact, type Group } from "@/lib/groups/catalog";
+import PromoSeen from "@/components/promote/PromoSeen";
 
 export type GroupCardData = Omit<Group, "rules"> & { promoted?: boolean; my?: string | null };
 
@@ -46,7 +47,7 @@ export default function GroupCard({ g, onJoin, busy }: { g: GroupCardData; onJoi
       </div>
       <div className="flex flex-wrap gap-1.5 mt-3">
         {g.official && <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-900/30 text-emerald-800 dark:text-emerald-300"><BadgeCheck className="w-3.5 h-3.5" aria-hidden="true" /> GRID official</span>}
-        {g.promoted && <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-full bg-zinc-900 text-white dark:bg-white dark:text-zinc-900"><Rocket className="w-3 h-3" aria-hidden="true" /> Promoted</span>}
+        {g.promoted && <><span className="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-full bg-zinc-900 text-white dark:bg-white dark:text-zinc-900"><Rocket className="w-3 h-3" aria-hidden="true" /> Promoted</span><PromoSeen kind="group" id={g.id} /></>}
       </div>
       <p className="text-sm text-gray-600 dark:text-gray-400 mt-2 line-clamp-2 flex-1">{g.description}</p>
       <p className="text-xs text-gray-500 mt-3 flex items-center gap-3">

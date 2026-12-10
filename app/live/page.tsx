@@ -7,6 +7,7 @@ import LiveThumb from "@/components/live/LiveThumb";
 import { promotedIds } from "@/lib/promote/server";
 import { HOST_SHARE, liveCategoryLabel, snapshotBucket, snapshotUrl } from "@/lib/live/catalog";
 import { displayName } from "@/lib/live/server";
+import PromoSeen from "@/components/promote/PromoSeen";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "GRID LIVE | Live music, DJ sets and studio sessions" };
@@ -68,7 +69,7 @@ export default async function LiveHubPage() {
             ) : (
               <span className="absolute z-20 top-2 left-2 px-2 py-0.5 rounded bg-black/60 text-xs font-bold">Ended</span>
             )}
-            {r.status === "live" && boosted.has(r.id) && <span className="absolute z-20 top-2 right-2 px-2 py-0.5 rounded bg-black/60 backdrop-blur text-xs font-bold">Promoted</span>}
+            {r.status === "live" && boosted.has(r.id) && <><span className="absolute z-20 top-2 right-2 px-2 py-0.5 rounded bg-black/60 backdrop-blur text-xs font-bold">Promoted</span><PromoSeen kind="live" id={r.id} /></>}
             {(raised.get(r.id) ?? 0) > 0 && <span className="absolute z-20 bottom-2 right-2 px-2 py-0.5 rounded-full bg-black/60 backdrop-blur text-xs font-bold inline-flex items-center gap-1"><CoinIcon className="w-3.5 h-3.5" /> {raised.get(r.id)!.toLocaleString("en-GB")}</span>}
           </div>
           <div className="p-3">
