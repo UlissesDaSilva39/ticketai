@@ -131,11 +131,11 @@ export default async function PublicProfilePage({ params, searchParams }: { para
       <div className="mx-auto max-w-[1180px] px-4 sm:px-6 py-6 grid grid-cols-12 gap-6">
         <main className="col-span-12 lg:col-span-8 space-y-4 min-w-0">
           {isMe && view === "visitor" && <p className="rounded-lg bg-sky-50 dark:bg-sky-900/20 text-sky-900 dark:text-sky-200 px-4 py-2 text-sm" role="status">This is how visitors see your profile. <Link href={`/u/${profile.username}`} className="font-bold underline">Back to your view</Link></p>}
-          <section className={`${card} overflow-hidden`} data-testid="profile-hero">
+          <section className={card} data-testid="profile-hero">
             {profile.cover_image ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={profile.cover_image} alt="" className="h-40 w-full object-cover" />
-            ) : <div className="h-40 bg-gradient-to-r from-zinc-900 via-emerald-900 to-emerald-600" />}
+              <img src={profile.cover_image} alt="" className="h-40 w-full object-cover rounded-t-xl" />
+            ) : <div className="h-40 rounded-t-xl bg-gradient-to-r from-zinc-900 via-emerald-900 to-emerald-600" />}
             <div className="px-5 sm:px-6 pb-5 -mt-16">
               {profile.avatar_url ? (
                 // eslint-disable-next-line @next/next/no-img-element
@@ -172,7 +172,7 @@ export default async function PublicProfilePage({ params, searchParams }: { para
                       <details className="relative">
                         <summary className="list-none cursor-pointer rounded-full border border-gray-300 dark:border-zinc-700 p-2 text-gray-700 dark:text-gray-300" aria-label="More options"><MoreHorizontal className="w-4 h-4" aria-hidden="true" /></summary>
                         <div className="absolute right-0 z-20 mt-2 w-56 rounded-xl border border-gray-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 p-2 shadow-lg space-y-2">
-                          <FriendButton friendId={profile.id} initialStatus={friendship} />
+                          <span className="block [&_button]:w-full [&_button]:justify-center [&_button]:!bg-emerald-600 hover:[&_button]:!bg-emerald-700 [&_button]:!text-white [&_button]:!text-sm [&_button]:!font-bold [&_button]:!py-2"><FriendButton friendId={profile.id} initialStatus={friendship} /></span>
                           <BlockButton userId={profile.id} name={name} blocked={false} />
                           <ReportButton targetType="profile" targetId={profile.id} what="this profile" />
                         </div>
