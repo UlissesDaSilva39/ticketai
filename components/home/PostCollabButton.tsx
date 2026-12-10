@@ -15,8 +15,8 @@ const input =
   "w-full rounded-lg border border-neutral-300 dark:border-zinc-700 bg-neutral-50 dark:bg-zinc-800 px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none";
 
 /** "+ Post a collab" button that opens a form and creates an opportunity. */
-export default function PostCollabButton({ onPosted }: { onPosted?: () => void }) {
-  const [open, setOpen] = useState(false);
+export default function PostCollabButton({ onPosted, autoOpen = false }: { onPosted?: (o: { id: string; title: string } | null) => void; autoOpen?: boolean }) {
+  const [open, setOpen] = useState(autoOpen);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
@@ -47,7 +47,7 @@ export default function PostCollabButton({ onPosted }: { onPosted?: () => void }
       setOpen(false);
       setDone(true);
       setTimeout(() => setDone(false), 3000);
-      onPosted?.();
+      onPosted?.(d.opportunity?.id ? { id: d.opportunity.id, title: d.opportunity.title ?? String(f.get("title") ?? "") } : null);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not post. Try again.");
     } finally {

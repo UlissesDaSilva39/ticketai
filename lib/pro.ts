@@ -141,6 +141,11 @@ export async function syncSubscription(sub: Stripe.Subscription, userIdHint?: st
     { onConflict: "user_id" }
   );
   if (error) console.error("[pro] subscription upsert failed:", error.message);
+  // A paying member (not a trial) who joined through an invite earns their inviter a free month.
+  if (!error && sub.status === "active") {
+    const { rewardReferrerForUpgrade } = await import("./referrals");
+    await rewardReferrerForUpgrade(userId).catch((e) => console.error("[pro] referral upgrade reward:", e instanceof Error ? e.message : e));
+  }
 }
 
 /**
@@ -187,7 +192,7 @@ export async function getTier(userId: string): Promise<Tier> {
 }
 
 /** Give free Pro time (e.g. referral reward). Returns false if already given. */
-export async function grantPro(userId: string, source: "referral" | "admin", days: number, note?: string) {
+export async function grantPro(userId: string, source: "referral" | "admin" | "referral_upgrade", days: number, note?: string) {
   const admin = createAdminClient();
   const expires = new Date(Date.now() + days * 24 * 3600 * 1000).toISOString();
   const { error } = await admin.from("pro_grants").insert({ user_id: userId, source, expires_at: expires, note: note ?? null });

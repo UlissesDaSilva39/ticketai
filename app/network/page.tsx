@@ -17,6 +17,7 @@ import MiniMix from "@/components/notifications/MiniMix";
 import WhatsNew from "@/components/notifications/WhatsNew";
 import NewsToast, { type Toast } from "@/components/notifications/NewsToast";
 import { gbp } from "@/lib/posts/shop";
+import { FeaturedJobsCard, InviteCard, NetworkStats, PitchPackCard, WorkWithNetwork } from "@/components/network/Marketplace";
 
 const NETWORK_TOASTS: Toast[] = [
   { title: "Get booked from your network", body: "List a service (mixing, DJ sets, vocals) and people can book and pay you safely.", cta: "Offer a service", href: "/services/new" },
@@ -201,6 +202,7 @@ export default function NetworkPage() {
               })}
             </ul>
           </nav>
+          <InviteCard />
           {data && !data.hasProfileBasics && (
             <div className="rounded-2xl border border-emerald-200 dark:border-emerald-900 bg-emerald-50 dark:bg-emerald-900/20 p-4 text-sm">
               <p className="font-bold text-emerald-900 dark:text-emerald-300">Get better suggestions</p>
@@ -217,8 +219,8 @@ export default function NetworkPage() {
           {(view === "grow" || view === "catchup") && (
             <section className="rounded-2xl bg-gradient-to-br from-emerald-700 via-emerald-800 to-zinc-950 text-white p-6 sm:p-8">
               <p className="text-xs font-bold uppercase tracking-widest text-emerald-200">My network</p>
-              <h1 className="text-2xl sm:text-3xl font-bold mt-1">Grow your music network</h1>
-              <p className="text-emerald-50/90 mt-2 max-w-xl">Connect with artists, A&amp;R, promoters and venues. The right connection can be your next gig or release.</p>
+              <h1 className="text-2xl sm:text-3xl font-bold mt-1">Turn connections into paid work</h1>
+              <p className="text-emerald-50/90 mt-2 max-w-xl">Book artists, send demos to A&amp;R, find venues that are hiring. Pay through GRID: bookings are held until the work is done.</p>
               <div className="mt-5 flex flex-wrap items-center gap-3">
                 <button type="button" onClick={() => setView("discover")} className="px-5 py-2.5 rounded-full font-bold bg-white text-emerald-800 hover:bg-emerald-50">Find people</button>
                 <Link href="/boost" data-cta="network-hero-boost" className="px-5 py-2.5 rounded-full font-bold border-2 border-white/70 text-white hover:bg-white/10 inline-flex items-center gap-1.5"><Rocket className="w-4 h-4" aria-hidden="true" />Boost my profile</Link>
@@ -228,6 +230,7 @@ export default function NetworkPage() {
                   </p>
                 )}
               </div>
+              <NetworkStats />
             </section>
           )}
           {(view === "grow" || view === "catchup") && (
@@ -251,6 +254,7 @@ export default function NetworkPage() {
 
           {view === "grow" && (
             <>
+              <WorkWithNetwork />
               {/* Invitations */}
               <section className="bg-white dark:bg-zinc-900 rounded-2xl border border-gray-200 dark:border-zinc-800 shadow-sm">
                 <div className="flex items-center justify-between px-4 py-3 border-b border-gray-100 dark:border-zinc-800">
@@ -381,7 +385,9 @@ export default function NetworkPage() {
 
         {/* RIGHT: promotions, music and GRID products */}
         <aside className="col-span-12 md:col-span-8 md:col-start-5 lg:col-start-auto lg:col-span-3 space-y-4 min-w-0" aria-label="More on GRID">
+          <FeaturedJobsCard />
           <BoostProfileCard />
+          <PitchPackCard />
           <PromoPost compact />
           <MiniMix />
           <WhatsNew />

@@ -4,10 +4,11 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import ApplyGate from "@/components/ApplyGate";
 import PostCollabButton from "@/components/home/PostCollabButton";
+import { ConfirmFeature, FeatureDialog, MyPostsCard } from "@/components/jobs/Feature";
 import { ApplyDialog, type Match } from "@/components/home/MatchedForYou";
 import { useProStatus } from "@/lib/hooks/useProStatus";
 import { useRouter } from "next/navigation";
-import { MapPin, MessageCircle, Search, Users } from "lucide-react";
+import { MapPin, MessageCircle, Pin, Search, Users } from "lucide-react";
 import { ApplicationsCard, GetHeardSection, WantedSection, WorkComesCard, useJobsExtras } from "@/components/jobs/JobsExtras";
 import PromoPost from "@/components/messages/PromoPost";
 import GrowRail from "@/components/messages/GrowRail";
@@ -20,7 +21,7 @@ const JOBS_TOASTS: Toast[] = [
   { title: "Let the work come to you", body: "Offer a service and people can book and pay you safely, no applying needed.", cta: "Create a service", href: "/services/new" },
   { title: "Get your demo heard", body: "Pitch your track to curators, A&R and labels on GRID.", cta: "Pitch a track", href: "/submit" },
 ];
-type Listing = Match & { fromNetwork?: boolean };
+type Listing = Match & { fromNetwork?: boolean; featured?: boolean };
 
 // Real opportunities board (table: opportunities). Replaces a hard-coded mock-up.
 
@@ -71,7 +72,17 @@ export default function JobsPage() {
   const [applied, setApplied] = useState<string[]>([]);
   const [applying, setApplying] = useState<Match | null>(null);
   const [showGate, setShowGate] = useState(false);
+  // Featured posts: ?post=1 opens "Post", ?featured=<session> confirms a payment, ?by=<member> shows one member's gigs.
+  const [qs, setQs] = useState<{ post: boolean; featured: string | null; by: string | null } | null>(null);
+  const [featuring, setFeaturing] = useState<{ id: string; title: string } | null>(null);
+  const [postsKey, setPostsKey] = useState(0);
+  useEffect(() => {
+    const p = new URLSearchParams(window.location.search);
+    const t = setTimeout(() => setQs({ post: p.get("post") === "1", featured: p.get("featured"), by: /^[0-9a-f-]{36}$/i.test(p.get("by") ?? "") ? p.get("by") : null }), 0);
+    return () => clearTimeout(t);
+  }, []);
 
+  const byMember = qs?.by ?? null;
   const load = useCallback(() => {
     setItems(null);
     const sp = new URLSearchParams({ limit: "20" });
@@ -79,12 +90,13 @@ export default function JobsPage() {
     if (search.q) sp.set("q", search.q);
     if (search.city) sp.set("city", search.city);
     if (search.remote) sp.set("remote", "1");
+    if (byMember) sp.set("by", byMember);
     const url = `/api/matches?${sp}`;
     fetch(url, { credentials: "include", cache: "no-store" })
       .then((r) => (r.ok ? r.json() : { matches: [] }))
       .then((d) => setItems(d.matches ?? []))
       .catch(() => setItems([]));
-  }, [filter, search]);
+  }, [filter, search, byMember]);
 
   useEffect(load, [load]);
   useEffect(() => setApplied(readApplied()), []);
@@ -111,8 +123,9 @@ export default function JobsPage() {
           <div className="bg-white dark:bg-zinc-900 rounded-xl border border-gray-200 dark:border-zinc-800 p-4 shadow-sm">
             <h3 className="font-bold text-gray-900 dark:text-white text-base">Looking for someone?</h3>
             <p className="text-xs text-gray-500 mt-1">Post a gig or collab for free. Applications arrive in your Messages.</p>
-            <PostCollabButton onPosted={load} />
+            {qs && <PostCollabButton autoOpen={qs.post} onPosted={(o) => { load(); setPostsKey((k) => k + 1); if (o) setFeaturing(o); }} />}
           </div>
+          <MyPostsCard refreshKey={postsKey} />
 
           <div className="bg-white dark:bg-zinc-900 rounded-xl border border-gray-200 dark:border-zinc-800 p-4 shadow-sm">
             <h3 className="font-bold text-gray-900 dark:text-white text-base mb-3">Filter by type</h3>
@@ -140,6 +153,8 @@ export default function JobsPage() {
 
         {/* LIST */}
         <main className="col-span-12 lg:col-span-6 space-y-4 min-w-0">
+          {qs?.featured && <ConfirmFeature sessionId={qs.featured} onDone={() => { load(); setPostsKey((k) => k + 1); }} />}
+          {qs?.by && <p className="rounded-xl bg-sky-50 dark:bg-sky-900/20 text-sky-900 dark:text-sky-200 px-4 py-2 text-sm flex items-center justify-between gap-2" data-testid="jobs-by">Open gigs from one member <button type="button" onClick={() => { setQs({ ...qs, by: null }); router.replace("/jobs"); }} className="font-bold underline">Show all</button></p>}
           <div className="bg-white dark:bg-zinc-900 rounded-xl border border-gray-200 dark:border-zinc-800 p-6 shadow-sm">
             <h1 className="font-bold text-gray-900 dark:text-white text-lg">Gigs &amp; opportunities</h1>
             <p className="text-sm text-gray-500 mt-1">
@@ -175,7 +190,8 @@ export default function JobsPage() {
               const done = applied.includes(m.id);
               const closes = deadlineText(m.deadline);
               return (
-                <article key={m.id} className="bg-white dark:bg-zinc-900 rounded-xl border border-gray-200 dark:border-zinc-800 p-6 shadow-sm hover:border-emerald-400 transition-colors">
+                <article key={m.id} className={`bg-white dark:bg-zinc-900 rounded-xl border p-6 shadow-sm hover:border-emerald-400 transition-colors ${m.featured ? "border-amber-300 ring-1 ring-amber-200 dark:border-amber-800 dark:ring-amber-900" : "border-gray-200 dark:border-zinc-800"}`} data-testid="job-card" data-featured={m.featured ? "1" : "0"}>
+                  {m.featured && <p className="mb-2 text-[10px] font-bold uppercase tracking-wider text-amber-700 dark:text-amber-400 flex items-center gap-1" data-testid="job-featured"><Pin className="w-3 h-3" aria-hidden="true" />Featured</p>}
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex-1 min-w-0">
                       {m.category && (
@@ -243,6 +259,7 @@ export default function JobsPage() {
       </div>
       <NewsToast items={JOBS_TOASTS} storageKey="grid:news-toast:jobs" />
 
+      {featuring && <FeatureDialog post={featuring} justPosted onClose={() => setFeaturing(null)} />}
       {applying && (
         <ApplyDialog
           match={applying}
