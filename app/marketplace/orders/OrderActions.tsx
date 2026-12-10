@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 
 const field = "w-full rounded-lg border border-gray-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 px-2.5 py-1.5 text-sm text-gray-900 dark:text-white";
 const primary = "px-3.5 py-2 rounded-xl text-sm font-bold bg-emerald-600 hover:bg-emerald-700 text-white disabled:opacity-50";
@@ -38,7 +39,7 @@ export default function OrderActions({ id, role, can, otherId }: { id: string; r
         {role === "seller" && can.ship && <button type="button" onClick={() => setOpen(open === "ship" ? null : "ship")} className={primary}>Mark as sent</button>}
         {role === "seller" && can.collected && <button type="button" disabled={busy} onClick={() => act("collected", {}, "Has the buyer collected it?")} className={primary}>Buyer has collected it</button>}
         {role === "buyer" && can.received && <button type="button" disabled={busy} onClick={() => act("received", {}, "Confirm you have it and it's as described? This releases the payment to the seller.")} className={primary}>I have it: all good</button>}
-        {role === "buyer" && can.report && <button type="button" onClick={() => setOpen(open === "report" ? null : "report")} className={outline}>Report a problem</button>}
+        {role === "buyer" && can.report && <Link href={`/problems/new?kind=gear&id=${id}`} className={outline}>Report a problem</Link>}
         {role === "buyer" && can.cancel && <button type="button" disabled={busy} onClick={() => act("cancel", {}, "It hasn't been sent in 7 days. Cancel and get a full refund?")} className={outline}>Cancel and refund</button>}
         <button type="button" onClick={message} className={outline}>Message the {role === "buyer" ? "seller" : "buyer"}</button>
       </div>
