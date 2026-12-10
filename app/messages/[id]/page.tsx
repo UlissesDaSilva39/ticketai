@@ -88,7 +88,7 @@ export default async function ConversationPage({ params, searchParams }: Props) 
         )}
       </header>
 
-      <MessageThread conversationId={id} currentUserId={user.id} otherName={otherName} initialMessages={messages ?? []} initialDraft={initialDraft} />
+      <MessageThread conversationId={id} currentUserId={user.id} otherName={otherName} otherId={otherId} otherUsername={other?.username ?? null} initialMessages={messages ?? []} initialDraft={initialDraft} />
       <RefreshUnread conversationId={id} />
     </div>
       {/* What the other person sells on GRID (hire, shop, tickets, Backstage, demos). */}

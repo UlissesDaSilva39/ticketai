@@ -9,6 +9,7 @@ import { kindOf, uploadMedia, validateFile } from "@/components/grid/media";
 import { refreshMe } from "@/lib/hooks/useMe";
 import { OPEN_TO } from "@/lib/open-to";
 import { MUSIC_ROLES, MAX_MUSIC_ROLES } from "@/lib/music-roles";
+import BirthdayField from "./BirthdayField";
 
 type Profile = {
   id: string;
@@ -292,6 +293,8 @@ export default function EditProfileForm({ profile }: { profile: Profile }) {
           Make my profile public
         </label>
       </div>
+
+      <BirthdayField />
 
       {error ? <p className="text-sm text-red-600">{error}</p> : null}
       {ok ? <p className="text-sm text-green-600">Saved.</p> : null}
