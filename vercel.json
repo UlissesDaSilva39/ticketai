@@ -21,6 +21,10 @@
       "schedule": "15 7 * * *"
     },
     {
+      "path": "/api/cron/trust",
+      "schedule": "15 8 * * *"
+    },
+    {
       "path": "/api/cron/boosts",
       "schedule": "20 10 * * *"
     }
