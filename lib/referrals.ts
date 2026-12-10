@@ -76,3 +76,21 @@ export async function recordReferral(referredId: string, rawCode: unknown, refer
     href: rewarded ? "/pro" : "/home",
   });
 }
+
+/**
+ * A friend you invited started paying for Pro or Premium (not a free trial): you get another
+ * free month of Pro. Given once per friend (the referral row is marked first, so it can't repeat).
+ */
+export async function rewardReferrerForUpgrade(referredId: string) {
+  const admin = createAdminClient();
+  const { data: ref, error } = await admin.from("referrals").update({ upgrade_rewarded_at: new Date().toISOString() })
+    .eq("referred_id", referredId).is("upgrade_rewarded_at", null).select("referrer_id").maybeSingle();
+  if (error || !ref) return false; // not referred, already rewarded, or the column isn't there yet
+  const ok = await grantPro(ref.referrer_id as string, "referral_upgrade", REFERRAL_REWARD_DAYS, `friend upgraded: ${referredId}`);
+  if (ok) {
+    const { data: p } = await admin.from("profiles").select("full_name, username").eq("id", referredId).maybeSingle();
+    const who = p?.full_name && !String(p.full_name).includes("@") ? p.full_name : p?.username ?? "A friend you invited";
+    await notifyServer({ userId: ref.referrer_id as string, type: "referral", title: `${who} went Pro: you get a free month 🎁`, body: "Thanks for inviting them. Your free month of GRID Pro is active now.", href: "/pro" }).catch(() => undefined);
+  }
+  return ok;
+}
