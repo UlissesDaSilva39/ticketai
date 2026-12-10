@@ -11,6 +11,8 @@ import GearGallery from "./GearGallery";
 import GearBuyBox from "./GearBuyBox";
 import RememberView from "./RememberView";
 import ReportButton from "@/components/privacy/ReportButton";
+import { ratingsFor } from "@/lib/reviews/server";
+import Stars from "@/components/reviews/Stars";
 
 // A gear listing. Shareable: visitors can see it; buying needs an account.
 export const dynamic = "force-dynamic";
@@ -48,6 +50,7 @@ export default async function GearPage({ params }: { params: Promise<{ id: strin
   const cond = CONDITIONS.find((c) => c.id === g.condition);
   const soldOut = g.quantity < 1 || g.status !== "active";
   const name = sellerName(seller);
+  const sellerRating = (await ratingsFor([g.seller_id]).catch(() => new Map())).get(g.seller_id)?.seller;
   const card = "bg-white dark:bg-zinc-900 rounded-2xl border border-gray-200 dark:border-zinc-800 shadow-sm";
   const specs = [
     ["Brand", g.brand], ["Model", g.model], ["Year", g.year ? String(g.year) : null], ["Condition", cond ? `${cond.label}: ${cond.detail}` : null], ["What's included", g.includes],
@@ -104,6 +107,7 @@ export default async function GearPage({ params }: { params: Promise<{ id: strin
                 <p className="font-bold text-gray-900 dark:text-white flex items-center gap-1">{seller?.username ? <Link href={`/u/${seller.username}`} className="hover:text-emerald-700">{name}</Link> : name}{sellerSales > 0 && <BadgeCheck className="w-4 h-4 text-emerald-600" aria-label="Has sold on GRID" />}</p>
                 <p className="text-gray-500">{[seller?.role, seller?.city].filter(Boolean).join(" · ")}</p>
                 <p className="text-gray-600 dark:text-gray-400">{sellerSales > 0 ? `${sellerSales} ${sellerSales === 1 ? "sale" : "sales"} on GRID` : "New seller on GRID"}</p>
+                {sellerRating?.count ? <p className="mt-0.5 flex items-center gap-1 text-gray-800 dark:text-gray-200" data-testid="gear-seller-rating"><Stars n={sellerRating.avg} size="w-3.5 h-3.5" /><b>{sellerRating.avg.toFixed(1)}</b><span className="text-gray-500">({sellerRating.count} verified review{sellerRating.count === 1 ? "" : "s"})</span>{seller?.username && <Link href={`/u/${seller.username}#reviews`} className="ml-1 text-xs font-bold text-emerald-700 dark:text-emerald-400">Read reviews</Link>}</p> : null}
                 {g.seller_type === "business" ? (
                   <p className="mt-1 font-semibold text-gray-800 dark:text-gray-200 flex items-center gap-1"><Store className="w-4 h-4" aria-hidden="true" /> Shop · {g.returns_days ?? 14}-day returns</p>
                 ) : (

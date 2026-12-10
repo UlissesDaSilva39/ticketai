@@ -2,6 +2,7 @@
 // product cards for the feed. Uses the server key; only public listing fields leave here.
 import { createAdminClient } from "@/lib/supabase/admin";
 import { eventItem, licenceItem, listingItem, remixItem, serviceItem, type ItemKind, type ShopItem } from "./shop";
+import { ratingsFor } from "@/lib/reviews/server";
 import { markSoldOut } from "@/lib/tickets/availability";
 
 export const LISTING_COLS = "id, seller_id, kind, title, price_pence, pay_what_you_want, cover_url, status, sales_count, condition, accepts_offers, shipping_pence, collection, quantity";
@@ -64,5 +65,14 @@ export async function loadItems(refs: { kind: string; id: string }[]) {
   for (const e of events) { const i = eventItem(e); map.set(`event:${i.id}`, i); }
   const count = (rows: Row[], id: unknown) => rows.filter((x) => x.track_id === id).length;
   for (const r of remixes) { const i = remixItem(r, { stems: count(stems, r.id), remixes: count(subs, r.id) }); map.set(`remix:${i.id}`, i); }
+  // Seller ratings from verified reviews on every card that sells something (services show their own).
+  const rated = [...map.values()].filter((i) => i.kind !== "service" && i.kind !== "event");
+  if (rated.length) {
+    const ratings = await ratingsFor(rated.map((i) => i.sellerId)).catch(() => new Map());
+    for (const i of rated) {
+      const s = ratings.get(i.sellerId)?.seller;
+      if (s?.count) i.proof = [`${s.avg.toFixed(1)} ★ (${s.count})`, i.proof].filter(Boolean).join(" · ");
+    }
+  }
   return map;
 }
