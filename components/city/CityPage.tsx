@@ -1,6 +1,8 @@
 ﻿import Link from "next/link";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { Sidebar } from "@/components/sidebar/Sidebar";
+import { ticketFromAllIn } from "@/lib/fees";
+import { markSoldOut } from "@/lib/tickets/availability";
 
 type Props = {
   city: string;
@@ -52,7 +54,7 @@ export default async function CityPage({ city, slug }: Props) {
         .order("start_date", { ascending: true })
         .limit(12)
     : { data: [] as EventRow[] };
-  const events: EventRow[] = (eventsRaw || []) as any;
+  const events: EventRow[] = await markSoldOut((eventsRaw || []) as any);
 
   const { data: venues } = await supabase
     .from("venues")
@@ -71,11 +73,10 @@ export default async function CityPage({ city, slug }: Props) {
   const fmtDate = (iso: string) =>
     new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 
+  // Cheapest ticket on sale, booking fee included.
   const priceFrom = (ticketTypes: any): string => {
-    if (!Array.isArray(ticketTypes) || ticketTypes.length === 0) return "";
-    const prices = ticketTypes.map((t: any) => Number(t?.price)).filter((n: number) => Number.isFinite(n) && n > 0);
-    if (prices.length === 0) return "";
-    return "from £" + Math.min(...prices);
+    const from = ticketFromAllIn(ticketTypes);
+    return from ? `from £${from.toFixed(2)} incl. fees` : "";
   };
 
   return (

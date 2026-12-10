@@ -57,6 +57,10 @@ export const MIN_PRICE_PENCE = 500;
 export const MAX_PRICE_PENCE = 1_000_000;
 
 export const buyerFee = (price: number) => Math.round(price * BUYER_FEE_RATE);
+/** What the buyer pays for a package or add-on, GRID service fee included (prices are always shown this way). */
+export const withBuyerFee = (price: number) => price + buyerFee(price);
+/** GRID service fee for a booking: the fee of each part added up, so the prices shown always add up exactly. */
+export const orderBuyerFee = (basePence: number, addons: { price_pence: number }[]) => buyerFee(basePence) + addons.reduce((s, a) => s + buyerFee(a.price_pence), 0);
 export const gbp = (p: number) => `£${(p / 100).toFixed(p % 100 ? 2 : 0)}`;
 
 export const CANCELLATION: Record<Cancellation, { label: string; text: string; refundFraction: (daysBefore: number) => number }> = {

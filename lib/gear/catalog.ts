@@ -1,3 +1,4 @@
+import { misleadingPriceClaim } from "@/lib/pricing/claims";
 // GRID Marketplace: Gear. Sections, conditions, validation and the money and
 // release rules. Pure (browser + server), unit-tested.
 
@@ -98,6 +99,9 @@ export function validateGear(b: Record<string, unknown>, photoPrefix: string): {
   if (returns !== null && returns > 90) return { ok: false, error: "Returns can be up to 90 days." };
   const photos = (Array.isArray(b.photos) ? b.photos : []).filter((u): u is string => typeof u === "string" && u.startsWith(photoPrefix) && u.length <= 600 && !u.includes("..")).slice(0, MAX_PHOTOS);
   if (photos.length === 0) return { ok: false, error: "Add at least one photo of the actual item." };
+  // No advertised price lower than the real price.
+  const claim = misleadingPriceClaim([title, str(b.description, 2000)], price);
+  if (claim) return { ok: false, error: claim };
   return {
     ok: true,
     value: {

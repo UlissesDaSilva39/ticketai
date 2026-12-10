@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/auth/require-admin";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { audit } from "@/lib/admin/audit";
+import { setReviewStatus } from "@/lib/reviews/server";
 
 export const dynamic = "force-dynamic";
 
@@ -24,6 +25,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     return NextResponse.json({ error: "Couldn't save." }, { status: 500 });
   }
   if (!data) return NextResponse.json({ error: "Not found." }, { status: 404 });
+  // A reported review that's actioned is taken down (GRID only removes abuse); reopening puts it back.
+  if (data.target_type === "review") await setReviewStatus(data.target_id as string, action === "actioned" ? "removed" : "visible");
   await audit(gate.user.id, `report.${action}`, { type: "report", id }, { target: `${data.target_type}:${data.target_id}`, note: resolution });
   return NextResponse.json({ ok: true });
 }

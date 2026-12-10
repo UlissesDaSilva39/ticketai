@@ -79,7 +79,7 @@ export function parseCelebration(body: string): Parsed | null {
 /** Where the card's button goes. */
 export function targetHref(kind: Kind, refId: string, username?: string | null) {
   if (kind === "track") return `/post/${refId}`;
-  if (kind === "gig") return `/events/${refId}`;
+  if (kind === "gig") return `/event/${refId}`;
   if (kind === "licence") return `/licensing/deal/${refId}`;
   return username ? `/u/${username}` : `/celebrate/congrats/${kind}/${refId}`;
 }

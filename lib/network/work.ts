@@ -6,10 +6,12 @@ import { displayName, roleLabel } from "@/lib/display";
 import { hiddenUserIds } from "@/lib/privacy/blocks";
 import { SUBMISSION_PRICE } from "@/lib/submissions/catalog";
 import { sellerBalance } from "@/lib/marketplace-seller";
+import { withBuyerFee } from "@/lib/services/catalog";
 
 type Row = Record<string, unknown>;
 const quiet = async (q: PromiseLike<{ data: Row[] | null; error: unknown }>) => { const r = await q; return r.error ? [] : r.data ?? []; };
-const pkgMin = (pkgs: unknown) => { const p = (Array.isArray(pkgs) ? pkgs : []).map((x: Row) => Number(x.price_pence)).filter((n) => n > 0); return p.length ? Math.min(...p) : null; };
+// Cheapest package as the buyer pays it (GRID's service fee included).
+const pkgMin = (pkgs: unknown) => { const p = (Array.isArray(pkgs) ? pkgs : []).map((x: Row) => Number(x.price_pence)).filter((n) => n > 0).map(withBuyerFee); return p.length ? Math.min(...p) : null; };
 
 export type WorkCard = {
   id: string; name: string; username: string | null; avatar: string | null; role: string; city: string | null; inNetwork: boolean; nearMe: boolean;

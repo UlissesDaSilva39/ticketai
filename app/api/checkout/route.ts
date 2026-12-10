@@ -1,10 +1,11 @@
  import { createClient as createAdminClient } from "@supabase/supabase-js";
-import { ticketBookingFee } from "@/lib/fees";
+import { ticketOrderFee } from "@/lib/fees";
 import { NextRequest, NextResponse } from "next/server";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { cookies } from "next/headers";
 import { stripe } from "@/lib/stripe";
 import { safeMessage } from "@/lib/security/api-error";
+import { soldByType, ticketsLeft } from "@/lib/tickets/availability";
 
 function inferChannel(ref: string | null): string {
   if (!ref) return "Direct";
@@ -100,7 +101,19 @@ export async function POST(req: NextRequest) {
 
     if (!event) return NextResponse.json({ error: "Event not found" }, { status: 404 });
 
+    // Never sell more tickets of a type than the organiser made available.
+    const left = ticketsLeft(event.ticket_types, await soldByType(eventId));
+    for (const t of tickets) {
+      const n = left[String(t.name)];
+      const tt = (event.ticket_types as { name: string; hidden?: boolean; active?: boolean }[]).find((x) => x.name === t.name);
+      if (tt && (tt.hidden === true || tt.active === false)) return NextResponse.json({ error: `${t.name} isn't on sale.` }, { status: 409 });
+      if (n !== undefined && n !== null && Number(t.qty) > n) {
+        return NextResponse.json({ error: n === 0 ? `${t.name} is sold out.` : `Only ${n} ${t.name} ticket${n === 1 ? "" : "s"} left.` }, { status: 409 });
+      }
+    }
+
     let subtotal = 0;
+    const feeLines: { price: number; qty: number }[] = [];
     const lineItems: Array<{
       price_data: { currency: string; product_data: { name: string }; unit_amount: number };
       quantity: number;
@@ -112,6 +125,7 @@ export async function POST(req: NextRequest) {
       );
       if (!tt) continue;
       subtotal += Number(tt.price) * Number(t.qty);
+      feeLines.push({ price: Number(tt.price), qty: Number(t.qty) });
       lineItems.push({
         price_data: {
           currency: "gbp",
@@ -130,7 +144,8 @@ export async function POST(req: NextRequest) {
 
     const discountedSubtotal = Math.max(0, subtotal - discountAmount);
     // GRID booking fee, charged as its own line so the buyer pays what the checkout page shows.
-    const processingFee = ticketBookingFee(discountedSubtotal);
+    // Same rule as the checkout page: prices include it (lib/fees ticketOrderFee).
+    const processingFee = ticketOrderFee(feeLines, discountAmount);
     if (processingFee > 0) {
       lineItems.push({
         price_data: { currency: "gbp", product_data: { name: "GRID booking fee" }, unit_amount: Math.round(processingFee * 100) },

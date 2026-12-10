@@ -1,6 +1,7 @@
 // Server-only helpers for GRID Services.
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { Package } from "./catalog";
+import { withBuyerFee } from "./catalog";
 
 export type SellerCard = { id: string; name: string; username: string | null; avatar: string | null; city: string | null };
 
@@ -12,7 +13,8 @@ export async function sellersById(ids: string[]): Promise<Map<string, SellerCard
   );
 }
 
-export const fromPrice = (packages: Package[]) => Math.min(...packages.map((p) => p.price_pence));
+/** Cheapest package as the buyer pays it: GRID's 5% service fee included (no fees added at checkout). */
+export const fromPrice = (packages: Package[]) => Math.min(...packages.map((p) => withBuyerFee(p.price_pence)));
 
 /**
  * Badges shown on listings:

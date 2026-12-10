@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { safeMessage } from "@/lib/security/api-error";
+import { misleadingPriceClaim } from "@/lib/pricing/claims";
+import { ticketFromAllIn } from "@/lib/fees";
 
 export async function POST(req: NextRequest) {
   try {
@@ -19,6 +21,10 @@ export async function POST(req: NextRequest) {
     if (!title || !startDate) {
       return NextResponse.json({ error: "Title and start date are required" }, { status: 400 });
     }
+    // No advertised price lower than the cheapest ticket on sale, booking fee included (UK consumer law).
+    const lowest = ticketFromAllIn(ticketTypes);
+    const claim = misleadingPriceClaim([String(title), description ? String(description) : null], lowest === null ? null : Math.round(lowest * 100));
+    if (claim) return NextResponse.json({ error: claim }, { status: 400 });
 
     const insertData = {
       organizer_id: user.id,

@@ -1,14 +1,14 @@
 import { ImageResponse } from "next/og";
 import { NextRequest } from "next/server";
 import { createServerSupabase } from "@/lib/supabase/server";
+import { ticketFromAllIn } from "@/lib/fees";
+import { markSoldOut } from "@/lib/tickets/availability";
 
 // Node.js runtime: the Edge bundle (1.2 MB) was over the 1 MB Hobby limit, and Edge is deprecated.
 export const runtime = "nodejs";
 
-function priceFrom(types: Array<{ price: number }> | null) {
-  if (!types || types.length === 0) return null;
-  return Math.min(...types.map((t) => Number(t.price)));
-}
+// Cheapest ticket on sale, booking fee included.
+const priceFrom = (types: Array<{ price: number }> | null) => ticketFromAllIn(types);
 
 function formatDate(value: string | null) {
   if (!value) return "Date TBC";
@@ -37,8 +37,9 @@ export async function GET(req: NextRequest) {
     return new Response("Event not found", { status: 404 });
   }
 
-  const price = priceFrom(event.ticket_types);
-  const priceLabel = price !== null ? "From £" + price.toFixed(2) : "";
+  const [ev] = await markSoldOut([{ ...event, id: eventId }]); // sold-out ticket types never set the "From" price
+  const price = priceFrom(ev.ticket_types as Array<{ price: number }> | null);
+  const priceLabel = price ? "From £" + price.toFixed(2) : price === 0 ? "Free" : "";
   const dateLabel = formatDate(event.start_date);
 
   return new ImageResponse(

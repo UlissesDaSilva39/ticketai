@@ -1,7 +1,7 @@
 ﻿ "use client";
 
 import { useState, useEffect, Suspense } from "react";
-import { TICKET_BOOKING_FEE_RATE, ticketBookingFee } from "@/lib/fees";
+import { ticketAllIn, ticketFeeEach, ticketOnSale, ticketOrderFee } from "@/lib/fees";
 import { useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import type { Event } from "@/lib/types";
@@ -18,6 +18,8 @@ function CheckoutContent() {
   const [selectedSeats, setSelectedSeats] = useState<Array<{ label: string; price: number; row: string }>>([]);
 
   const [reservedSeats, setReservedSeats] = useState<string[]>([]);
+  // Tickets left per type (null = no limit), so sold-out tickets can't be picked.
+  const [left, setLeft] = useState<Record<string, number | null>>({});
   const totalQty = Object.values(selectedTickets).reduce((a, b) => a + b, 0);
   useEffect(() => { setSelectedSeats([]); }, [totalQty]);
   useEffect(() => {
@@ -31,10 +33,17 @@ function CheckoutContent() {
   useEffect(() => {
     if (!eventId) { setLoading(false); return; }
     const supabase = createClient();
-    supabase.from("events").select("*").eq("id", eventId).single().then(({ data }) => {
+    Promise.all([
+      supabase.from("events").select("*").eq("id", eventId).single(),
+      fetch("/api/events/" + eventId + "/availability").then((r) => (r.ok ? r.json() : null)).catch(() => null),
+    ]).then(([{ data }, avail]) => {
+      const counts: Record<string, number | null> = avail?.left ?? {};
+      setLeft(counts);
       if (data) {
         setEvent(data as Event);
-        if (data.ticket_types?.[0]) setSelectedTickets({ [data.ticket_types[0].name]: 1 });
+        // Start with the first ticket that's on sale.
+        const first = (data.ticket_types ?? []).find((t: { name: string }) => ticketOnSale(t) && counts[t.name] !== 0);
+        if (first) setSelectedTickets({ [first.name]: 1 });
       }
       setLoading(false);
     });
@@ -55,12 +64,14 @@ function CheckoutContent() {
   const discountAmount = appliedPromo
     ? appliedPromo.discount_type === "percent"
       ? subtotal * (appliedPromo.discount_value / 100)
-      : appliedPromo.discount_value
+      : Math.min(appliedPromo.discount_value, subtotal)
     : 0;
 
   const discountedSubtotal = Math.max(0, subtotal - discountAmount);
-  const processingFee = ticketBookingFee(discountedSubtotal);
-  const total = discountedSubtotal + processingFee;
+  // Same rule as the server (lib/fees): prices are shown with the booking fee included.
+  const lines = (event?.ticket_types ?? []).filter((t) => (selectedTickets[t.name] || 0) > 0).map((t) => ({ price: Number(t.price), qty: selectedTickets[t.name] || 0 }));
+  const processingFee = ticketOrderFee(lines, discountAmount);
+  const total = Math.round((discountedSubtotal + processingFee) * 100) / 100;
 
   async function applyPromo() {
     if (!promoCode.trim()) return;
@@ -122,7 +133,8 @@ function CheckoutContent() {
   if (loading) return <div className="p-20 text-center">Loading...</div>;
   if (!event) return <div className="p-20 text-center">Event not found</div>;
 
-  const firstName = event.ticket_types?.[0]?.name || "";
+  // The quantity buttons change the ticket type that is picked (not always the first one).
+  const firstName = Object.keys(selectedTickets).find((n) => (selectedTickets[n] || 0) > 0) || event.ticket_types?.[0]?.name || "";
   const currentQty = selectedTickets[firstName] || 1;
 
   return (
@@ -133,15 +145,22 @@ function CheckoutContent() {
         <section>
           <h2 className="text-2xl font-bold mb-4" style={{ fontFamily: "var(--font-antonio)" }}>1. SELECT TICKET TYPE</h2>
           <div className="space-y-3">
-            {event.ticket_types?.map((t) => (
-              <label key={t.name} className={"flex items-center justify-between p-4 border-2 rounded-lg cursor-pointer " + (selectedTickets[t.name] ? "border-black bg-gray-50 dark:bg-gray-950" : "border-gray-200 dark:border-gray-800")}>
-                <div className="flex items-center gap-3">
-                  <input type="radio" name="ticketType" checked={!!selectedTickets[t.name]} onChange={() => setSelectedTickets({ [t.name]: 1 })} className="w-5 h-5" />
-                  <p className="font-medium">{t.name}</p>
-                </div>
-                <span className="font-bold">£{Number(t.price).toFixed(2)}</span>
-              </label>
-            ))}
+            {event.ticket_types?.map((t) => {
+              const onSale = ticketOnSale(t) && left[t.name] !== 0;
+              const face = Number(t.price);
+              return (
+                <label key={t.name} className={"flex items-center justify-between p-4 border-2 rounded-lg " + (onSale ? "cursor-pointer " : "opacity-60 cursor-not-allowed ") + (selectedTickets[t.name] ? "border-black bg-gray-50 dark:bg-gray-950" : "border-gray-200 dark:border-gray-800")}>
+                  <div className="flex items-center gap-3">
+                    <input type="radio" name="ticketType" disabled={!onSale} checked={!!selectedTickets[t.name]} onChange={() => setSelectedTickets({ [t.name]: 1 })} className="w-5 h-5" />
+                    <div>
+                      <p className="font-medium">{t.name}</p>
+                      <p className="text-xs text-gray-500 dark:text-gray-400">{!onSale ? (left[t.name] === 0 ? "Sold out" : "Not on sale") : face > 0 ? `£${face.toFixed(2)} ticket + £${ticketFeeEach(face).toFixed(2)} booking fee` : "Free"}</p>
+                    </div>
+                  </div>
+                  <span className={"font-bold " + (onSale ? "" : "line-through text-gray-400")}>£{ticketAllIn(face).toFixed(2)}</span>
+                </label>
+              );
+            })}
           </div>
         </section>
 
@@ -166,7 +185,7 @@ function CheckoutContent() {
           <div className="flex items-center gap-4">
             <button onClick={() => { if (currentQty > 1) setSelectedTickets({ ...selectedTickets, [firstName]: currentQty - 1 }); }} className="w-12 h-12 rounded-full border-2 border-gray-200 dark:border-gray-800 flex items-center justify-center hover:border-black text-xl">-</button>
             <span className="text-2xl font-bold w-12 text-center">{currentQty}</span>
-            <button onClick={() => setSelectedTickets({ ...selectedTickets, [firstName]: currentQty + 1 })} className="w-12 h-12 rounded-full border-2 border-gray-200 dark:border-gray-800 flex items-center justify-center hover:border-black text-xl">+</button>
+            <button onClick={() => { const max = left[firstName]; if (max === undefined || max === null || currentQty < max) setSelectedTickets({ ...selectedTickets, [firstName]: currentQty + 1 }); }} className="w-12 h-12 rounded-full border-2 border-gray-200 dark:border-gray-800 flex items-center justify-center hover:border-black text-xl">+</button>
           </div>
         </section>
 
@@ -176,7 +195,13 @@ function CheckoutContent() {
             {Object.entries(selectedTickets).filter(([, qty]) => qty > 0).map(([name, qty]) => {
               const t = event.ticket_types.find((x) => x.name === name);
               if (!t) return null;
-              return <div key={name} className="flex justify-between"><span>{name} x {qty}</span><span>£{(Number(t.price) * qty).toFixed(2)}</span></div>;
+              const each = appliedPromo ? Number(t.price) : ticketAllIn(Number(t.price));
+              return (
+                <div key={name} className="flex justify-between">
+                  <span>{name} x {qty}{Number(t.price) > 0 && <span className="block text-xs text-gray-500 dark:text-gray-400">You pay £{each.toFixed(2)} each{appliedPromo ? " before your discount" : ""}</span>}</span>
+                  <span className="font-semibold">£{(each * qty).toFixed(2)}</span>
+                </div>
+              );
             })}
 
             {!appliedPromo && (
@@ -208,7 +233,9 @@ function CheckoutContent() {
               </div>
             )}
 
-            <div className="flex justify-between text-sm text-gray-500 dark:text-gray-400"><span>Booking fee ({Math.round(TICKET_BOOKING_FEE_RATE * 100)}%)</span><span>£{processingFee.toFixed(2)}</span></div>
+            {appliedPromo
+              ? <div className="flex justify-between text-sm text-gray-500 dark:text-gray-400"><span>Booking fee</span><span>£{processingFee.toFixed(2)}</span></div>
+              : processingFee > 0 && <div className="flex justify-between text-xs text-gray-500 dark:text-gray-400"><span>Includes booking fee</span><span>£{processingFee.toFixed(2)}</span></div>}
             <div className="flex justify-between font-bold text-xl pt-3 border-t border-gray-300"><span>Total</span><span>£{total.toFixed(2)}</span></div>
           </div>
         </section>

@@ -4,6 +4,8 @@ import { ArrowRight, CalendarDays, MapPin, Megaphone, Radio, Search, Sparkles, T
 import { createServerSupabase } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { Sidebar } from "@/components/sidebar/Sidebar";
+import { ticketFromAllIn } from "@/lib/fees";
+import { markSoldOut } from "@/lib/tickets/availability";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
@@ -30,10 +32,8 @@ const PRICE = [
 ] as const;
 const COLS = "id, title, start_date, venue_name, venue_city, hero_image, organizer_id, featured_until, ticket_types, event_type";
 
-const fromPrice = (e: Ev) => {
-  const prices = (e.ticket_types ?? []).map((t) => Number(t.price)).filter((n) => Number.isFinite(n) && n >= 0);
-  return prices.length ? Math.min(...prices) : null;
-};
+// Cheapest ticket on sale, booking fee included (UK law: no fees added only at checkout).
+const fromPrice = (e: Ev) => ticketFromAllIn(e.ticket_types);
 const priceLabel = (e: Ev) => {
   const p = fromPrice(e);
   return p === null ? "See prices" : p === 0 ? "Free" : `From £${p % 1 ? p.toFixed(2) : p}`;
@@ -92,6 +92,8 @@ export default async function WhatsOnPage({ searchParams }: { searchParams: Prom
     admin.from("live_streams").select("id", { count: "exact", head: true }).eq("status", "live"),
     user ? admin.from("profiles").select("city").eq("id", user.id).maybeSingle() : Promise.resolve({ data: null }),
   ]);
+  // Sold-out ticket types never set the "From" price.
+  await Promise.all([markSoldOut((listRes.data ?? []) as unknown as Ev[]), markSoldOut((promoRes.data ?? []) as unknown as Ev[])]);
   const events = ((listRes.data ?? []) as unknown as Ev[]).filter((e) => {
     const p = fromPrice(e);
     return price === "free" ? p === 0 : price === "under15" ? p !== null && p < 15 : true;

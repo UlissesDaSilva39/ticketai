@@ -1,17 +1,27 @@
 import { NextRequest, NextResponse } from "next/server";
 import PDFDocument from "pdfkit";
-import { currentSheet, people, sheetHash } from "@/lib/writers/server";
+import { currentSheet, people, sheetHash, sheetByVersion } from "@/lib/writers/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+
+async function versionWithSigs(songId: string, version: number) {
+  const s = await sheetByVersion(songId, version);
+  if (!s) return null;
+  const { data: sigs } = await createAdminClient().from("writer_split_signatures").select("user_id, typed_name, signed_at, sheet_hash").eq("sheet_id", s.sheet.id);
+  return { sheet: s.sheet, shares: s.shares, sigs: sigs ?? [] };
+}
 import { roleName } from "@/lib/writers/core";
 import { roomGuard } from "@/lib/writers/route-helpers";
 
 export const runtime = "nodejs";
 
 // GET /api/writers/:id/splits/pdf : the current split sheet as a PDF (members only).
-export async function GET(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+// ?v=N downloads an earlier version (from the split history), with the signatures it had.
+export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const g = await roomGuard(id);
   if (g instanceof NextResponse) return g;
-  const cur = await currentSheet(id);
+  const v = Number(req.nextUrl.searchParams.get("v") ?? "");
+  const cur = Number.isInteger(v) && v > 0 ? await versionWithSigs(id, v) : await currentSheet(id);
   if (!cur) return NextResponse.json({ error: "No split sheet yet." }, { status: 404 });
   const song = g.a.song;
   const hash = await sheetHash(song, cur.sheet, cur.shares);
@@ -25,7 +35,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
     doc.moveDown(0.3).fillColor("#111").fontSize(22).text("Split sheet");
     doc.moveDown(0.5).fontSize(12).text(`Song: ${song.title}`);
     if (song.genre || song.bpm || song.song_key) doc.fontSize(10).fillColor("#555").text([song.genre, song.bpm ? `${song.bpm} BPM` : null, song.song_key].filter(Boolean).join(" · "));
-    doc.fillColor("#555").fontSize(10).text(`Version ${cur.sheet.version} · ${cur.sheet.status === "signed" ? `Signed by everyone and locked on ${new Date(String(cur.sheet.locked_at)).toLocaleDateString("en-GB")}` : "Waiting for signatures"}`);
+    doc.fillColor("#555").fontSize(10).text(`Version ${cur.sheet.version} · ${cur.sheet.status === "signed" ? `Signed by everyone and locked on ${new Date(String(cur.sheet.locked_at)).toLocaleDateString("en-GB")}` : cur.sheet.status === "superseded" ? `Replaced by a later version${cur.sheet.locked_at ? ` (was signed by everyone on ${new Date(String(cur.sheet.locked_at)).toLocaleDateString("en-GB")})` : ""}` : "Waiting for signatures"}`);
     doc.moveDown(1).fillColor("#111").fontSize(12).text("Song (composition and lyrics)", { underline: true });
     doc.moveDown(0.4);
     for (const s of cur.shares) {

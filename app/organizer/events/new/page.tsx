@@ -9,6 +9,7 @@ import type { TicketType } from "@/lib/types";
 import AudioUploader from "@/components/AudioUploader";
 import SeatMapEditor from "@/components/SeatMapEditor";
 import { uploadMedia, validateFile } from "@/components/grid/media";
+import { ticketFromAllIn } from "@/lib/fees";
 
 type VenueOption = {
   id: string;
@@ -109,8 +110,8 @@ export default function NewEventPage() {
 
   // Live preview and ticket summary.
   const venue = venues.find((v) => v.id === venueId) ?? null;
-  const prices = ticketTypes.map((t) => Number(t.price)).filter((n) => Number.isFinite(n) && n >= 0);
-  const from = prices.length ? Math.min(...prices) : null;
+  // Buyers see the cheapest ticket on sale with the booking fee included.
+  const from = ticketFromAllIn(ticketTypes);
   const capacity = ticketTypes.reduce((s, t) => s + (Number(t.quantity) || 0), 0);
   const gross = ticketTypes.reduce((s, t) => s + (Number(t.price) || 0) * (Number(t.quantity) || 0), 0);
   const venueShare = venue ? gross * (venue.revenue_share_percent / 100) : 0;
@@ -262,7 +263,7 @@ export default function NewEventPage() {
                   <b className="block text-gray-900 dark:text-white leading-snug">{title || "Your event title"}</b>
                   <p className="text-xs text-gray-500 mt-0.5 flex items-center gap-1"><CalendarDays className="w-3.5 h-3.5" aria-hidden="true" />{whenText}</p>
                   <p className="text-xs text-gray-500 flex items-center gap-1"><MapPin className="w-3.5 h-3.5" aria-hidden="true" />{venue ? [venue.name, venue.city].filter(Boolean).join(", ") : eventType === "live-stream" ? "Online" : "Venue to be confirmed"}</p>
-                  <div className="mt-3 flex items-center justify-between"><b className="text-sm text-gray-900 dark:text-white">{from === null ? "See details" : from === 0 ? "Free" : `From ${gbp(from)}`}</b><span className="rounded-full bg-emerald-600 text-white text-xs font-bold px-3 py-1.5 inline-flex items-center gap-1"><Ticket className="w-3.5 h-3.5" aria-hidden="true" />Get tickets</span></div>
+                  <div className="mt-3 flex items-center justify-between"><b className="text-sm text-gray-900 dark:text-white">{from === null ? "See details" : from === 0 ? "Free" : `From ${gbp(from)} incl. fee`}</b><span className="rounded-full bg-emerald-600 text-white text-xs font-bold px-3 py-1.5 inline-flex items-center gap-1"><Ticket className="w-3.5 h-3.5" aria-hidden="true" />Get tickets</span></div>
                 </div>
               </div>
               {previewAudio && <p className="px-4 pb-3 text-xs text-gray-500 flex items-center gap-1"><Music2 className="w-3.5 h-3.5 text-emerald-600" aria-hidden="true" />Music preview added</p>}

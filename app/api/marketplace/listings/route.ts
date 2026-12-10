@@ -5,6 +5,8 @@ import { rateLimit } from "@/lib/rate-limit";
 import { promotedIds } from "@/lib/promote/server";
 import { sellerFeeRate } from "@/lib/fees";
 import { DOWNLOADABLE, MAX_PRICE_PENCE, MIN_PRICE_PENCE, isKind } from "@/lib/marketplace";
+import { ratingsFor } from "@/lib/reviews/server";
+import { misleadingPriceClaim } from "@/lib/pricing/claims";
 
 export const dynamic = "force-dynamic";
 
@@ -62,6 +64,8 @@ export async function GET(req: NextRequest) {
     : { data: [] as { user_id: string }[] };
   const premiumSellers = new Set((premiumSubs ?? []).map((s) => s.user_id));
 
+  // Seller ratings from verified reviews.
+  const ratings = await ratingsFor(sellerIds).catch(() => new Map());
   let owned = new Set<string>();
   let orderByListing = new Map<string, string>();
   if (user && rows?.length) {
@@ -88,7 +92,7 @@ export async function GET(req: NextRequest) {
         coverUrl: r.cover_url,
         salesCount: r.sales_count,
         createdAt: r.created_at,
-        seller: { id: r.seller_id, name: nameOf(s), username: s?.username ?? null },
+        seller: { id: r.seller_id, name: nameOf(s), username: s?.username ?? null, rating: ratings.get(r.seller_id)?.seller.count ? { avg: ratings.get(r.seller_id)!.seller.avg, count: ratings.get(r.seller_id)!.seller.count, topRated: ratings.get(r.seller_id)!.seller.topRated } : null },
         mine: user?.id === r.seller_id,
         promoted: promotedSet.has(r.id),
         feeRate: sellerFeeRate(premiumSellers.has(r.seller_id) ? "premium" : null),
@@ -126,6 +130,9 @@ export async function POST(req: NextRequest) {
   if (!Number.isFinite(pricePence) || pricePence < MIN_PRICE_PENCE || pricePence > MAX_PRICE_PENCE) {
     return NextResponse.json({ error: "Price must be between £1 and £5,000." }, { status: 400 });
   }
+  // No advertised price lower than the real price (UK consumer law).
+  const claim = misleadingPriceClaim([title, description], pricePence);
+  if (claim) return NextResponse.json({ error: claim }, { status: 400 });
   const needsFile = (DOWNLOADABLE as string[]).includes(kind);
   if (needsFile && (!file?.path || !file.path.startsWith(`${user.id}/`))) {
     return NextResponse.json({ error: "Upload the file buyers will download." }, { status: 400 });

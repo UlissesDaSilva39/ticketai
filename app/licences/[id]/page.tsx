@@ -92,6 +92,11 @@ export default async function LicencePage({
               </a>
             )}
             <PrintButton />
+            {deal.status === "active" && isBuyer && (
+              <Link href={`/problems/new?kind=licence&id=${deal.id}`} className="px-5 py-3 rounded-xl font-bold border border-gray-300 dark:border-zinc-700 text-gray-700 dark:text-gray-300 hover:border-red-500 hover:text-red-600">
+                Report a problem
+              </Link>
+            )}
           </div>
 
           <h2 className="text-lg font-bold text-gray-900 dark:text-white mb-3">Signed agreement</h2>

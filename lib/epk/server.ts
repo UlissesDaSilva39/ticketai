@@ -5,6 +5,8 @@ import { getEntitlements } from "@/lib/entitlements/server";
 import { hiddenUserIds } from "@/lib/privacy/blocks";
 import { cachedPublic } from "@/lib/cache/public-pages";
 import { BOOKER_ROLES, epkChecks, strength, type Check, type Highlight } from "./core";
+import { ratingsFor } from "@/lib/reviews/server";
+import { withBuyerFee } from "@/lib/services/catalog";
 
 type Row = Record<string, unknown>;
 const quiet = async (q: PromiseLike<{ data: Row[] | null; error: unknown }>) => { const r = await q; return r.error ? [] : r.data ?? []; };
@@ -22,7 +24,8 @@ function toHref(key: string, value: string) {
   if (key === "twitter") return `https://x.com/${encodeURIComponent(handle)}`;
   return `https://${value.replace(/^\/+/, "")}`;
 }
-const pkgMin = (pkgs: unknown) => { const p = (Array.isArray(pkgs) ? pkgs : []).map((x: Row) => Number(x.price_pence)).filter((n) => n > 0); return p.length ? Math.min(...p) : null; };
+// Cheapest package as the buyer pays it (GRID's service fee included).
+const pkgMin = (pkgs: unknown) => { const p = (Array.isArray(pkgs) ? pkgs : []).map((x: Row) => Number(x.price_pence)).filter((n) => n > 0).map(withBuyerFee); return p.length ? Math.min(...p) : null; };
 
 export type Epk = {
   id: string; username: string; name: string; avatar: string | null; cover: string | null; headline: string; bio: string | null; pro: boolean;
@@ -81,8 +84,10 @@ async function buildEpk(username: string, viewerId: string | null): Promise<Epk 
   const name = displayName(p);
   const links = LINKS.filter((l) => typeof p[l.key] === "string" && String(p[l.key]).trim()).map((l) => ({ ...l, href: toHref(l.key, String(p[l.key]).trim()) }));
   const svc = services.map((s) => ({ id: s.id as string, title: s.title as string, fromPence: pkgMin(s.packages), rating: Number(s.rating_count) > 0 ? Number(s.rating_avg) : null, reviews: Number(s.rating_count) || 0 }));
-  const reviews = services.reduce((t, s) => t + (Number(s.rating_count) || 0), 0);
-  const rating = reviews ? services.reduce((t, s) => t + Number(s.rating_avg) * (Number(s.rating_count) || 0), 0) / reviews : null;
+  // Overall seller rating from every verified review (gear, beats, merch, licences, stems, Compose Room and services).
+  const all = (await ratingsFor([id]).catch(() => new Map())).get(id)?.seller;
+  const reviews = all?.count || services.reduce((t, s) => t + (Number(s.rating_count) || 0), 0);
+  const rating = all?.count ? all.avg : reviews ? services.reduce((t, s) => t + Number(s.rating_avg) * (Number(s.rating_count) || 0), 0) / reviews : null;
   const minLic = (l: Row) => { const v = [l.price_creator, l.price_commercial, l.price_sync].map(Number).filter((n) => n > 0); return v.length ? Math.min(...v) : null; };
   const gbp = (n: number) => `£${(n / 100).toFixed(n % 100 ? 2 : 0)}`;
   const tracks: Epk["tracks"] = [
@@ -91,7 +96,7 @@ async function buildEpk(username: string, viewerId: string | null): Promise<Epk 
     ...remixTracks.map((r) => ({ id: r.id as string, title: r.title as string, audio: null, kind: "remix" as const, href: `/remix/track/${r.id}`, note: Number(r.stems_price_pence) ? `Stems ${gbp(Number(r.stems_price_pence))} · open for remixes` : "Free stems · open for remixes", action: "Remix" })),
   ];
   const upcoming: Epk["upcoming"] = [
-    ...events.map((e) => ({ id: e.id as string, kind: "event" as const, title: e.title as string, when: e.start_date as string, where: [e.venue_name, e.venue_city].filter(Boolean).join(", ") || null, href: `/events/${e.id}` })),
+    ...events.map((e) => ({ id: e.id as string, kind: "event" as const, title: e.title as string, when: e.start_date as string, where: [e.venue_name, e.venue_city].filter(Boolean).join(", ") || null, href: `/event/${e.id}` })),
     ...sessions.map((s) => ({ id: s.id as string, kind: "session" as const, title: s.title as string, when: s.scheduled_for as string, where: "GRID Session", href: `/live/${s.id}` })),
   ].sort((a, b) => a.when.localeCompare(b.when)).slice(0, 4);
   const highlights = (Array.isArray(press?.highlights) ? press!.highlights as Highlight[] : []).slice(0, 6);
