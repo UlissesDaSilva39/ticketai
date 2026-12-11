@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { dbFailure } from "@/lib/security/api-error";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { currentUser, logOrg, orgFor, UUID } from "@/lib/orgs/server";
 import { can } from "@/lib/orgs/core";
@@ -116,7 +117,7 @@ export async function POST(req: NextRequest) {
   const { data: o, error } = await admin.from("booking_offers").insert({
     sender_id: user.id, artist_id: b.artistId, org_id: org?.org.id ?? null, ...v.value, status, agreed: false, spend_request_id: requestId, created_at: now, updated_at: now,
   }).select(OFFER_COLS).single<Offer>();
-  if (error || !o) return NextResponse.json({ error: "Booking offers are being switched on. Please try again soon." }, { status: 500 });
+  if (error || !o) { const f = dbFailure(error, "POST /api/bookings/offers", "Couldn't send the offer. Please try again."); return NextResponse.json({ error: f.message }, { status: f.status }); }
   if (status === "sent") await sendOffer(o, req.headers.get("origin") ?? new URL(req.url).origin);
   return NextResponse.json({ ok: true, id: o.id, status, quote: q });
 }

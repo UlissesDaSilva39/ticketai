@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { dbFailure } from "@/lib/security/api-error";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { rateLimit } from "@/lib/rate-limit";
@@ -79,8 +80,8 @@ export async function POST(req: NextRequest) {
   if ((count ?? 0) >= 20) return NextResponse.json({ error: "You can have up to 20 service listings." }, { status: 400 });
   const { data, error } = await admin.from("service_listings").insert({ ...v.row, seller_id: user.id }).select("id").single();
   if (error || !data) {
-    console.error("[services POST]", error?.message);
-    return NextResponse.json({ error: "Services are being set up. Please try again soon." }, { status: 500 });
+    const f = dbFailure(error, "POST /api/services", "Couldn't save your service. Please try again.");
+    return NextResponse.json({ error: f.message }, { status: f.status });
   }
   return NextResponse.json({ id: data.id });
 }

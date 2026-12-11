@@ -48,3 +48,19 @@ export function safeMessage(e: unknown, fallback = "Something went wrong. Please
   if (e) reportError(e, where);
   return fallback;
 }
+
+/**
+ * A database write failed: log the real error (code, message, details) privately and give the
+ * person a clear reason they can act on. Missing tables/columns mean a migration wasn't run;
+ * that's logged loudly as SETUP NEEDED so it's easy to spot in Vercel's logs.
+ */
+export function dbFailure(error: { code?: string; message?: string; details?: string | null; hint?: string | null } | null | undefined, where: string, fallback: string): { message: string; status: number } {
+  const code = error?.code ?? "";
+  const missing = ["42P01", "42703", "PGRST205", "PGRST204", "PGRST200"].includes(code);
+  console.error(`[db error]${missing ? " SETUP NEEDED (run the SQL for this feature)" : ""} ${where}`, { code, message: error?.message, details: error?.details, hint: error?.hint });
+  if (missing) return { message: "This feature isn't switched on yet. Please try again later.", status: 503 };
+  if (code === "23514") return { message: "Some details aren't allowed. Check the price, dates and description, then try again.", status: 400 };
+  if (code === "23503") return { message: "Something this needs no longer exists. Refresh the page and try again.", status: 409 };
+  if (code === "23505") return { message: "This already exists.", status: 409 };
+  return { message: fallback, status: 500 };
+}
