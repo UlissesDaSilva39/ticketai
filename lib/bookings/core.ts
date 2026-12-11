@@ -172,7 +172,7 @@ export function rankTalent(list: Candidate[], b: Brief, limit = 8): Match[] {
     let score = 0;
     const roleHit = !b.roles.length || b.roles.some((r) => c.roles.includes(r) || (r === "artist" && c.roles.length > 0));
     if (b.roles.length && !roleHit) continue;
-    const genreHit = b.genres.find((g) => c.genres.some((x) => same(x, g)));
+    const genreHit = b.genres.map((g) => c.genres.find((x) => same(x, g))).find(Boolean);
     if (b.genres.length && !genreHit) continue;
     if (genreHit) { score += 40; reasons.push(`Plays ${genreHit.toLowerCase()}`); }
     if (b.city) {
@@ -189,7 +189,7 @@ export function rankTalent(list: Candidate[], b: Brief, limit = 8): Match[] {
     if (c.bookings > 0) { score += Math.min(10, c.bookings); reasons.push(`${c.bookings} GRID booking${c.bookings === 1 ? "" : "s"}`); }
     if (c.newFollowers > 0) { score += Math.min(10, Math.round(c.newFollowers / 5)); if (c.newFollowers >= 5) reasons.push(`${c.newFollowers} new followers this month`); }
     if (c.avatar) score += 2;
-    out.push({ ...c, score, reasons: reasons.slice(0, 4) });
+    out.push({ ...c, score, reasons: reasons.slice(0, 5) });
   }
   return out.sort((a, b2) => b2.score - a.score || a.name.localeCompare(b2.name)).slice(0, limit);
 }

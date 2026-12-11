@@ -114,7 +114,9 @@ test("rankTalent: filters by role, genre and availability, ranks by fit, reasons
   ];
   const r = rankTalent(list, brief);
   assert.deepEqual(r.map((x) => x.name), ["Best", "Far", "Pricey"]);
-  assert.deepEqual(r[0].reasons, ["Plays techno", "Based in Manchester", "Not booked on GRID on Sun 14 Mar", "Services from £350, inside your £450"]);
+  assert.deepEqual(r[0].reasons, ["Plays techno", "Based in Manchester", "Not booked on GRID on Sun 14 Mar", "Services from £350, inside your £450", "4.9★ from 11 reviews"]);
+  const afro = rankTalent([c({ name: "Nia", genres: ["Afro house"] })], { roles: [], genres: ["House"], city: null, date: null, budget_pence: null, capacity: null });
+  assert.equal(afro[0].reasons[0], "Plays afro house", "names the artist's own genre");
   assert.ok(r[2].reasons.includes("Services from £900"));
 });
 
