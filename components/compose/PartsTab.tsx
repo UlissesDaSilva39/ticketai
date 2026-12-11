@@ -3,9 +3,10 @@
 // GRID Compose Room: the Parts tab. Every part plays together in sync (mute, solo, loop),
 // with notes pinned to exact bars and beats. Parts are private to the people in the track.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Drum, Guitar, Layers, Loader2, Mic2, MessageSquare, Music2, Pause, Piano, Play, Plus, RefreshCw, Repeat, Sparkles, Trash2, Upload, Waves, X, Clock, Lock, Disc3 } from "lucide-react";
-import { createClient } from "@/lib/supabase/client";
+import { Drum, Guitar, Layers, Loader2, Mic2, MessageSquare, Music2, Pause, Piano, Play, Plus, RefreshCw, Repeat, Sparkles, Trash2, Upload, Waves, X, Clock, Lock, Disc3, CheckCircle2, WifiOff } from "lucide-react";
 import { validateAudio } from "@/components/grid/media";
+import { signedUpload, type UploadHandle } from "@/lib/upload/signed-upload";
+import { percent, progressLine } from "@/lib/upload/progress";
 import LibraryOffers from "./LibraryOffers";
 import { PART_TYPES, WANTABLE, audible, barLabel, partLabel, partShort, secondsPerBar, toBarBeat, toSeconds, type PartType } from "@/lib/compose/core";
 
@@ -316,23 +317,58 @@ function AddPart({ songId, replace, onClose, onSaved }: { songId: string; replac
   const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
+  // Upload progress: "uploading" (with bytes), "saving" (adding to the track), "stalled" (connection stopped).
+  const [phase, setPhase] = useState<"idle" | "uploading" | "saving" | "stalled">("idle");
+  const [prog, setProg] = useState({ loaded: 0, total: 0, startedAt: 0, now: 0 });
+  const handle = useRef<UploadHandle | null>(null);
+  const uploaded = useRef<{ path: string; fileKey: string } | null>(null);
+  const fileKey = (f: File) => `${f.name}|${f.size}|${f.lastModified}`;
+  useEffect(() => () => handle.current?.cancel(), []);
+
+  async function saveToTrack(path: string, f: File) {
+    setPhase("saving");
+    const ctl = new AbortController();
+    const t = setTimeout(() => ctl.abort(), 30_000);
+    const save = await fetch(`/api/compose/${songId}/parts`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ part, title: title.trim() || f.name.replace(/\.[^.]+$/, ""), path, replacesId: replace?.id ?? null }), signal: ctl.signal }).catch(() => null);
+    clearTimeout(t);
+    const j = save ? await save.json().catch(() => ({})) : {};
+    setBusy(false);
+    setPhase("idle");
+    if (save?.ok) onSaved(replace ? `New version saved (v${j.version}).` : `${partLabel(part)} added. Everyone in the track can hear it now.`);
+    else setErr(save ? j.error || "Couldn't save the part." : "Your file is uploaded, but adding it to the track took too long. Press the button again: it won't upload twice.");
+  }
+
   async function go(e: React.FormEvent) {
     e.preventDefault();
     if (!file) return setErr("Choose an audio file.");
     const bad = validateAudio(file);
     if (bad) return setErr(bad);
     setBusy(true); setErr("");
+    // Already uploaded (only adding it to the track failed): don't upload again.
+    if (uploaded.current?.fileKey === fileKey(file)) return saveToTrack(uploaded.current.path, file);
     const res = await fetch(`/api/writers/${songId}/demo-url`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ contentType: file.type, size: file.size }) }).catch(() => null);
     const tk = res ? await res.json().catch(() => ({})) : {};
-    if (!res?.ok) { setBusy(false); return setErr(tk.error || "Couldn't start the upload."); }
-    const { error } = await createClient().storage.from(tk.bucket).uploadToSignedUrl(tk.path, tk.token, file, { contentType: file.type });
-    if (error) { setBusy(false); return setErr("The upload failed. Try again."); }
-    const save = await fetch(`/api/compose/${songId}/parts`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ part, title: title.trim() || file.name.replace(/\.[^.]+$/, ""), path: tk.path, replacesId: replace?.id ?? null }) }).catch(() => null);
-    const j = save ? await save.json().catch(() => ({})) : {};
-    setBusy(false);
-    if (save?.ok) onSaved(replace ? `New version saved (v${j.version}).` : `${partLabel(part)} added. Everyone in the track can hear it now.`);
-    else setErr(j.error || "Couldn't save the part.");
+    if (!res?.ok) { setBusy(false); return setErr(tk.error || "Couldn't start the upload. Check your connection and try again."); }
+    const started = Date.now();
+    setProg({ loaded: 0, total: file.size, startedAt: started, now: started });
+    setPhase("uploading");
+    handle.current = await signedUpload(tk.bucket, tk.path, tk.token, file, (loaded, total) => setProg({ loaded, total, startedAt: started, now: Date.now() }));
+    const r = await handle.current.done;
+    handle.current = null;
+    if (!r.ok) {
+      setBusy(false);
+      if (r.reason === "cancelled") { setPhase("idle"); return; }
+      if (r.reason === "stalled" || r.reason === "network") { setPhase("stalled"); return; }
+      setPhase("idle");
+      return setErr(r.message && /size|large|exceed/i.test(r.message) ? "This file is too big for GRID's storage. Export an MP3 or a shorter file." : "The upload failed. Try again.");
+    }
+    uploaded.current = { path: tk.path, fileKey: fileKey(file) };
+    await saveToTrack(tk.path, file);
   }
+  function cancel() {
+    handle.current?.cancel();
+  }
+  const pct = percent(prog.loaded, prog.total);
   return (
     <div className="fixed inset-0 z-50 bg-black/50 grid place-items-center p-4" role="dialog" aria-modal="true" aria-labelledby="add-part-title">
       <form onSubmit={go} className="w-full max-w-md rounded-2xl bg-white dark:bg-zinc-900 p-5 space-y-3" data-testid="add-part-form">
@@ -341,8 +377,34 @@ function AddPart({ songId, replace, onClose, onSaved }: { songId: string; replac
         <label className="block text-sm font-semibold text-gray-800 dark:text-gray-200">Name<input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} placeholder="e.g. Rhodes, Am7 – Fmaj7 – C – G6" className={`${input} mt-1 w-full`} data-testid="part-title" /></label>
         <label className="block text-sm font-semibold text-gray-800 dark:text-gray-200">Audio file<input type="file" accept="audio/*" onChange={(e) => setFile(e.target.files?.[0] ?? null)} className="mt-1 block w-full text-sm" data-testid="part-file" /></label>
         <p className="text-xs text-gray-500">Export from bar 1 at the track&apos;s tempo so it lines up with the other parts. MP3, WAV, M4A, AAC, OGG or FLAC, up to 49.9 MB. {part === "full_mix" ? "A full mix can be sold from the License tab." : ""}</p>
+        {phase === "uploading" && (
+          <div className="rounded-lg bg-gray-50 dark:bg-zinc-800 p-3" role="status" data-testid="part-progress">
+            <div className="flex justify-between gap-2 text-xs font-semibold text-gray-700 dark:text-gray-300"><span>Uploading… {pct}%</span><span className="text-right">{progressLine(prog.loaded, prog.total, prog.now - prog.startedAt)}</span></div>
+            <div className="mt-2 h-2 rounded-full bg-gray-200 dark:bg-zinc-700 overflow-hidden" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Upload progress"><div className="h-full bg-emerald-600 rounded-full transition-[width] duration-300" style={{ width: `${pct}%` }} /></div>
+            <p className="mt-2 text-[11px] text-gray-500">Keep this tab open.{file && /wav|flac/i.test(file.type) ? " Tip: an MP3 of the same part uploads about 10× faster than a WAV." : ""}</p>
+          </div>
+        )}
+        {phase === "saving" && (
+          <div className="rounded-lg bg-gray-50 dark:bg-zinc-800 p-3" role="status" data-testid="part-saving">
+            <div className="flex justify-between text-xs font-semibold text-gray-700 dark:text-gray-300"><span className="flex items-center gap-1"><CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" aria-hidden="true" />Uploaded</span><span>Adding to the track…</span></div>
+            <div className="mt-2 h-2 rounded-full bg-gray-200 dark:bg-zinc-700 overflow-hidden"><div className="h-full w-full bg-emerald-600 rounded-full" /></div>
+          </div>
+        )}
+        {phase === "stalled" && (
+          <div className="rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900 p-3" role="alert" data-testid="part-stalled">
+            <p className="text-sm font-bold text-amber-900 dark:text-amber-300 flex items-center gap-1.5"><WifiOff className="w-4 h-4" aria-hidden="true" />Upload paused at {pct}%</p>
+            <p className="text-xs text-amber-900 dark:text-amber-300 mt-1">Your connection stopped for 20 seconds. Nothing was lost: try again, or pick a smaller MP3.</p>
+          </div>
+        )}
         {err && <p role="alert" className="text-sm text-red-600">{err}</p>}
-        <button type="submit" disabled={busy} className="w-full rounded-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 disabled:opacity-60 inline-flex items-center justify-center gap-1" data-testid="part-save">{busy ? <><Loader2 className="w-4 h-4 animate-spin" />Uploading…</> : <><Upload className="w-4 h-4" />{replace ? "Save new version" : "Add part"}</>}</button>
+        {phase === "uploading" ? (
+          <div className="flex gap-2">
+            <button type="button" onClick={cancel} className="flex-1 rounded-full border border-gray-300 dark:border-zinc-700 font-bold py-2.5 text-sm text-gray-700 dark:text-gray-300 hover:border-gray-400" data-testid="part-cancel">Cancel</button>
+            <button type="submit" disabled className="flex-[2] rounded-full bg-emerald-600 text-white font-bold py-2.5 opacity-60 inline-flex items-center justify-center gap-1" data-testid="part-save"><Loader2 className="w-4 h-4 animate-spin" />Uploading {pct}%</button>
+          </div>
+        ) : (
+          <button type="submit" disabled={busy} className="w-full rounded-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 disabled:opacity-60 inline-flex items-center justify-center gap-1" data-testid="part-save">{phase === "saving" ? <><Loader2 className="w-4 h-4 animate-spin" />Saving…</> : phase === "stalled" ? <><RefreshCw className="w-4 h-4" />Try again</> : <><Upload className="w-4 h-4" />{replace ? "Save new version" : "Add part"}</>}</button>
+        )}
       </form>
     </div>
   );
