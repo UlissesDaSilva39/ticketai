@@ -176,7 +176,7 @@ export default function BusinessDashboard() {
           </div>
           <div className={`${card} p-4`}>
             <p className="font-bold text-sm text-gray-900 dark:text-white">Fill your next event</p>
-            <p className="text-xs text-gray-500 mt-0.5">Put your event, release or venue in front of fans who like that music.</p>
+            <p className="text-xs text-gray-500 mt-0.5">Put your event, release or venue in front of more people on GRID.</p>
             <Link href="/advertise" className="mt-3 inline-block text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 rounded-full">Advertise</Link>
           </div>
           <div className={`${card} p-4`}>
