@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { dbFailure } from "@/lib/security/api-error";
+import { OWN_ACCOUNT_INACTIVE, hasLogin, inactiveAccount, nameOf } from "@/lib/security/accounts";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { rateLimit } from "@/lib/rate-limit";
@@ -36,6 +37,13 @@ export async function POST(req: NextRequest) {
   if (!l || l.status !== "active") return NextResponse.json({ error: "This service isn't available." }, { status: 404 });
   if (mode === "offer" ? l.seller_id !== user.id : l.seller_id !== other) return NextResponse.json({ error: "Pick one of the right services." }, { status: 400 });
 
+  // Both people need a real login account: the booking links to both.
+  const what = mode === "offer" ? "booking offers" : "booking requests";
+  const [meOk, otherOk] = await Promise.all([hasLogin(user.id), hasLogin(other)]);
+  if (!meOk) return NextResponse.json({ error: OWN_ACCOUNT_INACTIVE }, { status: 409 });
+  const otherName = await nameOf(other);
+  if (!otherOk) return NextResponse.json({ error: inactiveAccount(otherName, what) }, { status: 409 });
+
   const raw = clean(b.brief, 3000);
   if (raw.length < 10) return NextResponse.json({ error: "Describe the job (at least 10 characters)." }, { status: 400 });
   // Contact details stay hidden until an order is paid (protects both sides from off-platform scams).
@@ -59,7 +67,7 @@ export async function POST(req: NextRequest) {
     .insert({ listing_id: l.id, seller_id: sellerId, buyer_id: buyerId, brief, event_date: eventDate, price_pence: price, delivery_days: days, status: mode === "offer" ? "offered" : "requested", offered_at: mode === "offer" ? new Date().toISOString() : null })
     .select("id")
     .single();
-  if (error || !q) { const f = dbFailure(error, "POST /api/messages/booking quote", "Couldn't send the booking. Please try again."); return NextResponse.json({ error: f.message }, { status: f.status }); }
+  if (error || !q) { const f = dbFailure(error, "POST /api/messages/booking quote", "Couldn't send the booking. Please try again.", { buyer_id: mode === "offer" ? inactiveAccount(otherName, what) : OWN_ACCOUNT_INACTIVE, seller_id: mode === "offer" ? OWN_ACCOUNT_INACTIVE : inactiveAccount(otherName, what), listing_id: "This service was removed. Refresh the page and pick another." }); return NextResponse.json({ error: f.message }, { status: f.status }); }
 
   const origin = req.headers.get("origin") ?? new URL(req.url).origin;
   const body = mode === "offer" ? `📋 Booking offer: ${l.title} · ${gbp(price!)}\n${bookingLink(origin, q.id)}` : `📋 Booking request: ${l.title}\n${bookingLink(origin, q.id)}`;

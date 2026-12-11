@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { dbFailure } from "@/lib/security/api-error";
+import { OWN_ACCOUNT_INACTIVE, hasLogin, inactiveAccount, nameOf } from "@/lib/security/accounts";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { rateLimit } from "@/lib/rate-limit";
@@ -49,6 +50,8 @@ export async function POST(req: NextRequest) {
   const { data: l } = await admin.from("service_listings").select("id, seller_id, status, title").eq("id", String(b.listingId ?? "")).maybeSingle();
   if (!l || l.status !== "active") return NextResponse.json({ error: "This service isn't available." }, { status: 404 });
   if (l.seller_id === user.id) return NextResponse.json({ error: "You can't quote yourself." }, { status: 400 });
+  if (!(await hasLogin(user.id))) return NextResponse.json({ error: OWN_ACCOUNT_INACTIVE }, { status: 409 });
+  if (!(await hasLogin(l.seller_id))) return NextResponse.json({ error: inactiveAccount(await nameOf(l.seller_id), "quote requests") }, { status: 409 });
   const raw = typeof b.brief === "string" ? b.brief.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "").trim().slice(0, 3000) : "";
   if (raw.length < 10) return NextResponse.json({ error: "Describe what you need (at least 10 characters)." }, { status: 400 });
   // Contact details are hidden until an order is paid, to protect both sides from off-platform scams.
