@@ -44,4 +44,6 @@ export const ACTIVITY: Record<string, string> = {
   "member.invite": "invited", "member.accept": "joined", "member.decline": "declined the invitation",
   "member.role": "changed the role of", "member.remove": "removed", "member.leave": "left the team", "owner.transfer": "made the owner:",
   "contact.create": "added a contact", "contact.delete": "deleted a contact", "contact.export": "downloaded the contacts", "task.create": "added a task", "task.done": "completed a task",
+  "spend.request": "asked to spend", "spend.auto": "spent within their limit", "spend.approve": "approved a spend request", "spend.decline": "declined a spend request",
+  "spend.cancel": "withdrew a spend request", "limit.set": "changed the spending limit of", "settings.update": "updated the spending rules", "spend.export": "downloaded the spending spreadsheet",
 };

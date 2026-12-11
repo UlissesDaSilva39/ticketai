@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/client";
 import { useMe, invalidateMe, displayName, initials, roleLabel } from "@/lib/hooks/useMe";
 import ProBadge from "@/components/ProBadge";
 import { TOOL_GROUPS } from "@/lib/nav/tools";
+import BusinessMenu from "@/components/nav/BusinessMenu";
 
 export default function Navbar() {
   const pathname = usePathname();
@@ -232,27 +233,7 @@ export default function Navbar() {
               <span className="text-[10px] mt-1 flex items-center gap-0.5 font-semibold whitespace-nowrap">For Business <svg className={`w-2.5 h-2.5 transition-transform ${businessOpen ? 'rotate-180' : ''}`} fill="currentColor" viewBox="0 0 20 20"><path d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z"/></svg></span>
             </button>
             
-            {businessOpen && (
-              <div className="absolute top-14 right-0 w-64 bg-white dark:bg-zinc-900 rounded-lg shadow-xl border border-gray-200 dark:border-zinc-800 py-2 z-50">
-                <div className="px-4 py-2 border-b border-gray-100 dark:border-zinc-800 mb-1"><p className="text-xs font-bold text-gray-500 uppercase tracking-wider">GRID Business</p></div>
-                <Link href="/workspace" onClick={() => setBusinessOpen(false)} className="block px-4 py-3 hover:bg-gray-50 dark:hover:bg-zinc-800 transition-colors">
-                  <p className="text-sm font-bold text-gray-900 dark:text-white flex items-center gap-2"><svg className="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" d="M3 21h18M5 21V7l7-4 7 4v14M9 9h1m4 0h1M9 13h1m4 0h1M10 21v-4h4v4" /></svg>Business workspace</p>
-                  <p className="text-xs text-gray-500 mt-0.5">Your organisation and team</p>
-                </Link>
-                <Link href="/business" className="block px-4 py-3 hover:bg-gray-50 dark:hover:bg-zinc-800 transition-colors">
-                  <p className="text-sm font-bold text-gray-900 dark:text-white flex items-center gap-2"><svg className="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" /></svg> Venue Dashboard</p>
-                  <p className="text-xs text-gray-500 mt-0.5">Find and book artists</p>
-                </Link>
-                <Link href="/epk" className="block px-4 py-3 hover:bg-gray-50 dark:hover:bg-zinc-800 transition-colors">
-                  <p className="text-sm font-bold text-gray-900 dark:text-white flex items-center gap-2"><svg className="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg> Artist EPKs</p>
-                  <p className="text-xs text-gray-500 mt-0.5">View press kits</p>
-                </Link>
-                <Link href="/calendar" className="block px-4 py-3 hover:bg-gray-50 dark:hover:bg-zinc-800 transition-colors">
-                  <p className="text-sm font-bold text-gray-900 dark:text-white flex items-center gap-2"><svg className="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg> Venue Calendar</p>
-                  <p className="text-xs text-gray-500 mt-0.5">Manage bookings</p>
-                </Link>
-              </div>
-            )}
+            {businessOpen && <BusinessMenu close={() => setBusinessOpen(false)} />}
           </div>
 
           <button 
