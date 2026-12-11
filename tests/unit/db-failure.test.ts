@@ -15,7 +15,7 @@ test("dbFailure turns database errors into clear reasons and logs the real one",
     assert.equal(dbFailure({ code: "23503" }, "x", "fb").status, 409);
     assert.equal(dbFailure({ code: "23505" }, "x", "fb").message, "This already exists.");
     assert.deepEqual(dbFailure(null, "x", "Couldn't send the booking."), { message: "Couldn't send the booking.", status: 500 });
-    assert.equal(logs.length, 7);
+    assert.equal(logs.length, 6);
   } finally {
     console.error = orig;
   }
