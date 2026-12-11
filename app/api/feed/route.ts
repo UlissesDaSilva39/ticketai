@@ -6,7 +6,7 @@ import { hiddenUserIds, notInList } from "@/lib/privacy/blocks";
 import { isPublicNow, pollResults, visibleTo } from "@/lib/posts/kinds";
 import { mergeReposts, type RepostedBy } from "@/lib/posts/reposts";
 import { followedReposts, repostStats } from "@/lib/posts/reposts-server";
-import { loadItems } from "@/lib/posts/shop-server";
+import { loadItems, shopCounts } from "@/lib/posts/shop-server";
 import { promotedIds } from "@/lib/promote/server";
 
 export async function GET(req: Request) {
@@ -222,10 +222,14 @@ export async function GET(req: Request) {
   }
 
   // Repost counts, and which posts the viewer has reposted (empty until the reposts table exists).
-  const reposts = await repostStats(list.map((p) => p.id), user?.id ?? null).catch(() => ({ counts: {} as Record<string, number>, mine: {} as Record<string, boolean> }));
+  // Plus how many things each author sells, for the "Shop · 5" button.
+  const [reposts, shops] = await Promise.all([
+    repostStats(list.map((p) => p.id), user?.id ?? null).catch(() => ({ counts: {} as Record<string, number>, mine: {} as Record<string, boolean> })),
+    shopCounts(authorIds.filter((id) => id !== user?.id)).catch(() => ({} as Record<string, number>)),
+  ]);
 
   return NextResponse.json({ posts: postsWithEvents.map((p) => {
     const item = p.item_kind && p.item_id ? items.get(`${p.item_kind}:${p.item_id}`) ?? null : undefined;
     return { ...p, repost_count: reposts.counts[p.id] ?? 0, ...(polls[p.id] ? { poll: polls[p.id] } : {}), ...(item !== undefined ? { item } : {}) };
-  }), authors, liked, following, saved, reposted: reposts.mine, viewerId: user?.id ?? null, promotedProfile });
+  }), authors, liked, following, saved, reposted: reposts.mine, shops, viewerId: user?.id ?? null, promotedProfile });
 }

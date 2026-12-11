@@ -2,7 +2,10 @@
 
 import { useCallback, useEffect, useState } from "react";
 import PromoteButton from "@/components/promote/PromoteButton";
-import TipButton from "@/components/coins/TipButton";
+import CoffeeButton from "@/components/coins/CoffeeButton";
+import CoffeeNudge from "@/components/coins/CoffeeNudge";
+import { ShopButton } from "@/components/shop/ShopPanel";
+import { ENGAGED_EVENT, type Engaged } from "@/lib/coffee";
 import SessionPostCard from "@/components/sessions/SessionPostCard";
 import type { SessionCard } from "@/lib/live/session-cards";
 import Link from "next/link";
@@ -102,6 +105,7 @@ export default function HomeFeed({ newPost, me }: { newPost: SavedPost | null; m
   const [following, setFollowing] = useState<Record<string, boolean>>({});
   const [saved, setSaved] = useState<Record<string, boolean>>({});
   const [reposted, setReposted] = useState<Record<string, boolean>>({});
+  const [shops, setShops] = useState<Record<string, number>>({});
   const [hidden, setHidden] = useState<string[]>([]);
   const [tab, setTab] = useState<Tab>("all");
   const [toast, setToast] = useState<string | null>(null);
@@ -122,6 +126,7 @@ export default function HomeFeed({ newPost, me }: { newPost: SavedPost | null; m
       following?: Record<string, boolean>;
       saved?: Record<string, boolean>;
       reposted?: Record<string, boolean>;
+      shops?: Record<string, number>;
       viewerId?: string | null;
       promotedProfile?: PromotedProfile | null;
     };
@@ -194,6 +199,7 @@ export default function HomeFeed({ newPost, me }: { newPost: SavedPost | null; m
         setFollowing(d.following ?? {});
         setSaved(d.saved ?? {});
         setReposted(d.reposted ?? {});
+        setShops(d.shops ?? {});
         if (d.viewerId) setViewerId(d.viewerId);
         setPromoProfile(d.promotedProfile ?? null);
         setHasMore(d.posts.length === PAGE);
@@ -223,12 +229,20 @@ export default function HomeFeed({ newPost, me }: { newPost: SavedPost | null; m
       setFollowing((f) => ({ ...f, ...(d.following ?? {}) }));
       setSaved((m) => ({ ...m, ...(d.saved ?? {}) }));
       setReposted((m) => ({ ...m, ...(d.reposted ?? {}) }));
+      setShops((m) => ({ ...m, ...(d.shops ?? {}) }));
       setHasMore(d.posts.length === PAGE);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not load more.");
     } finally {
       setLoadingMore(false);
     }
+  }
+
+  // Liked or replied to someone else's post: the coffee thank-you may show (it decides if it's welcome).
+  function engaged(post: FeedPost) {
+    if (!me || post.author_id === me.id) return;
+    const a = authors[post.author_id];
+    window.dispatchEvent(new CustomEvent<Engaged>(ENGAGED_EVENT, { detail: { creatorId: post.author_id, creatorName: a?.name ?? "this creator", postId: post.id, avatar: a?.avatar ?? null } }));
   }
 
   // Repost (optionally with your thoughts) or undo. Optimistic, then the server's real count.
@@ -273,6 +287,7 @@ export default function HomeFeed({ newPost, me }: { newPost: SavedPost | null; m
       if (!res.ok) throw new Error();
       setLiked((l) => ({ ...l, [post.id]: data.liked }));
       setPosts((cur) => cur.map((p) => (p.id === post.id ? { ...p, like_count: data.likeCount } : p)));
+      if (data.liked && !was) engaged(post);
     } catch {
       setLiked((l) => ({ ...l, [post.id]: was }));
       setPosts((cur) => cur.map((p) => (p.id === post.id ? { ...p, like_count: post.like_count } : p)));
@@ -354,9 +369,10 @@ export default function HomeFeed({ newPost, me }: { newPost: SavedPost | null; m
           author={authors[post.author_id]}
           liked={!!liked[post.id]}
           onHype={() => toggleHype(post)}
-          onCommented={(count) =>
-            setPosts((cur) => cur.map((p) => (p.id === post.id ? { ...p, comment_count: count ?? (p.comment_count ?? 0) + 1 } : p)))
-          }
+          onCommented={(count) => {
+            setPosts((cur) => cur.map((p) => (p.id === post.id ? { ...p, comment_count: count ?? (p.comment_count ?? 0) + 1 } : p)));
+            engaged(post);
+          }}
           isMine={!!viewerId && post.author_id === viewerId}
           proListen={(!!viewerId && post.author_id === viewerId) || me?.tier === "pro" || me?.tier === "premium"}
           canBoost={!!viewerId && post.author_id === viewerId && me?.tier === "premium" && !post.boosted && isPublicNow(post)}
@@ -369,6 +385,7 @@ export default function HomeFeed({ newPost, me }: { newPost: SavedPost | null; m
           canRepost={!(viewerId && post.author_id === viewerId) && isPublicNow(post)}
           onRepost={(on, comment) => setRepost(post, on, comment)}
           viewerId={viewerId}
+          shopCount={shops[post.author_id] ?? 0}
           onToggleSave={() => (me ? toggleSave(post) : flash("Log in to save posts."))}
           onHide={() => hide(post)}
           onEdited={(body, editedAt, media) => setPosts((cur) => cur.map((p) => (p.id === post.id ? { ...p, body, edited_at: editedAt, ...(media ?? {}) } : p)))}
@@ -382,6 +399,7 @@ export default function HomeFeed({ newPost, me }: { newPost: SavedPost | null; m
         </Fragment>
       ))}
       {promoProfile && visible.length > 0 && visible.length < 3 && <PromotedProfileCard p={promoProfile} signedIn={!!me} />}
+      <CoffeeNudge viewerId={me?.id ?? null} />
 
       {hasMore && (
         <button
@@ -416,6 +434,7 @@ function PostCard({
   canRepost,
   onRepost,
   viewerId,
+  shopCount,
   onToggleSave,
   onHide,
   onEdited,
@@ -429,6 +448,8 @@ function PostCard({
   canRepost: boolean;
   onRepost: (on: boolean, comment: string | null) => Promise<boolean>;
   viewerId: string | null;
+  /** How many things the author sells (the green "Shop · 5" button). */
+  shopCount: number;
   onToggleSave: () => void;
   onHide: () => void;
   onEdited: (body: string | null, editedAt: string, media?: EditMediaValue) => void;
@@ -833,7 +854,12 @@ function PostCard({
               icon={<Share2 className="w-4 h-4" aria-hidden="true" />}
               buttonClassName={(open) => `${ACTION} ${open ? ACTION_ON : ACTION_IDLE}`}
             />
-            {!isMine && <TipButton targetType="post" targetId={post.id} creatorName={name} className={`${ACTION} ${ACTION_IDLE}`} label={<span className="sr-only sm:not-sr-only">Tip</span>} />}
+            {!isMine && <CoffeeButton creatorId={post.author_id} creatorName={name} targetType="post" targetId={post.id} signedIn={signedIn} className={`${ACTION} border-amber-300 dark:border-amber-800 text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/30 hover:border-amber-400 hover:bg-amber-100`} label={<span className="sr-only sm:not-sr-only">Coffee</span>} />}
+            {!isMine && shopCount > 0 && (
+              <div className="ml-auto">
+                <ShopButton userId={post.author_id} name={name} username={author?.username ?? null} count={shopCount} signedIn={signedIn} className={ACTION_PRIMARY} />
+              </div>
+            )}
             {canBoost && (
               <div className="ml-auto flex items-center gap-2">
                 {confirmBoost ? (

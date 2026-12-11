@@ -12,7 +12,8 @@ import FollowButton from "@/components/FollowButton";
 import MessageButton from "@/components/MessageButton";
 import BlockButton from "@/components/privacy/BlockButton";
 import ReportButton from "@/components/privacy/ReportButton";
-import TipButton from "@/components/coins/TipButton";
+import CoffeeButton from "@/components/coins/CoffeeButton";
+import SupportCard from "@/components/support/SupportCard";
 import PromoteButton from "@/components/promote/PromoteButton";
 import { ShareButtons } from "@/components/epk/Actions";
 import { PlayCover } from "@/components/remix/bits";
@@ -174,7 +175,7 @@ export default async function PublicProfilePage({ params, searchParams }: { para
                     {user ? <MessageButton otherUserId={profile.id} /> : <Link href={`/login?redirect=/u/${profile.username}`} className={btn2}><MessageCircle className="w-4 h-4" aria-hidden="true" />Message</Link>}
                     {book && <Link href={`/services/${book.id}`} className={btn2} data-testid="profile-hire"><CalendarDays className="w-4 h-4" aria-hidden="true" />Hire{e?.fromPence ? ` · from ${gbp(e.fromPence)}` : ""}</Link>}
                     {backstageFrom !== null && <Link href={`/backstage/${profile.username}`} className={btn2}><Crown className="w-4 h-4" aria-hidden="true" />Backstage · {gbp(backstageFrom)}/mo</Link>}
-                    {user && <TipButton targetType="profile" targetId={profile.id} creatorName={name} className={btn2} />}
+                    {user && <CoffeeButton creatorId={profile.id} creatorName={name} targetType="profile" targetId={profile.id} signedIn className={btn2} />}
                     {user && !isMe && (
                       <details className="relative">
                         <summary className="list-none cursor-pointer rounded-full border border-gray-300 dark:border-zinc-700 p-2 text-gray-700 dark:text-gray-300" aria-label="More options"><MoreHorizontal className="w-4 h-4" aria-hidden="true" /></summary>
@@ -260,6 +261,8 @@ export default async function PublicProfilePage({ params, searchParams }: { para
         </main>
 
         <aside className="col-span-12 lg:col-span-4 space-y-4">
+          {/* Visitors: buy them a coffee, and open their shop */}
+          {!o && !isMe && block !== "i_blocked" && <SupportCard creatorId={profile.id} name={name} username={profile.username} signedIn={!!user} loginBack={`/u/${profile.username}`} />}
           {o && (
             <>
               <section className={`${card} p-5`} data-testid="profile-strength">
