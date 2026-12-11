@@ -4,6 +4,7 @@ import { orgGate } from "@/lib/orgs/gate";
 import { UUID, logOrg } from "@/lib/orgs/server";
 import { canDecide, gbp, nextStatus } from "@/lib/orgs/spend";
 import { notifyServer } from "@/lib/notify-server";
+import { onSpendDecision } from "@/lib/bookings/server";
 
 export const dynamic = "force-dynamic";
 
@@ -31,6 +32,8 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   if (error) return NextResponse.json({ error: "Couldn't save." }, { status: 500 });
   if (!done?.length) return NextResponse.json({ error: "This request has already been decided." }, { status: 409 });
   await logOrg(g.m.org.id, g.user.id, `spend.${action}`, action === "cancel" ? null : (r.requester_id as string | null), { title: r.title, amount_pence: r.amount_pence, request_id: rid });
+  // A booking offer waiting on this decision goes out (or stops) now.
+  await onSpendDecision(rid, action === "approve", req.headers.get("origin") ?? new URL(req.url).origin, action === "cancel").catch((e) => console.error("[offer decision]", e));
   if (action !== "cancel" && r.requester_id) {
     await notifyServer({ userId: r.requester_id as string, type: "messages", title: `${action === "approve" ? "Approved" : "Declined"}: ${r.title}`, body: `${gbp(r.amount_pence as number)} in ${g.m.org.name}${note ? ` · “${note}”` : ""}`, href: `/business/admin?org=${g.m.org.slug}&tab=approvals` });
   }

@@ -1,18 +1,18 @@
 "use client";
 import Link from "next/link";
-import { Building2, CalendarDays, CreditCard, FileText, ShieldCheck, ShoppingBag, Store, Users, type LucideIcon } from "lucide-react";
+import { Building2, CalendarCheck, CalendarDays, CreditCard, FileText, ShieldCheck, ShoppingBag, Sparkles, Store, TrendingUp, Users, type LucideIcon } from "lucide-react";
 import { BIZ_EXPLORE, BIZ_MY_APPS, BIZ_SALES, BIZ_TALENT, type BizLink } from "@/lib/nav/business";
 
-const ICONS: Record<string, LucideIcon> = { workspace: Building2, sell: Store, groups: Users, billing: CreditCard, epk: FileText, calendar: CalendarDays, book: Users, services: ShoppingBag };
+const ICONS: Record<string, LucideIcon> = { workspace: Building2, sell: Store, groups: Users, billing: CreditCard, epk: FileText, calendar: CalendarDays, book: Users, services: ShoppingBag, ai: Sparkles, insights: TrendingUp, offers: CalendarCheck };
 const heading = "px-3 pt-1 pb-1.5 text-xs font-bold text-gray-500 uppercase tracking-wider";
 
-function Row({ l, close }: { l: BizLink; close: () => void }) {
+function Row({ l, close, isNew }: { l: BizLink; close: () => void; isNew?: boolean }) {
   const Icon = ICONS[l.id] ?? Store;
   return (
     <Link href={l.href} onClick={close} className="flex gap-3 px-3 py-2 rounded-lg hover:bg-gray-50 dark:hover:bg-zinc-800 transition-colors">
       <Icon className="w-4 h-4 mt-0.5 text-emerald-600 shrink-0" aria-hidden="true" />
       <span className="min-w-0">
-        <span className="block text-sm font-bold text-gray-900 dark:text-white">{l.label}</span>
+        <span className="block text-sm font-bold text-gray-900 dark:text-white">{l.label}{isNew && <span className="ml-1.5 text-[10px] font-bold uppercase bg-emerald-100 text-emerald-700 px-1.5 rounded align-middle">New</span>}</span>
         <span className="block text-xs text-gray-500">{l.hint}</span>
       </span>
     </Link>
@@ -27,7 +27,7 @@ export default function BusinessMenu({ close }: { close: () => void }) {
         <p className={heading}>My apps</p>
         {BIZ_MY_APPS.map((l) => <Row key={l.id} l={l} close={close} />)}
         <p className={`${heading} mt-2 pt-3 border-t border-gray-100 dark:border-zinc-800`}>Talent</p>
-        {BIZ_TALENT.map((l) => <Row key={l.id} l={l} close={close} />)}
+        {BIZ_TALENT.map((l) => <Row key={l.id} l={l} close={close} isNew={l.id === "ai" || l.id === "insights"} />)}
         <p className={`${heading} mt-2 pt-3 border-t border-gray-100 dark:border-zinc-800`}>Sales</p>
         {BIZ_SALES.map((l) => <Row key={l.id} l={l} close={close} />)}
       </div>

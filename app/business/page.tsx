@@ -1,12 +1,14 @@
 "use client";
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { Briefcase, Building2, CreditCard, Megaphone, ShieldCheck, ShoppingBag, Store, Ticket, Users, type LucideIcon } from "lucide-react";
+import { Briefcase, Building2, CalendarCheck, CreditCard, Megaphone, ShieldCheck, ShoppingBag, Store, Ticket, Users, type LucideIcon } from "lucide-react";
 import { UsersIcon, CalendarSVG, BookmarkIcon } from "@/components/MusicIcons";
 import { BIZ_EXPLORE } from "@/lib/nav/business";
+import OfferDialog, { type OfferArtist } from "@/components/business/OfferDialog";
+import AiTalent from "@/components/business/AiTalent";
+import InsightsCard from "@/components/business/InsightsCard";
 
-type Org = { id: string; name: string; slug: string; kind: string; city: string | null; role: string; isAdmin: boolean; waiting: number };
+type Org = { id: string; name: string; slug: string; kind: string; city: string | null; role: string; isAdmin: boolean; waiting: number; limitPence: number | null };
 type Artist = { id: string; username: string; name: string; avatar: string | null; roles: string[]; genre: string | null; city: string | null };
 type Hub = { signedIn: boolean; orgs: Org[]; stats: Record<string, string | null> | null; artists: Artist[] };
 
@@ -16,7 +18,6 @@ const COLORS = ["bg-pink-500", "bg-indigo-500", "bg-amber-500", "bg-emerald-500"
 const ROLE = { artist: "Artist", dj: "DJ", vocalist: "Vocalist", musician: "Session musician", band: "Band" } as Record<string, string>;
 const card = "bg-white dark:bg-zinc-900 rounded-xl border border-gray-200 dark:border-zinc-800 shadow-sm";
 const select = "bg-gray-50 dark:bg-zinc-800 border border-gray-200 dark:border-zinc-700 text-sm rounded-lg px-3 py-2 focus:outline-none focus:border-emerald-500";
-const field = "w-full bg-gray-50 dark:bg-zinc-800 border border-gray-300 dark:border-zinc-700 rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:border-emerald-500";
 
 const TILES: { id: string; label: string; hint: string; href: string; Icon: LucideIcon }[] = [
   { id: "sell", label: "Sell", hint: "Gear, merch, tickets", href: "/seller", Icon: Store },
@@ -34,18 +35,11 @@ function Avatar({ a, i, size = "w-14 h-14 text-xl" }: { a: Artist; i: number; si
 }
 
 export default function BusinessDashboard() {
-  const router = useRouter();
   const [hub, setHub] = useState<Hub | null>(null);
   const [genre, setGenre] = useState("");
   const [city, setCity] = useState("");
   const [orgId, setOrgId] = useState<string | null>(null);
-  const [selected, setSelected] = useState<{ a: Artist; i: number } | null>(null);
-  const [date, setDate] = useState("");
-  const [fee, setFee] = useState("");
-  const [note, setNote] = useState("");
-  const [sending, setSending] = useState(false);
-  const [sent, setSent] = useState<string | null>(null);
-  const [err, setErr] = useState("");
+  const [offer, setOffer] = useState<{ artist: OfferArtist; prefill?: { date?: string | null; fee?: number | null; capacity?: number | null } } | null>(null);
 
   useEffect(() => {
     let alive = true;
@@ -60,27 +54,7 @@ export default function BusinessDashboard() {
   const org = hub?.orgs.find((o) => o.id === orgId) ?? hub?.orgs[0] ?? null;
   const artists = hub?.artists ?? [];
 
-  function openBooking(a: Artist, i: number) {
-    setSelected({ a, i }); setDate(""); setFee(""); setNote(""); setSent(null); setErr("");
-  }
-
-  async function sendEnquiry() {
-    if (!selected) return;
-    if (!hub?.signedIn) { router.push(`/login?redirect=${encodeURIComponent("/business")}`); return; }
-    setSending(true); setErr("");
-    const start = await fetch("/api/messages/start", { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ otherUserId: selected.a.id }) }).catch(() => null);
-    const s = start ? await start.json().catch(() => ({})) : {};
-    if (!start?.ok || !s.conversationId) { setSending(false); return setErr(s.error || "Couldn't start the conversation. Try again."); }
-    const when = date ? new Date(`${date}T12:00:00`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "long", year: "numeric" }) : "";
-    const body = [`📅 Booking enquiry${org ? ` from ${org.name}` : ""}`, when && `Date: ${when}`, fee && `Fee offered: £${Number(fee).toLocaleString("en-GB")}`, note.trim() && `\n${note.trim()}`].filter(Boolean).join("\n");
-    const send = await fetch("/api/messages/send", { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ conversationId: s.conversationId, body }) }).catch(() => null);
-    setSending(false);
-    if (!send?.ok) { const d = send ? await send.json().catch(() => ({})) : {}; return setErr(d.error || "Couldn't send the message. Try again."); }
-    setSent(s.conversationId);
-  }
-
-  const first = selected?.a.name.split(" ")[0] ?? "";
-  const feeOk = !fee || (Number(fee) > 0 && Number(fee) <= 1_000_000);
+  const sub = (roles: string[], extra: (string | null)[]) => [roles.map((r) => ROLE[r] ?? r).join(" · "), ...extra].filter(Boolean).join(" · ");
 
   return (
     <div className="bg-[#f4f2ee] dark:bg-black min-h-screen">
@@ -125,6 +99,7 @@ export default function BusinessDashboard() {
                 <li><Link href="/business#talent" className="flex items-center gap-3 p-2 rounded-lg hover:bg-gray-50 dark:hover:bg-zinc-800 transition-colors group"><UsersIcon className="w-5 h-5 text-emerald-600" /> <span className="group-hover:text-emerald-700">Artist Roster</span></Link></li>
                 <li><Link href="/calendar" className="flex items-center gap-3 p-2 rounded-lg hover:bg-gray-50 dark:hover:bg-zinc-800 transition-colors group"><CalendarSVG className="w-5 h-5 text-emerald-600" /> <span className="group-hover:text-emerald-700">Venue Calendar</span></Link></li>
                 <li><Link href="/saved" className="flex items-center gap-3 p-2 rounded-lg hover:bg-gray-50 dark:hover:bg-zinc-800 transition-colors group"><BookmarkIcon className="w-5 h-5 text-emerald-600" /> <span className="group-hover:text-emerald-700">Saved Artists</span></Link></li>
+                <li><Link href="/bookings" className="flex items-center gap-3 p-2 rounded-lg hover:bg-gray-50 dark:hover:bg-zinc-800 transition-colors group"><CalendarCheck className="w-5 h-5 text-emerald-600" aria-hidden="true" /> <span className="group-hover:text-emerald-700">Booking Offers</span></Link></li>
               </ul>
             </div>
           </div>
@@ -150,6 +125,8 @@ export default function BusinessDashboard() {
               ))}
             </div>
           </section>
+
+          <AiTalent signedIn={!!hub?.signedIn} orgId={org?.id ?? null} onOffer={(a, b) => setOffer({ artist: { id: a.id, name: a.name, avatar: a.avatar, sub: sub(a.roles, [a.genres[0] ?? null, a.city]) }, prefill: { date: b.date, fee: b.budget_pence, capacity: b.capacity } })} />
 
           <section id="talent" className="bg-white dark:bg-zinc-900 rounded-xl border border-gray-200 dark:border-zinc-800 p-6 shadow-sm scroll-mt-20" aria-labelledby="td-h">
             <h2 id="td-h" className="font-bold text-gray-900 dark:text-white text-2xl">Talent Discovery</h2>
@@ -181,7 +158,7 @@ export default function BusinessDashboard() {
                     </div>
                     <div className="flex gap-2 shrink-0">
                       <Link href={`/epk/${a.username}`} className="border border-emerald-600 text-emerald-700 dark:text-emerald-400 text-sm font-semibold px-4 py-2 rounded-lg hover:bg-emerald-50 dark:hover:bg-emerald-900/20 transition-colors">View EPK</Link>
-                      <button onClick={() => openBooking(a, i)} className="bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold px-4 py-2 rounded-lg transition-colors">Book Now</button>
+                      <button onClick={() => setOffer({ artist: { id: a.id, name: a.name, avatar: a.avatar, sub: sub(a.roles, [a.genre, a.city]) } })} className="bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold px-4 py-2 rounded-lg transition-colors">Book Now</button>
                     </div>
                   </li>
                 ))}
@@ -191,6 +168,7 @@ export default function BusinessDashboard() {
         </main>
 
         <aside className="col-span-12 lg:col-span-3 space-y-3">
+          <InsightsCard city={org?.city ?? null} />
           <div className={`${card} p-4`}>
             <p className="font-bold text-sm text-gray-900 dark:text-white">Post a gig or job for free</p>
             <p className="text-xs text-gray-500 mt-0.5">Resident DJ, support act, sound engineer, door staff…</p>
@@ -214,55 +192,9 @@ export default function BusinessDashboard() {
         </aside>
       </div>
 
-      {selected && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="book-h">
-          <div className="bg-white dark:bg-zinc-900 rounded-2xl shadow-2xl w-full max-w-md overflow-hidden">
-            {sent ? (
-              <div className="p-8 text-center">
-                <div className="w-16 h-16 bg-emerald-100 dark:bg-emerald-900/30 text-emerald-600 rounded-full flex items-center justify-center mx-auto mb-4">
-                  <svg className="w-8 h-8" fill="none" stroke="currentColor" strokeWidth={3} viewBox="0 0 24 24" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" /></svg>
-                </div>
-                <h2 id="book-h" className="text-xl font-bold text-gray-900 dark:text-white mb-2">Enquiry sent</h2>
-                <p className="text-sm text-gray-500">{first} has your booking enquiry in Messages. Nothing has been paid.</p>
-                <div className="mt-5 flex justify-center gap-2">
-                  <Link href={`/messages/${sent}`} className="bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold px-4 py-2 rounded-lg">Open the chat</Link>
-                  <button onClick={() => setSelected(null)} className="border border-gray-300 dark:border-zinc-700 text-sm font-semibold px-4 py-2 rounded-lg">Close</button>
-                </div>
-              </div>
-            ) : (
-              <>
-                <div className="flex items-center justify-between p-4 border-b border-gray-100 dark:border-zinc-800 bg-gray-50 dark:bg-zinc-800/50">
-                  <h2 id="book-h" className="font-bold text-gray-900 dark:text-white text-lg">Book {selected.a.name}</h2>
-                  <button onClick={() => setSelected(null)} aria-label="Close" className="text-gray-500 hover:text-gray-900 dark:hover:text-white text-xl">&times;</button>
-                </div>
-                <div className="p-6">
-                  <div className="flex items-center gap-3 mb-6 pb-6 border-b border-gray-100 dark:border-zinc-800">
-                    <Avatar a={selected.a} i={selected.i} size="w-12 h-12 text-lg" />
-                    <div>
-                      <p className="font-bold text-gray-900 dark:text-white text-sm">{selected.a.name}</p>
-                      <p className="text-xs text-gray-500">{[selected.a.roles.map((r) => ROLE[r] ?? r).join(" · "), selected.a.city].filter(Boolean).join(" · ")}</p>
-                    </div>
-                  </div>
-                  <div className="space-y-4 mb-5">
-                    <label className="block"><span className="block text-xs font-bold text-gray-500 uppercase mb-1">Date</span>
-                      <input type="date" value={date} min={new Date().toISOString().slice(0, 10)} onChange={(e) => setDate(e.target.value)} className={field} /></label>
-                    <label className="block"><span className="block text-xs font-bold text-gray-500 uppercase mb-1">Fee you&apos;re offering (£)</span>
-                      <input type="number" inputMode="decimal" min={1} value={fee} onChange={(e) => setFee(e.target.value)} placeholder="e.g. 400" className={field} /></label>
-                    <label className="block"><span className="block text-xs font-bold text-gray-500 uppercase mb-1">Message</span>
-                      <textarea value={note} onChange={(e) => setNote(e.target.value.slice(0, 1500))} rows={3} placeholder="Venue, capacity, set length, what you're planning…" className={field} /></label>
-                  </div>
-                  <div className="bg-gray-50 dark:bg-zinc-800/50 rounded-lg p-4 mb-5 text-xs text-gray-600 dark:text-gray-400">
-                    This sends {first} a booking enquiry in Messages. <b>Nothing is paid now.</b> When you agree, book through GRID so the money is held safely until the gig is done.
-                  </div>
-                  {err && <p role="alert" className="text-sm text-red-600 mb-3">{err}</p>}
-                  <button onClick={sendEnquiry} disabled={sending || !date || !feeOk} className="w-full bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-bold py-3 rounded-xl transition-colors">
-                    {sending ? "Sending…" : hub?.signedIn ? "Send booking enquiry" : "Log in to send"}
-                  </button>
-                </div>
-              </>
-            )}
-          </div>
-        </div>
+      {offer && (
+        <OfferDialog key={offer.artist.id} artist={offer.artist} prefill={offer.prefill} signedIn={!!hub?.signedIn} onClose={() => setOffer(null)}
+          org={org && org.role !== "Viewer" ? { id: org.id, name: org.name, city: org.city, isAdmin: org.isAdmin, limitPence: org.limitPence } : null} />
       )}
     </div>
   );
