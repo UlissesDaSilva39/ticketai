@@ -57,8 +57,16 @@ export type ReqView = {
 const BADGE: Record<string, string> = { waiting: "bg-amber-100 text-amber-800", approved: "bg-emerald-100 text-emerald-800", declined: "bg-red-100 text-red-800", cancelled: "bg-gray-100 text-gray-700" };
 const day = (iso: string) => new Date(iso.length === 10 ? `${iso}T12:00:00` : iso).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 
+/** Why a request came to an admin, in plain words. */
+function why(r: ReqView, limit: number | null | undefined): string {
+  if (r.kind === "ad") return "Ads need an admin's OK";
+  if (limit === 0) return "Always asks";
+  if (typeof limit === "number" && r.amount_pence > limit) return `Over their ${gbp(limit)} limit`;
+  return "Would go over the monthly budget";
+}
+
 /** Spend requests: admins approve or decline (not their own); the person who asked can withdraw. */
-export function RequestList({ orgId, me, isAdmin, requests, empty, limitFor }: { orgId: string; me: string; isAdmin: boolean; requests: ReqView[]; empty: string; limitFor?: Record<string, string> }) {
+export function RequestList({ orgId, me, isAdmin, requests, empty, limitFor }: { orgId: string; me: string; isAdmin: boolean; requests: ReqView[]; empty: string; limitFor?: Record<string, number | null> }) {
   const router = useRouter();
   const [busy, setBusy] = useState<string | null>(null);
   const [notes, setNotes] = useState<Record<string, string>>({});
@@ -85,7 +93,7 @@ export function RequestList({ orgId, me, isAdmin, requests, empty, limitFor }: {
               <p className="text-xs mt-1 flex flex-wrap items-center gap-2">
                 <span className={`px-1.5 py-0.5 rounded font-bold ${BADGE[r.status] ?? BADGE.cancelled}`}>{r.auto_approved ? "Approved · within limit" : r.status[0].toUpperCase() + r.status.slice(1)}</span>
                 <span className="text-gray-500">{day(r.created_at)}{r.decided_at && !r.auto_approved && r.status !== "cancelled" ? ` · by ${r.decider} on ${day(r.decided_at)}` : ""}</span>
-                {decide && limitFor?.[r.requester_id ?? ""] && <span className="text-amber-700">{limitFor[r.requester_id ?? ""]}</span>}
+                {decide && <span className="text-amber-700">{why(r, limitFor?.[r.requester_id ?? ""])}</span>}
               </p>
               {r.decision_note && <p className="text-xs text-gray-600 dark:text-gray-400 mt-0.5">Admin note: “{r.decision_note}”</p>}
               {err[r.id] && <p role="alert" className="text-xs text-red-600 mt-1">{err[r.id]}</p>}

@@ -99,7 +99,7 @@ export default async function AdminCenter({ searchParams }: { searchParams: Prom
   const waiting = view.filter((r) => r.status === "waiting");
   const myLimit = limitOf(user.id, role);
   const limitText = isAdmin ? "As an admin you don't need approval; this records the spend in the log." : role === "viewer" ? "Viewers can't ask to spend." : myLimit === null ? "You have no limit: it's recorded in the log." : myLimit === 0 ? "Every request goes to an admin." : `Up to ${gbp(myLimit)} per item is approved straight away.`;
-  const limitFor = Object.fromEntries(members.map((m) => { const l = limitOf(m.user_id, m.role); return [m.user_id, l === null ? "" : l === 0 ? "Always asks" : `Over their ${gbp(l)} limit`]; }));
+  const limitFor = Object.fromEntries(members.map((m) => [m.user_id, limitOf(m.user_id, m.role)]));
   const b = ov.budget;
 
 
