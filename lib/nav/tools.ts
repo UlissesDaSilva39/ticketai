@@ -45,6 +45,10 @@ export const TOOL_GROUPS: ToolGroup[] = [
       { name: "Find and book artists", path: "/business", blurb: "Search artists for your venue or night." },
       { name: "Press kit (EPK)", path: "/epk", blurb: "Your electronic press kit to send to bookers." },
       { name: "Bookings calendar", path: "/calendar", blurb: "Manage your bookings." },
+      { name: "GRID Industry", path: "/industry", blurb: "Hire DJs, bands, engineers and crew, with payment held until the job's done." },
+      { name: "Booking offers", path: "/bookings", blurb: "Offers you've sent and received, with a tracker." },
+      { name: "Talent insights", path: "/business/insights", blurb: "Who's rising, most booked and best reviewed in your city." },
+      { name: "Admin Center", path: "/business/admin", blurb: "Your team, approvals, spending limits and billing." },
     ],
   },
 ];

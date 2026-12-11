@@ -22,7 +22,7 @@ export const BIZ_SALES: BizLink[] = [
 ];
 
 export const BIZ_EXPLORE: BizLink[] = [
-  { id: "hire", label: "Hire on GRID", hint: "Find sound engineers, crew, players and staff", href: "/opportunities" },
+  { id: "hire", label: "Hire on GRID", hint: "Book DJs, bands, engineers, players and crew", href: "/industry" },
   { id: "tickets", label: "Sell tickets with GRID", hint: "£0 GRID commission on your tickets", href: "/for-promoters" },
   { id: "post", label: "Post a gig or job for free", hint: "Reach music people near you", href: "/jobs?post=1" },
   { id: "advertise", label: "Advertise", hint: "Put your event, release or venue in front of more people on GRID", href: "/advertise" },
