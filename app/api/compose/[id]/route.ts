@@ -16,7 +16,7 @@ export async function GET(_req: NextRequest, { params }: Ctx) {
   if (g instanceof NextResponse) return g;
   const d = await trackDetail(id);
   if (!d) return NextResponse.json({ error: "Not found" }, { status: 404 });
-  return NextResponse.json({ ...d, bpm: Number(g.a.song.bpm) || null, key: (g.a.song.song_key as string) ?? null }, { headers: { "cache-control": "no-store" } });
+  return NextResponse.json({ ...d, bpm: Number(g.a.song.bpm) || null, key: (g.a.song.song_key as string) ?? null, genre: (g.a.song.genre as string) ?? null }, { headers: { "cache-control": "no-store" } });
 }
 
 // PATCH /api/compose/:id { partsWanted?, meter?, bpm? } : any member can change the track's settings.
