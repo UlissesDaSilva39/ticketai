@@ -3,7 +3,9 @@ import { sessionCards } from "@/lib/live/session-cards";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { hiddenUserIds, notInList } from "@/lib/privacy/blocks";
-import { pollResults, visibleTo } from "@/lib/posts/kinds";
+import { isPublicNow, pollResults, visibleTo } from "@/lib/posts/kinds";
+import { mergeReposts, type RepostedBy } from "@/lib/posts/reposts";
+import { followedReposts, repostStats } from "@/lib/posts/reposts-server";
 import { loadItems } from "@/lib/posts/shop-server";
 import { promotedIds } from "@/lib/promote/server";
 
@@ -84,7 +86,7 @@ export async function GET(req: Request) {
 
   // Promoted posts are pinned at the top of the first page: paid boosts (from the Boost page)
   // and the monthly Premium post boost. Each shows a "Promoted" label.
-  type Row = NonNullable<typeof posts>[number] & { boosted?: boolean };
+  type Row = NonNullable<typeof posts>[number] & { boosted?: boolean; reposted_by?: RepostedBy | null };
   let list: Row[] = posts || [];
   let promotedProfile: Record<string, unknown> | null = null;
   if (offset === 0 && !followingOnly && !shopOnly) {
@@ -112,6 +114,20 @@ export async function GET(req: Request) {
       const { data: boostedPosts } = await supabase.from("posts").select(POST_COLUMNS).in("id", boostedIds);
       const pinned = ((boostedPosts ?? []) as unknown as Row[]).filter((p) => !hidden.includes(p.author_id) && visibleTo(p, user?.id ?? null, followIds, backstageIds)).map((p) => ({ ...p, boosted: true }));
       list = [...pinned, ...list.filter((p) => !boostedIds.includes(p.id))];
+    }
+  }
+  // Reposts: public posts that people you follow (or you) reposted in the last week, on the first page.
+  if (offset === 0 && !shopOnly && user) {
+    const rs = await followedReposts(user.id, [...followIds], hidden, 8).catch(() => []);
+    if (rs.length) {
+      const missing = rs.map((r) => r.postId).filter((id) => !list.some((p) => p.id === id));
+      const { data: extra } = missing.length ? await supabase.from("posts").select(POST_COLUMNS).in("id", missing) : { data: [] };
+      const byId = new Map([...list, ...((extra ?? []) as unknown as Row[])].map((p) => [p.id, p]));
+      const items = rs.flatMap((r) => {
+        const p = byId.get(r.postId);
+        return p && !hidden.includes(p.author_id) && isPublicNow(p) ? [{ post: p, by: r.by }] : [];
+      });
+      list = mergeReposts(list, items, 5);
     }
   }
   const authorIds = [...new Set(list.map((p) => p.author_id))];
@@ -205,8 +221,11 @@ export async function GET(req: Request) {
     }
   }
 
+  // Repost counts, and which posts the viewer has reposted (empty until the reposts table exists).
+  const reposts = await repostStats(list.map((p) => p.id), user?.id ?? null).catch(() => ({ counts: {} as Record<string, number>, mine: {} as Record<string, boolean> }));
+
   return NextResponse.json({ posts: postsWithEvents.map((p) => {
     const item = p.item_kind && p.item_id ? items.get(`${p.item_kind}:${p.item_id}`) ?? null : undefined;
-    return { ...p, ...(polls[p.id] ? { poll: polls[p.id] } : {}), ...(item !== undefined ? { item } : {}) };
-  }), authors, liked, following, saved, viewerId: user?.id ?? null, promotedProfile });
+    return { ...p, repost_count: reposts.counts[p.id] ?? 0, ...(polls[p.id] ? { poll: polls[p.id] } : {}), ...(item !== undefined ? { item } : {}) };
+  }), authors, liked, following, saved, reposted: reposts.mine, viewerId: user?.id ?? null, promotedProfile });
 }

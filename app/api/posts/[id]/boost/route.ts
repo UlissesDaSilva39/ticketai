@@ -3,6 +3,7 @@ import { createServerSupabase } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { entitlement } from "@/lib/entitlements/server";
 import { isPublicNow } from "@/lib/posts/kinds";
+import { dbFailure } from "@/lib/security/api-error";
 
 export const dynamic = "force-dynamic";
 
@@ -42,7 +43,10 @@ export async function POST(_req: NextRequest, { params }: { params: Promise<{ id
 
   const endsAt = new Date(now.getTime() + BOOST_HOURS * 3600 * 1000).toISOString();
   const { error } = await admin.from("post_boosts").insert({ post_id: id, user_id: user.id, source: "premium_monthly", ends_at: endsAt });
-  if (error) return NextResponse.json({ error: "Could not boost the post." }, { status: 500 });
+  if (error) {
+    const f = dbFailure(error, "premium post boost", "Could not boost the post. Please try again.");
+    return NextResponse.json({ error: f.message }, { status: f.status });
+  }
 
   return NextResponse.json({ ok: true, endsAt });
 }

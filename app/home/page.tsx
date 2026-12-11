@@ -25,6 +25,8 @@ import SponsoredCard from "@/components/ads/SponsoredCard";
 import BoostSuggestCard from "@/components/promote/BoostSuggestCard";
 import { isPublicNow } from "@/lib/posts/kinds";
 import StartEarning from "@/components/home/StartEarning";
+import PromotedOnGrid from "@/components/home/PromotedOnGrid";
+import YourBoostLive from "@/components/home/YourBoostLive";
 import { Bot, BarChart3, Coins, Headphones, Link2, Mic2, Rocket, Wallet, Sparkles, LayoutGrid, PenLine, Disc3, Clapperboard } from "lucide-react";
 
 const NAV_LINK = "flex items-center gap-3 px-2.5 py-2 rounded-lg hover:bg-emerald-50/70 dark:hover:bg-zinc-800 transition-colors group";
@@ -75,6 +77,8 @@ export default function HomePage() {
 
         {/* LEFT COLUMN */}
         <aside className="col-span-12 lg:col-span-3 space-y-3">
+          {/* Your boost that's running now, with results so far (only shown while one is live) */}
+          {me && <YourBoostLive />}
           <div className="bg-white dark:bg-zinc-900 rounded-xl border border-gray-200 dark:border-zinc-800 shadow-sm overflow-hidden">
             {me?.profile.cover_image ? (
               // eslint-disable-next-line @next/next/no-img-element
@@ -176,6 +180,8 @@ export default function HomePage() {
         {/* CENTER COLUMN */}
         <main className="col-span-12 lg:col-span-6 space-y-4">
           <CtaTracker />
+          {/* Boosted posts: up to 3, rotated fairly (only shown when something is promoted) */}
+          <PromotedOnGrid />
           {!isPro && <MobileProBar />}
           <OfferBanner />
           
