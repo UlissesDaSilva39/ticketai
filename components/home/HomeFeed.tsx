@@ -6,7 +6,8 @@ import TipButton from "@/components/coins/TipButton";
 import SessionPostCard from "@/components/sessions/SessionPostCard";
 import type { SessionCard } from "@/lib/live/session-cards";
 import Link from "next/link";
-import { Clock, Heart, Lock, MessageCircle, Rocket, Share2, Users } from "lucide-react";
+import { Clock, Heart, Lock, MessageCircle, PenLine, Repeat2, Rocket, Share2, Undo2, Users } from "lucide-react";
+import { REPOST_COMMENT_MAX, repostLine, type RepostedBy } from "@/lib/posts/reposts";
 import PostMenu, { Dialog, REPORT_REASONS } from "./PostMenu";
 import ConsentEmbed from "@/components/consent/ConsentEmbed";
 import { ctaFor, embedFor, isPublicNow, isSpotifyUrl, pieces, roleLabel as lookingRoleLabel, typeBadge } from "@/lib/posts/kinds";
@@ -35,7 +36,7 @@ import { initials, roleLabel } from "@/lib/hooks/useMe";
 import PromoSeen from "@/components/promote/PromoSeen";
 
 type Author = { name: string; username: string | null; avatar: string | null; role: string | null; genre: string | null; pro?: boolean; tier?: "pro" | "premium" };
-type FeedPost = SavedPost & { author_type?: string | null; boosted?: boolean; edited_at?: string | null; post_type?: string | null; link_url?: string | null; cta_kind?: string | null; cta_url?: string | null; credits?: string | null; tags?: string[] | null; release_date?: string | null; poll_options?: string[] | null; poll_closes_at?: string | null; poll?: PollState; looking_roles?: string[] | null; looking_where?: string | null; looking_when?: string | null; looking_budget?: string | null; audience?: string | null; publish_at?: string | null; item_kind?: string | null; item_id?: string | null; item?: ShopItem | null };
+type FeedPost = SavedPost & { author_type?: string | null; boosted?: boolean; edited_at?: string | null; post_type?: string | null; link_url?: string | null; cta_kind?: string | null; cta_url?: string | null; credits?: string | null; tags?: string[] | null; release_date?: string | null; poll_options?: string[] | null; poll_closes_at?: string | null; poll?: PollState; looking_roles?: string[] | null; looking_where?: string | null; looking_when?: string | null; looking_budget?: string | null; audience?: string | null; publish_at?: string | null; item_kind?: string | null; item_id?: string | null; item?: ShopItem | null; repost_count?: number; reposted_by?: RepostedBy | null };
 type PollState = { counts: number[]; total: number; pct: number[]; mine: number | null };
 type Tab = "all" | "following" | "shop";
 const HIDDEN_KEY = "grid:hidden-posts";
@@ -100,6 +101,7 @@ export default function HomeFeed({ newPost, me }: { newPost: SavedPost | null; m
   const [liked, setLiked] = useState<Record<string, boolean>>({});
   const [following, setFollowing] = useState<Record<string, boolean>>({});
   const [saved, setSaved] = useState<Record<string, boolean>>({});
+  const [reposted, setReposted] = useState<Record<string, boolean>>({});
   const [hidden, setHidden] = useState<string[]>([]);
   const [tab, setTab] = useState<Tab>("all");
   const [toast, setToast] = useState<string | null>(null);
@@ -119,6 +121,7 @@ export default function HomeFeed({ newPost, me }: { newPost: SavedPost | null; m
       liked: Record<string, boolean>;
       following?: Record<string, boolean>;
       saved?: Record<string, boolean>;
+      reposted?: Record<string, boolean>;
       viewerId?: string | null;
       promotedProfile?: PromotedProfile | null;
     };
@@ -190,6 +193,7 @@ export default function HomeFeed({ newPost, me }: { newPost: SavedPost | null; m
         setLiked(d.liked);
         setFollowing(d.following ?? {});
         setSaved(d.saved ?? {});
+        setReposted(d.reposted ?? {});
         if (d.viewerId) setViewerId(d.viewerId);
         setPromoProfile(d.promotedProfile ?? null);
         setHasMore(d.posts.length === PAGE);
@@ -218,11 +222,38 @@ export default function HomeFeed({ newPost, me }: { newPost: SavedPost | null; m
       setLiked((l) => ({ ...l, ...d.liked }));
       setFollowing((f) => ({ ...f, ...(d.following ?? {}) }));
       setSaved((m) => ({ ...m, ...(d.saved ?? {}) }));
+      setReposted((m) => ({ ...m, ...(d.reposted ?? {}) }));
       setHasMore(d.posts.length === PAGE);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not load more.");
     } finally {
       setLoadingMore(false);
+    }
+  }
+
+  // Repost (optionally with your thoughts) or undo. Optimistic, then the server's real count.
+  async function setRepost(post: FeedPost, on: boolean, comment: string | null = null): Promise<boolean> {
+    if (!me) {
+      flash("Log in to repost.");
+      return false;
+    }
+    const was = !!reposted[post.id];
+    const bump = (n: number) => setPosts((cur) => cur.map((p) => (p.id === post.id ? { ...p, repost_count: Math.max(0, n) } : p)));
+    setReposted((m) => ({ ...m, [post.id]: on }));
+    if (on !== was) bump((post.repost_count ?? 0) + (on ? 1 : -1));
+    try {
+      const res = await fetch(`/api/posts/${post.id}/repost`, { method: on ? "POST" : "DELETE", headers: { "Content-Type": "application/json" }, credentials: "include", body: on ? JSON.stringify({ comment }) : undefined });
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(d.error || "Couldn't repost. Please try again.");
+      setReposted((m) => ({ ...m, [post.id]: !!d.reposted }));
+      if (typeof d.count === "number") bump(d.count);
+      flash(on ? "Reposted. Your followers will see it in their Home feed." : "Repost removed.");
+      return true;
+    } catch (e) {
+      setReposted((m) => ({ ...m, [post.id]: was }));
+      bump(post.repost_count ?? 0);
+      flash(e instanceof Error ? e.message : "Couldn't repost. Please try again.");
+      return false;
     }
   }
 
@@ -334,6 +365,10 @@ export default function HomeFeed({ newPost, me }: { newPost: SavedPost | null; m
           onFollow={() => toggleFollow(post.author_id)}
           onShared={(count) => setPosts((cur) => cur.map((p) => (p.id === post.id ? { ...p, share_count: count } : p)))}
           saved={!!saved[post.id]}
+          reposted={!!reposted[post.id]}
+          canRepost={!(viewerId && post.author_id === viewerId) && isPublicNow(post)}
+          onRepost={(on, comment) => setRepost(post, on, comment)}
+          viewerId={viewerId}
           onToggleSave={() => (me ? toggleSave(post) : flash("Log in to save posts."))}
           onHide={() => hide(post)}
           onEdited={(body, editedAt, media) => setPosts((cur) => cur.map((p) => (p.id === post.id ? { ...p, body, edited_at: editedAt, ...(media ?? {}) } : p)))}
@@ -377,6 +412,10 @@ function PostCard({
   canBoost,
   onBoosted,
   saved,
+  reposted,
+  canRepost,
+  onRepost,
+  viewerId,
   onToggleSave,
   onHide,
   onEdited,
@@ -385,6 +424,11 @@ function PostCard({
   signedIn,
 }: {
   saved: boolean;
+  reposted: boolean;
+  /** Someone else's public post. */
+  canRepost: boolean;
+  onRepost: (on: boolean, comment: string | null) => Promise<boolean>;
+  viewerId: string | null;
   onToggleSave: () => void;
   onHide: () => void;
   onEdited: (body: string | null, editedAt: string, media?: EditMediaValue) => void;
@@ -406,6 +450,28 @@ function PostCard({
   onShared: (count: number) => void;
 }) {
   const [boostNote, setBoostNote] = useState<string | null>(null);
+  const [repostMenu, setRepostMenu] = useState(false);
+  const [thoughts, setThoughts] = useState<string | null>(null);
+  const [reposting, setReposting] = useState(false);
+  useEffect(() => {
+    if (!repostMenu) return;
+    const close = (e: MouseEvent | KeyboardEvent) => {
+      if (e instanceof KeyboardEvent ? e.key === "Escape" : !(e.target as HTMLElement).closest?.(`[data-repost-menu="${post.id}"]`)) setRepostMenu(false);
+    };
+    document.addEventListener("mousedown", close);
+    document.addEventListener("keydown", close);
+    return () => {
+      document.removeEventListener("mousedown", close);
+      document.removeEventListener("keydown", close);
+    };
+  }, [repostMenu, post.id]);
+  async function repostNow(on: boolean, comment: string | null = null) {
+    setRepostMenu(false);
+    setReposting(true);
+    const ok = await onRepost(on, comment);
+    setReposting(false);
+    if (ok) setThoughts(null);
+  }
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(post.body ?? "");
   const [media, setMedia] = useState<EditMediaValue>({ image_url: post.image_url ?? null, video_url: post.video_url ?? null });
@@ -473,6 +539,7 @@ function PostCard({
       if (!res.ok) return setBoostNote(d.error || "Could not boost.");
       setBoostNote("Boosted: pinned to the top of the feed for 24 hours.");
       onBoosted();
+      window.dispatchEvent(new Event("grid:boosted"));
     } catch {
       setBoostNote("Couldn't reach the server. Try again.");
     } finally {
@@ -566,6 +633,21 @@ function PostCard({
   return (
     <article className={`bg-white dark:bg-zinc-900 rounded-xl border p-5 shadow-sm ${post.boosted ? "border-emerald-300 dark:border-emerald-800" : "border-gray-200 dark:border-zinc-800"}`}>
       {post.boosted && <><p className="mb-2 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-emerald-700 dark:text-emerald-400"><Rocket className="w-3.5 h-3.5" aria-hidden="true" /> Promoted</p><PromoSeen kind="post" id={post.id} /></>}
+      {post.reposted_by && (
+        <div className="mb-3" data-testid="reposted-by">
+          <p className="flex items-center gap-1.5 text-xs text-gray-500 dark:text-gray-400">
+            <Repeat2 className="w-3.5 h-3.5" aria-hidden="true" />
+            {post.reposted_by.id !== viewerId && post.reposted_by.username ? (
+              <Link href={`/u/${encodeURIComponent(post.reposted_by.username)}`} className="font-bold text-gray-700 dark:text-gray-300 hover:underline">{post.reposted_by.name}</Link>
+            ) : (
+              <b className="text-gray-700 dark:text-gray-300">{post.reposted_by.id === viewerId ? "You" : post.reposted_by.name}</b>
+            )}
+            <span>reposted</span>
+            <span className="sr-only">{repostLine(post.reposted_by, viewerId)}</span>
+          </p>
+          {post.reposted_by.comment && <p className="mt-1.5 text-sm text-gray-800 dark:text-gray-200 whitespace-pre-line break-words">“{post.reposted_by.comment}”</p>}
+        </div>
+      )}
       <div className="flex items-start gap-3">
         {profileHref ? <Link href={profileHref}>{avatar}</Link> : avatar}
         <div className="flex-1 min-w-0">
@@ -708,6 +790,41 @@ function PostCard({
               <MessageCircle className="w-4 h-4" aria-hidden="true" /> <span className="sr-only sm:not-sr-only">Reply</span>
               {post.comment_count ? <Count n={post.comment_count} /> : null}
             </button>
+            {canRepost && (
+              <div className="relative" data-repost-menu={post.id}>
+                <button
+                  type="button"
+                  onClick={() => (signedIn ? setRepostMenu((v) => !v) : onFlash("Log in to repost."))}
+                  aria-haspopup="menu"
+                  aria-expanded={repostMenu}
+                  aria-pressed={reposted}
+                  disabled={reposting}
+                  className={`${ACTION} ${reposted || repostMenu ? ACTION_ON : ACTION_IDLE}`}
+                >
+                  <Repeat2 className="w-4 h-4" aria-hidden="true" /> <span className="sr-only sm:not-sr-only">{reposted ? "Reposted" : "Repost"}</span>
+                  {post.repost_count ? <Count n={post.repost_count} /> : null}
+                </button>
+                {repostMenu && (
+                  <div role="menu" className="absolute left-0 top-full mt-2 z-20 w-72 max-w-[80vw] rounded-xl border border-gray-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 shadow-xl p-1.5">
+                    {reposted ? (
+                      <button type="button" role="menuitem" onClick={() => repostNow(false)} className="w-full flex gap-3 p-2.5 rounded-lg text-left hover:bg-gray-50 dark:hover:bg-zinc-800">
+                        <Undo2 className="w-5 h-5 text-emerald-600 mt-0.5 shrink-0" aria-hidden="true" />
+                        <span><b className="block text-sm text-gray-900 dark:text-white">Undo repost</b><span className="block text-xs text-gray-500">Remove it from your followers&apos; feeds</span></span>
+                      </button>
+                    ) : (
+                      <button type="button" role="menuitem" onClick={() => repostNow(true)} className="w-full flex gap-3 p-2.5 rounded-lg text-left hover:bg-gray-50 dark:hover:bg-zinc-800">
+                        <Repeat2 className="w-5 h-5 text-emerald-600 mt-0.5 shrink-0" aria-hidden="true" />
+                        <span><b className="block text-sm text-gray-900 dark:text-white">Repost</b><span className="block text-xs text-gray-500">Share it with your followers straight away</span></span>
+                      </button>
+                    )}
+                    <button type="button" role="menuitem" onClick={() => { setRepostMenu(false); setThoughts(""); }} className="w-full flex gap-3 p-2.5 rounded-lg text-left hover:bg-gray-50 dark:hover:bg-zinc-800">
+                      <PenLine className="w-5 h-5 text-emerald-600 mt-0.5 shrink-0" aria-hidden="true" />
+                      <span><b className="block text-sm text-gray-900 dark:text-white">{reposted ? "Change your thoughts" : "Repost with your thoughts"}</b><span className="block text-xs text-gray-500">Add a comment above the post</span></span>
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
             <ShareMenu
               url={typeof window !== "undefined" ? `${window.location.origin}/post/${post.id}` : `/post/${post.id}`}
               text={post.body ?? `${name} on GRID`}
@@ -749,6 +866,27 @@ function PostCard({
             )}
           </div>
           {boostNote && <p role="status" className="mt-2 text-xs font-semibold text-emerald-700 dark:text-emerald-400">{boostNote}</p>}
+          {thoughts !== null && (
+            <div className="mt-3 rounded-lg border border-gray-200 dark:border-zinc-700 p-3" data-testid="repost-thoughts">
+              <label htmlFor={`repost-${post.id}`} className="text-xs font-bold text-gray-700 dark:text-gray-300">Repost with your thoughts</label>
+              <textarea
+                id={`repost-${post.id}`}
+                value={thoughts}
+                onChange={(e) => setThoughts(e.target.value.slice(0, REPOST_COMMENT_MAX))}
+                rows={2}
+                autoFocus
+                placeholder="Why should your followers see this?"
+                className="mt-1.5 w-full rounded-lg border border-gray-200 dark:border-zinc-700 bg-white dark:bg-zinc-950 px-3 py-2 text-sm text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              />
+              <div className="mt-2 flex items-center justify-end gap-2">
+                <span className="mr-auto text-[11px] text-gray-400">{thoughts.length}/{REPOST_COMMENT_MAX}</span>
+                <button type="button" onClick={() => setThoughts(null)} className={`${ACTION} ${ACTION_IDLE}`}>Cancel</button>
+                <button type="button" onClick={() => repostNow(true, thoughts.trim() || null)} disabled={reposting} className={ACTION_PRIMARY}>
+                  <Repeat2 className="w-4 h-4" aria-hidden="true" /> {reposting ? "Reposting…" : "Repost"}
+                </button>
+              </div>
+            </div>
+          )}
 
           {replyOpen && (
             <ul className="mt-3 space-y-3" aria-label="Replies">
