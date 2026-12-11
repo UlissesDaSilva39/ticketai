@@ -11,7 +11,10 @@ export const BIZ_MY_APPS: BizLink[] = [
 ];
 
 export const BIZ_TALENT: BizLink[] = [
+  { id: "ai", label: "Book talent with AI", hint: "Describe the gig, get a shortlist", href: "/business#ai" },
+  { id: "insights", label: "Talent insights", hint: "Who's rising in your city", href: "/business/insights" },
   { id: "book", label: "Find and book artists", hint: "Search artists, DJs and bands", href: "/business#talent" },
+  { id: "offers", label: "Booking offers", hint: "Offers you've sent and received", href: "/bookings" },
 ];
 
 export const BIZ_SALES: BizLink[] = [

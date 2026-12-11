@@ -3,6 +3,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { currentUser } from "@/lib/orgs/server";
 import { can, kindLabel, roleLabel, type Role } from "@/lib/orgs/core";
 import { tileStat } from "@/lib/orgs/spend";
+import { limitsFor, settingsFor } from "@/lib/orgs/admin-server";
 import { hiddenUserIds } from "@/lib/privacy/blocks";
 
 export const dynamic = "force-dynamic";
@@ -59,10 +60,13 @@ export async function GET(req: NextRequest) {
   const roleOf = new Map((mine ?? []).map((m) => [m.org_id as string, m.role as Role]));
   const adminOf = ids.filter((i) => can(roleOf.get(i), "manage_team"));
   const { data: waiting } = adminOf.length ? await admin.from("org_spend_requests").select("org_id, requester_id").in("org_id", adminOf).eq("status", "waiting").limit(500) : { data: [] };
+  const limits = new Map<string, number | null>();
+  await Promise.all(ids.slice(0, 10).map(async (id) => { const st = await settingsFor(id); limits.set(id, (await limitsFor(id, st))(user.id, roleOf.get(id) ?? "viewer")); }));
   const orgs = (orgRows ?? []).map((o) => ({
     id: o.id as string, name: o.name as string, slug: o.slug as string, kind: kindLabel(o.kind as string), city: (o.city as string | null) ?? null,
     role: roleLabel(roleOf.get(o.id as string) ?? "viewer"), isAdmin: adminOf.includes(o.id as string),
     waiting: (waiting ?? []).filter((w) => w.org_id === o.id && w.requester_id !== user.id).length,
+    limitPence: limits.get(o.id as string) ?? null,
   })).sort((a, b) => Number(b.isAdmin) - Number(a.isAdmin) || b.waiting - a.waiting || a.name.localeCompare(b.name));
 
   const [sell, services, hire, ads, groups] = await Promise.all([
