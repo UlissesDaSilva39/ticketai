@@ -25,8 +25,8 @@ export const BIZ_EXPLORE: BizLink[] = [
   { id: "hire", label: "Hire on GRID", hint: "Find sound engineers, crew, players and staff", href: "/opportunities" },
   { id: "tickets", label: "Sell tickets with GRID", hint: "£0 GRID commission on your tickets", href: "/for-promoters" },
   { id: "post", label: "Post a gig or job for free", hint: "Reach music people near you", href: "/jobs?post=1" },
-  { id: "advertise", label: "Advertise", hint: "Put your event, release or venue in front of the right fans", href: "/advertise" },
+  { id: "advertise", label: "Advertise", hint: "Put your event, release or venue in front of more people on GRID", href: "/advertise" },
   { id: "premium", label: "Get started with Premium", hint: "Teams of up to 50, lower selling fees, unlimited new chats", href: "/pro" },
-  { id: "learn", label: "Learn with GRID", hint: "Guides on fees, contracts, splits and promotion", href: "/industry" },
+  { id: "learn", label: "Learn with GRID", hint: "Guides on fees, bookings, splits and promotion", href: "/industry#learn" },
   { id: "admin", label: "Admin Center", hint: "Manage your team, approvals, billing and listings", href: "/business/admin" },
 ];
