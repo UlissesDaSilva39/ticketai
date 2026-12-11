@@ -3,9 +3,10 @@ import HelpLink from "@/components/help/HelpLink";
 import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useProStatus, PRO_LIMITS, goToProCheckout, openBillingPortal, changePlan } from "@/lib/hooks/useProStatus";
+import { useProStatus, PRO_LIMITS, goToProCheckout, openBillingPortal } from "@/lib/hooks/useProStatus";
 import { refreshMe } from "@/lib/hooks/useMe";
 import PlanCard from "@/components/trust/PlanCard";
+import ConfirmPlanChange, { ScheduledPlanChange } from "@/components/billing/ConfirmPlanChange";
 import TermsBanner from "@/components/trust/TermsBanner";
 
 const CheckIcon = ({ className = "w-4 h-4" }: { className?: string }) => (
@@ -111,6 +112,7 @@ function ProPageInner() {
   const [error, setError] = useState<string | null>(null);
   const [banner, setBanner] = useState<string | null>(null);
   const [confirming, setConfirming] = useState<"pro" | "premium" | null>(null);
+  const [changed, setChanged] = useState(0);
   // Yearly is shown first: 2 months free, paid up front.
   const [billing, setBilling] = useState<"month" | "year">("year");
 
@@ -162,18 +164,6 @@ function ProPageInner() {
     setBusy(null);
   }
 
-  async function confirmSwitch() {
-    const plan = confirming;
-    if (!plan) return;
-    const name = plan === "premium" ? "Premium" : "Pro";
-    setConfirming(null);
-    setBusy(plan);
-    const err = await changePlan(plan);
-    if (err) setError(err);
-    else setBanner(`Done — you're now on ${name}. 🎉`);
-    setBusy(null);
-  }
-
   async function manage() {
     setBusy("manage");
     setError(null);
@@ -216,7 +206,8 @@ function ProPageInner() {
 
           {pro?.source === "subscription" && (
             <div className="mt-6 mx-auto max-w-2xl">
-              <PlanCard askRenewOff={params.get("renew") === "off"} />
+              <PlanCard key={changed} askRenewOff={params.get("renew") === "off"} />
+              <div className="mt-3"><ScheduledPlanChange refreshKey={changed} /></div>
             </div>
           )}
           <TermsBanner only="prices" className="mt-4 mx-auto max-w-2xl" />
@@ -345,7 +336,7 @@ function ProPageInner() {
                   {t.id !== "free" && !current && (
                     <p className="text-[11px] text-gray-500 text-center mt-2">
                       {paid
-                        ? "Prorated on your next invoice"
+                        ? pro?.trialing ? "Your free trial carries on" : t.id === "premium" ? "Pay the difference today, start now" : "Switches at your next billing date"
                         : firstTime
                           ? `Card required · ${yearly ? `${YEARLY[t.id as "pro" | "premium"].price}/year` : `${t.price}/month`} after the trial`
                           : `Billed ${yearly ? "yearly" : "monthly"} · Cancel anytime`}
@@ -381,36 +372,7 @@ function ProPageInner() {
       </div>
 
       {confirming && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true" aria-labelledby="switch-title">
-          <div className="w-full max-w-sm rounded-2xl bg-white dark:bg-zinc-900 p-6 shadow-xl">
-            <h2 id="switch-title" className="text-lg font-bold text-gray-900 dark:text-white">
-              Switch to {confirming === "premium" ? "Premium" : "Pro"}?
-            </h2>
-            <p className="mt-2 text-sm text-gray-600 dark:text-zinc-400">
-              {confirming === "premium" ? "£15/month (or £150/year)" : "£5/month (or £50/year)"}, on your current billing cycle.{" "}
-              {pro?.trialing
-                ? `Your free trial continues until ${fmtDate(pro.until)} — nothing is charged before then.`
-                : "Stripe adjusts your next invoice for the rest of this billing period."}{" "}
-              Your saved card is used, so you won&apos;t see a payment page.
-            </p>
-            <div className="mt-5 flex gap-3">
-              <button
-                type="button"
-                onClick={() => setConfirming(null)}
-                className="flex-1 rounded-lg border border-gray-300 dark:border-zinc-700 py-2 text-sm font-semibold text-gray-700 dark:text-gray-200"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={confirmSwitch}
-                className={`flex-1 rounded-lg py-2 text-sm font-semibold text-white ${confirming === "premium" ? "bg-violet-600 hover:bg-violet-700" : "bg-amber-500 hover:bg-amber-600"}`}
-              >
-                Yes, switch
-              </button>
-            </div>
-          </div>
-        </div>
+        <ConfirmPlanChange plan={confirming} onClose={() => setConfirming(null)} onDone={(m) => { setConfirming(null); setBanner(m); setChanged((n) => n + 1); }} />
       )}
     </div>
   );

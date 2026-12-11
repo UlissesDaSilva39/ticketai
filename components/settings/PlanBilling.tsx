@@ -3,7 +3,8 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Building2, CreditCard, FileText, Heart, Star, Wallet } from "lucide-react";
 import { useMe } from "@/lib/hooks/useMe";
-import { changePlan, goToProCheckout, openBillingPortal } from "@/lib/hooks/useProStatus";
+import { goToProCheckout, openBillingPortal } from "@/lib/hooks/useProStatus";
+import ConfirmPlanChange, { ScheduledPlanChange } from "@/components/billing/ConfirmPlanChange";
 import PlanCard from "@/components/trust/PlanCard";
 
 export type PlanRow = { label: string; free: string; pro: string; premium: string };
@@ -22,6 +23,8 @@ export default function PlanBilling({ rows, prices }: { rows: PlanRow[]; prices:
   const [busy, setBusy] = useState<string | null>(null);
   const [msg, setMsg] = useState("");
   const [subs, setSubs] = useState<Sub[] | null>(null);
+  const [confirm, setConfirm] = useState<"pro" | "premium" | null>(null);
+  const [changed, setChanged] = useState(0);
 
   useEffect(() => {
     let alive = true;
@@ -31,10 +34,13 @@ export default function PlanBilling({ rows, prices }: { rows: PlanRow[]; prices:
   }, []);
 
   async function go(plan: "pro" | "premium") {
-    setBusy(plan); setMsg("");
-    const err = tier === "free" ? await goToProCheckout(plan, billing) : await changePlan(plan);
+    setMsg("");
+    // Paid members see exactly what switching costs before anything changes.
+    if (tier !== "free") return setConfirm(plan);
+    setBusy(plan);
+    const err = await goToProCheckout(plan, billing);
     setBusy(null);
-    if (err) setMsg(err); else if (tier !== "free") setMsg(`Done. You're now on ${plan === "premium" ? "Premium" : "Pro"}.`);
+    if (err) setMsg(err);
   }
   async function portal() {
     setBusy("portal"); setMsg("");
@@ -46,9 +52,8 @@ export default function PlanBilling({ rows, prices }: { rows: PlanRow[]; prices:
   const saveYear = prices.premium.month * 12 - prices.premium.year;
   const cta = (p: "pro" | "premium") => {
     if (tier === p) return <span className="text-xs text-gray-500">Current</span>;
-    if (tier === "premium" && p === "pro") return null;
     const cls = p === "premium" ? "bg-amber-500 hover:bg-amber-600" : "bg-emerald-600 hover:bg-emerald-700";
-    return <button onClick={() => go(p)} disabled={!!busy} className={`text-xs font-bold ${cls} disabled:opacity-50 text-white px-3 py-1.5 rounded-full`}>{busy === p ? "Opening…" : tier === "pro" ? "Switch to Premium" : `Get ${p === "pro" ? "Pro" : "Premium"}`}</button>;
+    return <button onClick={() => go(p)} disabled={!!busy} className={`text-xs font-bold ${cls} disabled:opacity-50 text-white px-3 py-1.5 rounded-full`}>{busy === p ? "Opening…" : tier !== "free" ? `Switch to ${p === "pro" ? "Pro" : "Premium"}` : `Get ${p === "pro" ? "Pro" : "Premium"}`}</button>;
   };
 
   return (
@@ -66,7 +71,8 @@ export default function PlanBilling({ rows, prices }: { rows: PlanRow[]; prices:
             <h1 id="pb-h" className="text-2xl font-bold text-gray-900 dark:text-white">Plan &amp; billing</h1>
             <p className="text-sm text-gray-500">Your GRID plan, payments and receipts, and the clubs you support.</p>
             <div className="mt-4">
-              <PlanCard empty={
+              <div className="mb-3"><ScheduledPlanChange refreshKey={changed} /></div>
+              <PlanCard key={changed} empty={
                 <div className="rounded-lg border border-gray-200 dark:border-zinc-700 p-4 flex flex-wrap items-center gap-4">
                   <span className="w-12 h-12 rounded-full bg-gray-100 dark:bg-zinc-800 grid place-items-center" aria-hidden="true"><Star className="w-6 h-6 text-gray-400" /></span>
                   <div className="flex-1 min-w-40"><p className="font-bold text-gray-900 dark:text-white">You&apos;re on Free</p><p className="text-xs text-gray-500">Upgrade any time. If you cancel, you keep your plan until the end of the period.</p></div>
@@ -109,6 +115,7 @@ export default function PlanBilling({ rows, prices }: { rows: PlanRow[]; prices:
               </table>
             </div>
             {msg && <p role="status" className="text-sm mt-2 text-gray-700 dark:text-gray-300">{msg}</p>}
+            {confirm && <ConfirmPlanChange plan={confirm} onClose={() => setConfirm(null)} onDone={(m) => { setConfirm(null); setMsg(m); setChanged((n) => n + 1); }} />}
             <p className="text-xs text-gray-500 mt-2">This table comes straight from GRID&apos;s plan settings. <Link href="/pro" className="font-semibold text-emerald-700 hover:underline">See everything each plan includes</Link></p>
           </section>
 
