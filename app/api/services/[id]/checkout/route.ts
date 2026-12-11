@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { dbFailure } from "@/lib/security/api-error";
+import { OWN_ACCOUNT_INACTIVE, hasLogin, inactiveAccount, nameOf } from "@/lib/security/accounts";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { rateLimit } from "@/lib/rate-limit";
@@ -23,6 +24,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   const { data: l } = await admin.from("service_listings").select("*").eq("id", id).maybeSingle();
   if (!l || l.status !== "active") return NextResponse.json({ error: "This service isn't available." }, { status: 404 });
   if (l.seller_id === user.id) return NextResponse.json({ error: "You can't order your own service." }, { status: 400 });
+  if (!(await hasLogin(user.id))) return NextResponse.json({ error: OWN_ACCOUNT_INACTIVE }, { status: 409 });
+  if (!(await hasLogin(l.seller_id))) return NextResponse.json({ error: inactiveAccount(await nameOf(l.seller_id), "orders") }, { status: 409 });
 
   const b = await req.json().catch(() => ({}));
   const pkg = pickPackage(l.packages as Package[], b.tier);

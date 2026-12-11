@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { dbFailure } from "@/lib/security/api-error";
+import { OWN_ACCOUNT_INACTIVE, hasLogin, inactiveAccount, nameOf } from "@/lib/security/accounts";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { currentUser, logOrg, orgFor, UUID } from "@/lib/orgs/server";
 import { can } from "@/lib/orgs/core";
@@ -77,6 +78,8 @@ export async function POST(req: NextRequest) {
   const admin = createAdminClient();
   const { data: artist } = await admin.from("profiles").select("id").eq("id", b.artistId).maybeSingle();
   if (!artist) return NextResponse.json({ error: "That artist isn't on GRID." }, { status: 404 });
+  if (!(await hasLogin(user.id))) return NextResponse.json({ error: OWN_ACCOUNT_INACTIVE }, { status: 409 });
+  if (!(await hasLogin(b.artistId))) return NextResponse.json({ error: inactiveAccount(await nameOf(b.artistId), "booking offers") }, { status: 409 });
   if ((await hiddenUserIds(user.id)).includes(b.artistId)) return NextResponse.json({ error: "You can't send this to them." }, { status: 403 });
   const since = new Date(Date.now() - 864e5).toISOString();
   const { count } = await admin.from("booking_offers").select("id", { count: "exact", head: true }).eq("sender_id", user.id).gte("created_at", since);
@@ -117,7 +120,7 @@ export async function POST(req: NextRequest) {
   const { data: o, error } = await admin.from("booking_offers").insert({
     sender_id: user.id, artist_id: b.artistId, org_id: org?.org.id ?? null, ...v.value, status, agreed: false, spend_request_id: requestId, created_at: now, updated_at: now,
   }).select(OFFER_COLS).single<Offer>();
-  if (error || !o) { const f = dbFailure(error, "POST /api/bookings/offers", "Couldn't send the offer. Please try again."); return NextResponse.json({ error: f.message }, { status: f.status }); }
+  if (error || !o) { const f = dbFailure(error, "POST /api/bookings/offers", "Couldn't send the offer. Please try again.", { artist_id: inactiveAccount(artistName, "booking offers"), sender_id: OWN_ACCOUNT_INACTIVE }); return NextResponse.json({ error: f.message }, { status: f.status }); }
   if (status === "sent") await sendOffer(o, req.headers.get("origin") ?? new URL(req.url).origin);
   return NextResponse.json({ ok: true, id: o.id, status, quote: q });
 }
