@@ -24,6 +24,7 @@ function Splits() {
   const [out, setOut] = useState(false);
   const [open, setOpen] = useState(sp.get("new") === "1");
   const [note, setNote] = useState<Record<string, string>>({});
+  const [bad, setBad] = useState<Record<string, boolean>>({});
   const [flash, setFlash] = useState("");
   const load = useCallback(async () => {
     const r = await fetch("/api/splits", { credentials: "include" }).catch(() => null);
@@ -37,6 +38,7 @@ function Splits() {
     const r = await fetch(`/api/writers/${songId}/${path}`, { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).catch(() => null);
     const j = r ? await r.json().catch(() => ({})) : {};
     setNote((n) => ({ ...n, [songId]: r?.ok ? ok : j.error || "Couldn't do that. Try again." }));
+    setBad((b) => ({ ...b, [songId]: !r?.ok }));
     if (r?.ok && path === "respond") load();
   }
 
@@ -44,7 +46,7 @@ function Splits() {
   const s = d?.summary;
   const needs = d ? needsYou(d.songs) : [];
   const songs = (d?.songs ?? []).filter((x) => !x.invite);
-  const remindBtn = (id: string) => <button onClick={() => post(id, "splits/remind", {}, "Reminder sent as a notification and a message")} disabled={!!note[id] && note[id] !== "…" ? false : note[id] === "…"} className={green}>Remind</button>;
+  const remindBtn = (id: string) => <button onClick={() => post(id, "splits/remind", {}, "Reminder sent as a notification and a message")} disabled={note[id] === "…"} className={green}>Remind</button>;
 
   return (
     <>
@@ -76,7 +78,7 @@ function Splits() {
             <ul>{needs.map((n) => { const I = ICON[n.kind]; return (
               <li key={`${n.kind}-${n.songId}`} className="p-4 flex flex-col sm:flex-row sm:items-center gap-3 border-b border-gray-100 dark:border-zinc-800 last:border-0">
                 <I className="w-5 h-5 text-emerald-600 shrink-0 hidden sm:block" aria-hidden="true" />
-                <div className="flex-1 min-w-0"><p className="text-sm text-gray-900 dark:text-white">{n.text}</p>{note[n.songId] && note[n.songId] !== "…" && <p role="status" className="text-xs text-emerald-700 mt-0.5">{note[n.songId]}</p>}</div>
+                <div className="flex-1 min-w-0"><p className="text-sm text-gray-900 dark:text-white">{n.text}</p>{note[n.songId] && note[n.songId] !== "…" && <p role="status" className={`text-xs mt-0.5 ${bad[n.songId] ? "text-amber-700" : "text-emerald-700"}`}>{note[n.songId]}</p>}</div>
                 <div className="flex flex-wrap gap-1.5 shrink-0">
                   {n.kind === "invite" && <><Link href={`/writers/${n.songId}`} className={green}>Review &amp; accept</Link><button onClick={() => post(n.songId, "respond", { action: "decline" }, "Declined")} className={ghost}>Decline</button></>}
                   {n.kind === "sign" && <Link href={`/writers/${n.songId}`} className={green}>Review &amp; sign</Link>}
@@ -97,7 +99,7 @@ function Splits() {
                 <thead><tr className="text-xs text-gray-500 text-left"><th className="p-3 font-semibold">Song</th><th className="font-semibold">Writers</th><th className="font-semibold">Your share</th><th className="font-semibold">Status</th><th className="font-semibold">You earned</th><th /></tr></thead>
                 <tbody>{songs.map((x) => { const st = statusOf(x); return (
                   <tr key={x.id} className="border-t border-gray-100 dark:border-zinc-800">
-                    <td className="p-3 font-semibold"><Link href={`/writers/${x.id}`} className="hover:underline">{x.title}</Link>{note[x.id] && note[x.id] !== "…" && <span role="status" className="block text-xs font-normal text-emerald-700">{note[x.id]}</span>}</td>
+                    <td className="p-3 font-semibold"><Link href={`/writers/${x.id}`} className="hover:underline">{x.title}</Link>{note[x.id] && note[x.id] !== "…" && <span role="status" className={`block text-xs font-normal ${bad[x.id] ? "text-amber-700" : "text-emerald-700"}`}>{note[x.id]}</span>}</td>
                     <td><span className="flex -space-x-2">{x.writers.slice(0, 5).map((p, i) => (
                       // eslint-disable-next-line @next/next/no-img-element
                       p.avatar ? <img key={p.id} src={p.avatar} alt={p.name} title={p.name} className="w-7 h-7 rounded-full object-cover ring-2 ring-white dark:ring-zinc-900" /> :
