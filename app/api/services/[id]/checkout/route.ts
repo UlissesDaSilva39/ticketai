@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { dbFailure } from "@/lib/security/api-error";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { rateLimit } from "@/lib/rate-limit";
@@ -71,8 +72,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     .select("*")
     .single<Order>();
   if (error || !order) {
-    console.error("[services checkout]", error?.message);
-    return NextResponse.json({ error: "Ordering is being set up. Please try again soon." }, { status: 500 });
+    const f = dbFailure(error, "POST /api/services/[id]/checkout", "Couldn't start the order. Please try again.");
+    return NextResponse.json({ error: f.message }, { status: f.status });
   }
   await admin.from("service_order_events").insert({ order_id: order.id, actor_id: user.id, kind: "created", body: brief || null });
   const origin = req.headers.get("origin") ?? new URL(req.url).origin;

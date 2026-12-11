@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { dbFailure } from "@/lib/security/api-error";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { rateLimit } from "@/lib/rate-limit";
@@ -58,7 +59,7 @@ export async function POST(req: NextRequest) {
     .insert({ listing_id: l.id, seller_id: sellerId, buyer_id: buyerId, brief, event_date: eventDate, price_pence: price, delivery_days: days, status: mode === "offer" ? "offered" : "requested", offered_at: mode === "offer" ? new Date().toISOString() : null })
     .select("id")
     .single();
-  if (error || !q) return NextResponse.json({ error: "Booking requests are being set up. Please try again soon." }, { status: 500 });
+  if (error || !q) { const f = dbFailure(error, "POST /api/messages/booking quote", "Couldn't send the booking. Please try again."); return NextResponse.json({ error: f.message }, { status: f.status }); }
 
   const origin = req.headers.get("origin") ?? new URL(req.url).origin;
   const body = mode === "offer" ? `📋 Booking offer: ${l.title} · ${gbp(price!)}\n${bookingLink(origin, q.id)}` : `📋 Booking request: ${l.title}\n${bookingLink(origin, q.id)}`;

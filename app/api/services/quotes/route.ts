@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { dbFailure } from "@/lib/security/api-error";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { rateLimit } from "@/lib/rate-limit";
@@ -55,7 +56,7 @@ export async function POST(req: NextRequest) {
   const eventDate = typeof b.eventDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(b.eventDate) ? b.eventDate : null;
   const hours = Number(b.hours) >= 1 && Number(b.hours) <= 24 ? Math.round(Number(b.hours)) : null;
   const { data, error } = await admin.from("service_quotes").insert({ listing_id: l.id, seller_id: l.seller_id, buyer_id: user.id, brief, event_date: eventDate, hours }).select("id").single();
-  if (error || !data) return NextResponse.json({ error: "Quotes are being set up. Please try again soon." }, { status: 500 });
+  if (error || !data) { const f = dbFailure(error, "POST /api/services/quotes", "Couldn't send the request. Please try again."); return NextResponse.json({ error: f.message }, { status: f.status }); }
   await notifyServer({ userId: l.seller_id, type: "messages", title: `Quote request: ${l.title}`, body: brief.slice(0, 100), href: "/services/dashboard?tab=quotes" }).catch(() => undefined);
   return NextResponse.json({ id: data.id, masked });
 }
