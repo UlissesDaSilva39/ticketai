@@ -3,18 +3,19 @@
 // GRID Compose Room: the Parts tab. Every part plays together in sync (mute, solo, loop),
 // with notes pinned to exact bars and beats. Parts are private to the people in the track.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Drum, Guitar, Layers, Loader2, Mic2, MessageSquare, Music2, Pause, Piano, Play, Plus, RefreshCw, Repeat, Sparkles, Trash2, Upload, Waves, X, Clock, Lock, Disc3, CheckCircle2, WifiOff } from "lucide-react";
+import { Drum, Guitar, Layers, Loader2, Mic2, MessageSquare, Music2, Pause, Piano, Play, Plus, RefreshCw, Repeat, Sparkles, Trash2, Upload, Waves, X, Clock, Lock, Disc3, CheckCircle2, WifiOff, AlertTriangle } from "lucide-react";
 import { validateAudio } from "@/components/grid/media";
 import { signedUpload, type UploadHandle } from "@/lib/upload/signed-upload";
 import { percent, progressLine } from "@/lib/upload/progress";
 import LibraryOffers from "./LibraryOffers";
-import { PART_TYPES, WANTABLE, audible, barLabel, partLabel, partShort, secondsPerBar, toBarBeat, toSeconds, type PartType } from "@/lib/compose/core";
+import { METERS, PART_TYPES, WANTABLE, audible, barLabel, detailsTag, mismatchText, partLabel, partShort, secondsPerBar, toBarBeat, toSeconds, type PartType } from "@/lib/compose/core";
+import { WRITER_ROLES } from "@/lib/writers/core";
 
 type Who = { id: string; name: string; username: string | null; avatar: string | null } | null;
-type Part = { id: string; part: string; title: string; version: number; at: string; by: Who; url: string | null };
+type Part = { id: string; part: string; title: string; version: number; at: string; by: Who; url: string | null; bpm?: number | null; meter?: number | null; key?: string | null; genre?: string | null; role?: string | null };
 type Note = { id: string; bar: number; beat: number; partId: string | null; body: string; at: string; author: Who };
 type Hist = { id: string; part: string; title: string; version: number; at: string; by: string | null; removed: boolean; replaced: boolean };
-type Track = { bpm: number | null; key: string | null; meter: number; partsWanted: string[]; parts: Part[]; history: Hist[]; notes: Note[] };
+type Track = { bpm: number | null; key: string | null; genre?: string | null; meter: number; partsWanted: string[]; parts: Part[]; history: Hist[]; notes: Note[] };
 
 const card = "bg-white dark:bg-zinc-900 rounded-xl border border-gray-200 dark:border-zinc-800 shadow-sm";
 const input = "rounded-lg border border-gray-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-2 py-1.5 text-sm text-gray-900 dark:text-white";
@@ -215,6 +216,9 @@ export default function PartsTab({ songId, meId, isOwner, onChanged }: { songId:
                       <span className="min-w-0 text-xs">
                         <b className="block text-gray-900 dark:text-white truncate" title={p.title}>{partShort(p.part)}</b>
                         <span className="block text-gray-500 truncate">{p.by?.id === meId ? "You" : p.by?.name ?? "A composer"} · v{p.version}{notesByPart(p.id) ? ` · ${notesByPart(p.id)} note${notesByPart(p.id) === 1 ? "" : "s"}` : ""}</span>
+                        {detailsTag(p) && (mismatchText(p as { bpm: number | null; meter: number | null; key: string | null }, { bpm: t.bpm, meter, key: t.key })
+                          ? <span className="mt-0.5 inline-flex items-center gap-1 max-w-full rounded-full bg-amber-100 dark:bg-amber-950/40 px-1.5 text-[10px] font-semibold text-amber-900 dark:text-amber-300 truncate" title={mismatchText(p as { bpm: number | null; meter: number | null; key: string | null }, { bpm: t.bpm, meter, key: t.key }) ?? ""} data-testid="part-tag-warn"><AlertTriangle className="w-2.5 h-2.5 shrink-0" aria-hidden="true" />{p.bpm && t.bpm && p.bpm !== t.bpm ? `${p.bpm} BPM: track is ${t.bpm}` : detailsTag(p)}</span>
+                          : <span className="mt-0.5 inline-block max-w-full rounded-full bg-gray-100 dark:bg-zinc-800 px-1.5 text-[10px] text-gray-600 dark:text-gray-400 truncate" data-testid="part-tag">{detailsTag(p)}</span>)}
                       </span>
                     </div>
                     <span className="flex flex-col sm:flex-row gap-1 shrink-0">
@@ -263,7 +267,7 @@ export default function PartsTab({ songId, meId, isOwner, onChanged }: { songId:
         <p className="mt-3 text-xs text-gray-500 flex items-center gap-1"><Lock className="w-3.5 h-3.5" aria-hidden="true" />Parts are private to the people in this track. Earlier versions are kept.</p>
       </section>
 
-      {adding && <AddPart songId={songId} replace={adding.replace} onClose={() => setAdding(null)} onSaved={(text) => { setAdding(null); flash(true, text); void load(); onChanged(); }} />}
+      {adding && <AddPart songId={songId} track={t} replace={adding.replace} onClose={() => setAdding(null)} onSaved={(text) => { setAdding(null); flash(true, text); void load(); onChanged(); }} />}
     </div>
   );
 }
@@ -311,9 +315,20 @@ function BarNotes({ t, songId, here, meter, onJump, onSaved }: { t: Track; songI
   );
 }
 
-function AddPart({ songId, replace, onClose, onSaved }: { songId: string; replace?: Part; onClose: () => void; onSaved: (text: string) => void }) {
+function AddPart({ songId, track, replace, onClose, onSaved }: { songId: string; track: Track | null; replace?: Part; onClose: () => void; onSaved: (text: string) => void }) {
   const [part, setPart] = useState<PartType>((replace?.part as PartType) ?? "melody");
   const [title, setTitle] = useState(replace?.title ?? "");
+  // Same sections as "Start a track", pre-filled from the track (or from the part being replaced).
+  const trackMeter = track?.meter || 4;
+  const [bpm, setBpm] = useState(String(replace?.bpm ?? track?.bpm ?? ""));
+  const [meterSel, setMeterSel] = useState<number>(replace?.meter ?? trackMeter);
+  const [keySel, setKeySel] = useState(replace?.key ?? track?.key ?? "");
+  const [genre, setGenre] = useState(replace?.genre ?? track?.genre ?? "");
+  const [role, setRole] = useState(replace?.role ?? "composer");
+  const startWanted = track?.partsWanted ?? [];
+  const [wanted, setWanted] = useState<string[]>(startWanted);
+  const wantedFor = (w: string[], pt: string) => w.filter((x) => x !== pt);
+  const warn = mismatchText({ bpm: Number(bpm) || null, meter: meterSel, key: keySel.trim() || null }, { bpm: track?.bpm ?? null, meter: trackMeter, key: track?.key ?? null });
   const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
@@ -329,11 +344,14 @@ function AddPart({ songId, replace, onClose, onSaved }: { songId: string; replac
     setPhase("saving");
     const ctl = new AbortController();
     const t = setTimeout(() => ctl.abort(), 30_000);
-    const save = await fetch(`/api/compose/${songId}/parts`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ part, title: title.trim() || f.name.replace(/\.[^.]+$/, ""), path, replacesId: replace?.id ?? null }), signal: ctl.signal }).catch(() => null);
+    const save = await fetch(`/api/compose/${songId}/parts`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ part, title: title.trim() || f.name.replace(/\.[^.]+$/, ""), path, replacesId: replace?.id ?? null, bpm: bpm || null, meter: meterSel, key: keySel.trim() || null, genre: genre.trim() || null, role }), signal: ctl.signal }).catch(() => null);
     clearTimeout(t);
     const j = save ? await save.json().catch(() => ({})) : {};
     setBusy(false);
     setPhase("idle");
+    // "Parts you need": the part just added isn't needed any more; save any other changes too.
+    const nextWanted = wantedFor(wanted, part);
+    if (save?.ok && (nextWanted.length !== startWanted.length || nextWanted.some((w) => !startWanted.includes(w)))) await fetch(`/api/compose/${songId}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ partsWanted: nextWanted }) }).catch(() => null);
     if (save?.ok) onSaved(replace ? `New version saved (v${j.version}).` : `${partLabel(part)} added. Everyone in the track can hear it now.`);
     else setErr(save ? j.error || "Couldn't save the part." : "Your file is uploaded, but adding it to the track took too long. Press the button again: it won't upload twice.");
   }
@@ -371,10 +389,25 @@ function AddPart({ songId, replace, onClose, onSaved }: { songId: string; replac
   const pct = percent(prog.loaded, prog.total);
   return (
     <div className="fixed inset-0 z-50 bg-black/50 grid place-items-center p-4" role="dialog" aria-modal="true" aria-labelledby="add-part-title">
-      <form onSubmit={go} className="w-full max-w-md rounded-2xl bg-white dark:bg-zinc-900 p-5 space-y-3" data-testid="add-part-form">
+      <form onSubmit={go} className="w-full max-w-md max-h-[calc(100vh-2rem)] overflow-y-auto rounded-2xl bg-white dark:bg-zinc-900 p-5 space-y-3" data-testid="add-part-form">
         <div className="flex items-center justify-between"><h2 id="add-part-title" className="text-lg font-bold text-gray-900 dark:text-white">{replace ? `New version of ${partShort(replace.part).toLowerCase()}` : "Add a part"}</h2><button type="button" onClick={onClose} aria-label="Close" className="text-gray-400 hover:text-gray-700"><X className="w-5 h-5" /></button></div>
         {!replace && <label className="block text-sm font-semibold text-gray-800 dark:text-gray-200">What is it?<select value={part} onChange={(e) => setPart(e.target.value as PartType)} className={`${input} mt-1 w-full`} data-testid="part-type">{PART_TYPES.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}</select></label>}
         <label className="block text-sm font-semibold text-gray-800 dark:text-gray-200">Name<input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} placeholder="e.g. Rhodes, Am7 – Fmaj7 – C – G6" className={`${input} mt-1 w-full`} data-testid="part-title" /></label>
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          <label className="text-sm font-semibold text-gray-800 dark:text-gray-200">Tempo (BPM)<input inputMode="numeric" maxLength={3} value={bpm} onChange={(e) => setBpm(e.target.value.replace(/\D/g, ""))} placeholder="120" className={`${input} mt-1 w-full ${warn && Number(bpm) && track?.bpm && Number(bpm) !== track.bpm ? "border-amber-400" : ""}`} data-testid="part-bpm" /></label>
+          <label className="text-sm font-semibold text-gray-800 dark:text-gray-200">Beats per bar<select value={meterSel} onChange={(e) => setMeterSel(Number(e.target.value))} className={`${input} mt-1 w-full`} data-testid="part-meter">{METERS.map((m) => <option key={m} value={m}>{m}/4</option>)}</select></label>
+          <label className="text-sm font-semibold text-gray-800 dark:text-gray-200">Key<input maxLength={12} value={keySel} onChange={(e) => setKeySel(e.target.value)} placeholder="A minor" className={`${input} mt-1 w-full`} data-testid="part-key" /></label>
+          <label className="text-sm font-semibold text-gray-800 dark:text-gray-200">Genre<input maxLength={40} value={genre} onChange={(e) => setGenre(e.target.value)} placeholder="House" className={`${input} mt-1 w-full`} data-testid="part-genre" /></label>
+        </div>
+        {warn ? (
+          <p className="rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900 p-2.5 text-xs text-amber-900 dark:text-amber-300 flex gap-1.5" data-testid="part-mismatch"><AlertTriangle className="w-4 h-4 shrink-0" aria-hidden="true" />{warn}</p>
+        ) : track?.bpm || track?.key ? (
+          <p className="text-xs text-emerald-700 dark:text-emerald-400" data-testid="part-match">✓ Matches the track ({[track?.bpm ? `${track.bpm} BPM` : null, `${trackMeter}/4`, track?.key || null].filter(Boolean).join(" · ")})</p>
+        ) : null}
+        <label className="block text-sm font-semibold text-gray-800 dark:text-gray-200">Your role<select value={role} onChange={(e) => setRole(e.target.value)} className={`${input} mt-1 w-full`} data-testid="part-role">{WRITER_ROLES.map((r) => <option key={r.id} value={r.id}>{r.label}</option>)}</select></label>
+        <div className="text-sm font-semibold text-gray-800 dark:text-gray-200">Parts you need (optional)
+          <div className="mt-1 flex flex-wrap gap-1.5" data-testid="part-wanted">{WANTABLE.map((w) => { const on = wantedFor(wanted, part).includes(w); const adding = w === part; return <button key={w} type="button" aria-pressed={on} disabled={adding} title={adding ? "You're adding this part now" : undefined} onClick={() => setWanted(on ? wanted.filter((x) => x !== w) : [...wanted, w])} className={`rounded-full px-2.5 py-1 text-xs font-semibold border ${adding ? "border-emerald-500 text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-900/20" : on ? "bg-amber-400 border-amber-400 text-zinc-900" : "border-gray-300 dark:border-zinc-700 text-gray-700 dark:text-gray-300"}`}>{adding ? "✓ " : ""}{partShort(w)}</button>; })}</div>
+        </div>
         <label className="block text-sm font-semibold text-gray-800 dark:text-gray-200">Audio file<input type="file" accept="audio/*" onChange={(e) => setFile(e.target.files?.[0] ?? null)} className="mt-1 block w-full text-sm" data-testid="part-file" /></label>
         <p className="text-xs text-gray-500">Export from bar 1 at the track&apos;s tempo so it lines up with the other parts. MP3, WAV, M4A, AAC, OGG or FLAC, up to 49.9 MB. {part === "full_mix" ? "A full mix can be sold from the License tab." : ""}</p>
         {phase === "uploading" && (
@@ -403,7 +436,7 @@ function AddPart({ songId, replace, onClose, onSaved }: { songId: string; replac
             <button type="submit" disabled className="flex-[2] rounded-full bg-emerald-600 text-white font-bold py-2.5 opacity-60 inline-flex items-center justify-center gap-1" data-testid="part-save"><Loader2 className="w-4 h-4 animate-spin" />Uploading {pct}%</button>
           </div>
         ) : (
-          <button type="submit" disabled={busy} className="w-full rounded-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 disabled:opacity-60 inline-flex items-center justify-center gap-1" data-testid="part-save">{phase === "saving" ? <><Loader2 className="w-4 h-4 animate-spin" />Saving…</> : phase === "stalled" ? <><RefreshCw className="w-4 h-4" />Try again</> : <><Upload className="w-4 h-4" />{replace ? "Save new version" : "Add part"}</>}</button>
+          <button type="submit" disabled={busy} className="w-full rounded-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 disabled:opacity-60 inline-flex items-center justify-center gap-1" data-testid="part-save">{phase === "saving" ? <><Loader2 className="w-4 h-4 animate-spin" />Saving…</> : phase === "stalled" ? <><RefreshCw className="w-4 h-4" />Try again</> : <><Upload className="w-4 h-4" />{replace ? (warn ? "Save new version anyway" : "Save new version") : warn ? "Add part anyway" : "Add part"}</>}</button>
         )}
       </form>
     </div>

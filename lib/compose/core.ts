@@ -52,3 +52,51 @@ export const cleanWanted = (v: unknown): PartType[] => (Array.isArray(v) ? [...n
 export function audible(ids: string[], muted: Set<string>, solo: Set<string>): Set<string> {
   return new Set(ids.filter((id) => (solo.size ? solo.has(id) : !muted.has(id))));
 }
+
+// ---- Part details: tempo, beats per bar, key, genre, role (pre-filled from the track) ----
+export type PartDetails = { bpm: number | null; meter: number | null; key: string | null; genre: string | null; role: string | null };
+const ROLE_ID = /^[a-z_]{2,30}$/;
+
+/** Cleans the optional details sent with a part. Empty fields are fine; wrong ones get a clear reason. */
+export function cleanPartDetails(b: Record<string, unknown>): { ok: true; value: PartDetails } | { ok: false; error: string } {
+  const blank = (v: unknown) => v === undefined || v === null || v === "";
+  let bpm: number | null = null;
+  if (!blank(b.bpm)) {
+    bpm = Number(b.bpm);
+    if (!(Number.isInteger(bpm) && bpm >= 30 && bpm <= 300)) return { ok: false, error: "Tempo should be between 30 and 300 BPM." };
+  }
+  let meter: number | null = null;
+  if (!blank(b.meter)) {
+    meter = Number(b.meter);
+    if (!isMeter(meter)) return { ok: false, error: "Choose beats per bar (for example 4/4)." };
+  }
+  const text = (v: unknown, max: number) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, max) : "") || null;
+  const role = text(b.role, 30);
+  if (role && !ROLE_ID.test(role)) return { ok: false, error: "Choose your role from the list." };
+  return { ok: true, value: { bpm, meter, key: text(b.key, 12), genre: text(b.genre, 40), role } };
+}
+
+const normKey = (k: string | null | undefined) => (k ?? "").toLowerCase().replace(/\s+/g, " ").replace(/\bmaj(or)?\b/, "major").replace(/\bmin(or)?\b/, "minor").trim();
+
+/** What doesn't match the track (tempo, beats per bar, key). Empty when it lines up or a value is unknown. */
+export function mismatches(part: Pick<PartDetails, "bpm" | "meter" | "key">, track: { bpm: number | null; meter: number | null; key: string | null }): string[] {
+  const out: string[] = [];
+  if (part.bpm && track.bpm && part.bpm !== track.bpm) out.push(`This part is ${part.bpm} BPM but the track is ${track.bpm} BPM`);
+  if (part.meter && track.meter && part.meter !== track.meter) out.push(`it's in ${part.meter}/4 but the track is ${track.meter}/4`);
+  if (part.key && track.key && normKey(part.key) !== normKey(track.key)) out.push(`it's in ${part.key} but the track is in ${track.key}`);
+  return out;
+}
+
+/** "This part is 124 BPM but the track is 120 BPM, so it won't line up…" (null when it all matches). */
+export function mismatchText(part: Pick<PartDetails, "bpm" | "meter" | "key">, track: { bpm: number | null; meter: number | null; key: string | null }): string | null {
+  const m = mismatches(part, track);
+  if (!m.length) return null;
+  const first = m[0].charAt(0).toUpperCase() + m[0].slice(1);
+  const rest = m.slice(1);
+  return `${[first, ...rest].join("; ")}, so it won't line up when everyone plays together. Export it to match the track, or add it anyway.`;
+}
+
+/** Short tag for the parts list: "120 BPM · 4/4 · A minor". */
+export function detailsTag(p: Partial<PartDetails>) {
+  return [p.bpm ? `${p.bpm} BPM` : null, p.meter ? `${p.meter}/4` : null, p.key || null].filter(Boolean).join(" · ");
+}
