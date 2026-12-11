@@ -38,6 +38,27 @@ export async function mySellables(userId: string) {
   return out;
 }
 
+/** How many things each of these members sells right now (for the "Shop · 5" button). Cheap: ids only. */
+export async function shopCounts(userIds: string[]): Promise<Record<string, number>> {
+  const ids = [...new Set(userIds.filter((id) => /^[0-9a-f-]{36}$/i.test(id)))].slice(0, 100);
+  const out: Record<string, number> = {};
+  if (!ids.length) return out;
+  const admin = createAdminClient();
+  const nowIso = new Date().toISOString();
+  const [listings, services, licences, events] = await Promise.all([
+    quiet<Row>(admin.from("marketplace_listings").select("seller_id, quantity").in("seller_id", ids).eq("status", "active").limit(5000)),
+    quiet<Row>(admin.from("service_listings").select("seller_id").in("seller_id", ids).eq("status", "active").limit(2000)),
+    quiet<Row>(admin.from("licence_listings").select("owner_id").in("owner_id", ids).eq("status", "active").limit(2000)),
+    quiet<Row>(admin.from("events").select("organizer_id").in("organizer_id", ids).eq("status", "published").gte("start_date", nowIso).limit(2000)),
+  ]);
+  const add = (id: unknown) => { if (typeof id === "string") out[id] = (out[id] ?? 0) + 1; };
+  for (const l of listings) if (l.quantity === null || l.quantity === undefined || Number(l.quantity) > 0) add(l.seller_id);
+  services.forEach((r) => add(r.seller_id));
+  licences.forEach((r) => add(r.owner_id));
+  events.forEach((r) => add(r.organizer_id));
+  return out;
+}
+
 /** The item, if this member sells it and it can be bought right now. */
 export async function ownedItem(userId: string, kind: string, id: string): Promise<ShopItem | null> {
   const items = await loadItems([{ kind, id }]);

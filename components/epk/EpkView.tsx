@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { BadgeCheck, CalendarDays, Check, Crown, Download, ExternalLink, Eye, Headphones, MapPin, Pencil, QrCode, Quote, Radio, ShieldCheck, Sparkles, Stamp, Star } from "lucide-react";
 import type { Epk } from "@/lib/epk/server";
+import SupportCard from "@/components/support/SupportCard";
 import { PlayCover } from "@/components/remix/bits";
 import { BookBox, BoostButton, CopyLink, MessageButton, PressEditor, ShareButtons } from "./Actions";
 
@@ -254,6 +255,8 @@ export default function EpkView({ e, signedIn, ownerPreview = false }: { e: Epk;
               {!signedIn && <p className="mt-3 text-xs text-gray-500">New to GRID? <Link href="/signup" className="font-bold text-emerald-700">Join free</Link> to book artists and pay safely.</p>}
             </section>
           )}
+          {/* Visitors: buy them a coffee, and open their shop */}
+          {!o && !ownerPreview && <SupportCard creatorId={e.id} name={e.name} username={e.username} signedIn={signedIn} loginBack={`/epk/${e.username}`} />}
         </aside>
       </div>
 
