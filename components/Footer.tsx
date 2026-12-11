@@ -22,6 +22,8 @@ const COLUMNS: { title: string; links: [string, string][] }[] = [
   {
     title: "For business",
     links: [
+      ["/industry", "Hire talent"],
+      ["/industry#learn", "Learn with GRID"],
       ["/for-promoters", "For promoters"],
       ["/for-venues", "For venues"],
       ["/advertise", "Advertise"],
