@@ -108,6 +108,7 @@ export default async function PostPage({ params }: Props) {
           liked={!!liked}
           comments={postComments}
           fmtTime={fmtTime}
+          canTip={user.id !== post.author_id}
         />
       </div>
     </div>
