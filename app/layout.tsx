@@ -5,6 +5,7 @@ import { ClientLayout } from "@/components/ClientLayout";
 import Footer from "@/components/Footer";
 import "./theme-dark.css";
 import ThemeBinder from "@/components/ThemeBinder";
+import GlobalPrefs from "@/components/GlobalPrefs";
 import CookieBanner from "@/components/consent/CookieBanner";
 import SurveyPrompt from "@/components/surveys/SurveyPrompt";
 
@@ -25,6 +26,7 @@ export default function RootLayout({
       </head>
       <body className="bg-[#f4f2ee] dark:bg-black text-gray-900 dark:text-gray-100">
         <ThemeBinder />
+        <GlobalPrefs />
         <ThemeProvider attribute="class" defaultTheme="light" enableSystem={false}>
           <ClientLayout>
             {children}

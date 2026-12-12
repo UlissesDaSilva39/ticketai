@@ -36,3 +36,10 @@ body {
 .animate-slide-up {
   animation: slideUp 0.3s ease-out forwards;
 }
+/* Accessibility choices from Settings → Accessibility (stored on the device). */
+html[data-text="large"] { font-size: 112.5%; }
+html[data-text="larger"] { font-size: 125%; }
+html[data-motion="reduce"] *, html[data-motion="reduce"] *::before, html[data-motion="reduce"] *::after {
+  animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important;
+}
+html[data-underline="1"] a { text-decoration: underline; text-underline-offset: 2px; }

@@ -1,9 +1,9 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { CircleCheck, Send } from "lucide-react";
-import { CONTACT_TOPICS } from "@/lib/contact";
+import { CONTACT_TOPICS, isContactTopic } from "@/lib/contact";
 
 const input = "w-full px-4 py-3 rounded-xl border border-gray-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500";
 const lbl = "block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-1.5";
@@ -13,6 +13,13 @@ export default function ContactForm() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [topic, setTopic] = useState("");
+  // A topic passed in the link (/contact?topic=advertising), e.g. "Report an ad".
+  useEffect(() => {
+    const t0 = new URLSearchParams(window.location.search).get("topic");
+    if (!isContactTopic(t0)) return;
+    const t = setTimeout(() => setTopic(t0), 0);
+    return () => clearTimeout(t);
+  }, []);
   const [message, setMessage] = useState("");
   const [consent, setConsent] = useState(false);
   const [website, setWebsite] = useState(""); // honeypot: hidden from people
