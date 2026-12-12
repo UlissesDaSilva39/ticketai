@@ -57,6 +57,7 @@ const TYPE_CATEGORY: Record<string, CategoryId> = {
   follow: "social",
   likes: "social",
   mention: "social",
+  wall: "social",
   posts: "social",
   referral: "social",
   event_booked: "orders",
