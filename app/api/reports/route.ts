@@ -18,6 +18,7 @@ async function ownerOf(type: string, id: string): Promise<string | null> {
     if (type === "event") return (await one("events", "organizer_id"))?.organizer_id ?? null;
     if (type === "message") return (await one("messages", "sender_id"))?.sender_id ?? null;
     if (type === "review") return (await one("reviews", "reviewer_id"))?.reviewer_id ?? null;
+    if (type === "licence") return (await one("licence_listings", "owner_id"))?.owner_id ?? null;
   } catch { /* fall through */ }
   return null;
 }

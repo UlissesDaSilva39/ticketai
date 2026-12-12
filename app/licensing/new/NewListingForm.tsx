@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { AlertTriangle, Check, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
@@ -35,6 +36,12 @@ export default function NewListingForm({ embedded = false }: { embedded?: boolea
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setForm((f) => ({ ...f, [k]: e.target.value }));
   const pence = (t: LicenceType) => Math.round(parseFloat(prices[t] || "0") * 100);
 
+  // "Before you list": the artist confirms GRID's licensing terms (payouts, pausing, refunds) once, then lists.
+  const [beforeList, setBeforeList] = useState(false);
+  const [termsOk, setTermsOk] = useState(false);
+  const confirmed = useRef(false);
+  const formRef = useRef<HTMLFormElement>(null);
+
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setError("");
@@ -47,6 +54,12 @@ export default function NewListingForm({ embedded = false }: { embedded?: boolea
     }
     if (!file) return setError("Upload the full-quality track (WAV, FLAC, AIFF or MP3, under 50 MB).");
     if (!rights.master || !rights.composition || !rights.samples) return setError("Please confirm all three rights statements.");
+    if (!confirmed.current) {
+      setTermsOk(false);
+      setBeforeList(true);
+      return;
+    }
+    confirmed.current = false;
 
     try {
       setBusy("uploading");
@@ -84,7 +97,7 @@ export default function NewListingForm({ embedded = false }: { embedded?: boolea
 
   return (
     <div className={embedded ? "" : "min-h-screen bg-gray-50 dark:bg-zinc-950 py-8 sm:py-12 px-4"}>
-      <form onSubmit={submit} className={embedded ? "space-y-6" : "max-w-2xl mx-auto space-y-6"}>
+      <form ref={formRef} onSubmit={submit} className={embedded ? "space-y-6" : "max-w-2xl mx-auto space-y-6"}>
         {!embedded && (
         <div>
           <Link href="/licensing?tab=sell" className="text-xs font-semibold text-gray-500 hover:text-emerald-600 mb-4 inline-block">
@@ -217,6 +230,24 @@ export default function NewListingForm({ embedded = false }: { embedded?: boolea
           {busy === "uploading" ? "Uploading track…" : busy === "saving" ? "Listing track…" : "List track for licensing"}
         </button>
       </form>
+      {beforeList && (
+        <div className="fixed inset-0 z-50 bg-black/50 flex items-end sm:items-center justify-center p-0 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="before-list-title" onClick={(e) => e.target === e.currentTarget && setBeforeList(false)} data-testid="before-list">
+          <div className="bg-white dark:bg-zinc-900 w-full sm:max-w-md rounded-t-2xl sm:rounded-2xl p-5 sm:p-6 max-h-[calc(100vh-2rem)] overflow-y-auto">
+            <div className="flex items-start justify-between gap-3">
+              <h2 id="before-list-title" className="text-lg font-bold text-gray-900 dark:text-white">Before you list “{form.trackTitle.trim()}”</h2>
+              <button type="button" onClick={() => setBeforeList(false)} aria-label="Close" className="text-gray-400 hover:text-gray-700"><X className="w-5 h-5" /></button>
+            </div>
+            <ul className="mt-3 space-y-2 text-sm text-gray-700 dark:text-gray-300">
+              <li className="flex gap-2"><Check className="w-4 h-4 text-emerald-600 mt-0.5 shrink-0" aria-hidden="true" /><span>You keep <b>100%</b> of your price. Buyers pay GRID&apos;s fee on top.</span></li>
+              <li className="flex gap-2"><Check className="w-4 h-4 text-emerald-600 mt-0.5 shrink-0" aria-hidden="true" /><span>Paid into your GRID balance; withdraw 7 days after each sale.</span></li>
+              <li className="flex gap-2"><AlertTriangle className="w-4 h-4 text-amber-600 mt-0.5 shrink-0" aria-hidden="true" /><span>If someone reports a rights problem, GRID may <b>pause</b> the track while we check.</span></li>
+              <li className="flex gap-2"><AlertTriangle className="w-4 h-4 text-amber-600 mt-0.5 shrink-0" aria-hidden="true" /><span>If you didn&apos;t have the rights, buyers are refunded in full and you repay what you earned.</span></li>
+            </ul>
+            <label className="mt-4 flex items-start gap-2.5 text-sm text-gray-700 dark:text-gray-300 cursor-pointer"><input type="checkbox" checked={termsOk} onChange={(e) => setTermsOk(e.target.checked)} className="mt-0.5 w-5 h-5 accent-emerald-600 flex-none" data-testid="tick-list-terms" />I own or control every right needed, and I agree to these licensing terms.</label>
+            <button type="button" disabled={!termsOk} onClick={() => { confirmed.current = true; setBeforeList(false); formRef.current?.requestSubmit(); }} className="mt-4 w-full py-3.5 rounded-xl font-bold text-white bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50" data-testid="confirm-list">List track for licensing</button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

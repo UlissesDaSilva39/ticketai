@@ -20,7 +20,7 @@ import { displayName, pricesOf } from "@/lib/licensing/server";
 export const dynamic = "force-dynamic";
 
 // POST /api/licensing/checkout
-// { listingId, licenceType, projectTitle, legalName, agreed: true, agreementVersion }
+// { listingId, licenceType, projectTitle, legalName, agreed: true, agreementVersion, usageConfirmed: true, downloadWaiver: true }
 // Freezes the agreement the buyer accepted (text + SHA-256 + name, time, IP),
 // creates a pending deal and a Stripe Checkout session (licence fee + 10% GRID fee).
 export async function POST(req: NextRequest) {
@@ -44,6 +44,8 @@ export async function POST(req: NextRequest) {
   if (projectTitle.length < 2) return NextResponse.json({ error: "Tell us the name of your project." }, { status: 400 });
   if (legalName.length < 2) return NextResponse.json({ error: "Type your full legal name to sign." }, { status: 400 });
   if (b.agreed !== true) return NextResponse.json({ error: "Please tick the box to accept the licence agreement." }, { status: 400 });
+  // "Before you pay": the buyer confirmed the licence fits their use, and asked for instant download (clause 4.4).
+  if (b.usageConfirmed !== true || b.downloadWaiver !== true) return NextResponse.json({ error: "Please tick both boxes in “Before you pay”." }, { status: 400 });
   if (b.agreementVersion !== AGREEMENT_VERSION) {
     return NextResponse.json({ error: "The agreement has been updated. Please refresh the page and review it again." }, { status: 409 });
   }
