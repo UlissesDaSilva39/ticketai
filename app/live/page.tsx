@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { Gift, Radio, ShoppingBag } from "lucide-react";
+import { ChevronRight, Gift, GraduationCap, Headphones, MessageSquare, Mic2, Radio, ShoppingBag, Users } from "lucide-react";
 import { CoinIcon, LiveDot } from "@/components/live/icons";
 import LiveThumb from "@/components/live/LiveThumb";
 import { promotedIds } from "@/lib/promote/server";
@@ -92,6 +92,26 @@ export default async function LiveHubPage() {
           </div>
           <Link href="/live/new" className="inline-flex items-center gap-2 px-5 py-3 rounded-full font-bold text-white bg-emerald-600 hover:bg-emerald-700 transition-colors"><Radio className="w-5 h-5" aria-hidden="true" /> Go live</Link>
         </header>
+
+        {/* GRID Sessions: professional live sessions (masterclasses, Q&As, A&R feedback) */}
+        <section aria-labelledby="sessions-banner" className={`${card} p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center gap-5`} data-testid="sessions-banner">
+          <div className="flex-1 min-w-0">
+            <p className="text-xs font-bold uppercase tracking-wide text-emerald-700 dark:text-emerald-400">New · GRID Sessions</p>
+            <h2 id="sessions-banner" className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-white mt-1">Learn from working music pros, live</h2>
+            <p className="text-sm text-gray-600 dark:text-gray-400 mt-1 max-w-xl">Masterclasses, studio sessions, Q&amp;As and A&amp;R feedback on your tracks. Ask questions, vote them up, and hire the host when you&apos;re ready.</p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              {([[Headphones, "Studio sessions", "studio"], [GraduationCap, "Masterclasses", "masterclass"], [MessageSquare, "Q&A", "qa"], [Mic2, "A&R listening", "anr"], [Users, "Panels", "panel"]] as const).map(([Icon, label, f]) => (
+                <Link key={f} href={`/sessions?format=${f}`} className="inline-flex items-center gap-1.5 rounded-full border border-gray-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-3 py-1 text-xs font-bold text-gray-700 dark:text-gray-300 hover:border-emerald-500">
+                  <Icon className="w-3.5 h-3.5 text-emerald-600" aria-hidden="true" />{label}
+                </Link>
+              ))}
+            </div>
+          </div>
+          <div className="flex flex-wrap gap-2 lg:flex-col lg:items-stretch lg:w-56">
+            <Link href="/sessions" className="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-full text-sm font-bold text-white bg-emerald-600 hover:bg-emerald-700 transition-colors">Explore Sessions <ChevronRight className="w-4 h-4" aria-hidden="true" /></Link>
+            <Link href="/sessions/new" className="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-full text-sm font-bold border border-gray-300 dark:border-zinc-700 text-gray-700 dark:text-gray-200 hover:border-emerald-500 hover:text-emerald-700 transition-colors"><Radio className="w-4 h-4" aria-hidden="true" />Host a session</Link>
+          </div>
+        </section>
 
         <section>
           <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-4">Live now</h2>
