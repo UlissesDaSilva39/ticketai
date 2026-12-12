@@ -6,7 +6,7 @@
 // solicitor review it before taking real payments, then bump AGREEMENT_VERSION
 // whenever the wording changes (old deals keep the text they accepted).
 
-export const AGREEMENT_VERSION = "GRID-SML-1.0";
+export const AGREEMENT_VERSION = "GRID-SML-1.1";
 
 export const LICENCE_TYPES = ["creator", "commercial", "sync"] as const;
 export type LicenceType = (typeof LICENCE_TYPES)[number];
@@ -86,7 +86,7 @@ Effective Date: ${a.effectiveDate}
 1. PARTIES
 1.1 Licensor: ${a.licensorName}, the GRID member who listed the Track ("Licensor").
 1.2 Licensee: ${a.licenseeName} ("Licensee").
-1.3 GRID Music Ltd ("GRID") runs the platform and collects payment on the Licensor's behalf. GRID is not the owner of the Track and is not a party to the licence granted in clause 3.
+1.3 GRID Music Ltd ("GRID") runs the platform and acts as the Licensor's agent to collect payment, which is processed by Stripe. GRID is not the owner of the Track and is not a party to the licence granted in clause 3.
 
 2. THE TRACK AND THE PROJECT
 2.1 Track: ${work}, including the sound recording (master) and the underlying musical work. Composer(s): ${a.composer}.${a.publisher ? ` Publisher: ${a.publisher}.` : ""}
@@ -103,6 +103,7 @@ Effective Date: ${a.effectiveDate}
 4.1 Licence Fee: ${fee}, paid to the Licensor through GRID.
 4.2 GRID service fee: ${gridFee}, charged by GRID to the Licensee. Total paid by the Licensee: ${total}.
 4.3 The licence starts only once payment has cleared. If the payment is refunded or charged back, the licence ends immediately and the Licensee must stop new uses of the Track.
+4.4 Digital delivery: the Licensee asks for the Track to be available to download straight away after payment, and accepts that any 14-day right to cancel ends once the download is available. This does not affect clause 7.4.
 
 5. CREDIT
 5.1 Where reasonably practicable, the Licensee will credit: Music: "${a.trackTitle}" by ${a.artistName} (licensed via GRID).
@@ -114,6 +115,7 @@ Effective Date: ${a.effectiveDate}
 7.1 The Licensor confirms that it owns or controls 100% of the rights in the sound recording and the musical work needed to grant this licence (or has written authority from every co-owner, publisher and performer), and that the Licensee's use as permitted here will not infringe anyone's rights.
 7.2 The Licensor will promptly release any content identification claim made against the Project for the Track.
 7.3 The Licensor will indemnify the Licensee against third-party claims caused by a breach of clause 7.1.
+7.4 Rights problems: anyone can report a rights problem from the Track page or by emailing licensing@grid.app. GRID may pause the Track while it checks. If the Licensor did not have the rights needed, this licence ends for new uses, GRID will refund the Licensee in full (including the GRID service fee), and the Licensor must repay the Licence Fee to GRID. Clause 7.3 continues to apply.
 
 8. LIABILITY
 8.1 Except for the indemnity in clause 7.3, fraud, or liability that cannot be limited by law, each party's total liability under this licence is limited to the Licence Fee.

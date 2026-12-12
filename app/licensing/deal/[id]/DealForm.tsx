@@ -1,6 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { Check, ShieldCheck, X } from "lucide-react";
+import ReportRights from "@/components/licensing/ReportRights";
 import Link from "next/link";
 import {
   AGREEMENT_VERSION,
@@ -61,6 +63,10 @@ export default function DealForm({
   const [agreed, setAgreed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  // "Before you pay": a last check of what the licence covers, and the instant-download consent.
+  const [review, setReview] = useState(false);
+  const [fits, setFits] = useState(false);
+  const [waiver, setWaiver] = useState(false);
 
   const amount = type ? listing.prices[type] ?? 0 : 0;
   const fee = gridFeeFor(amount, listing.feeRate);
@@ -96,12 +102,19 @@ export default function DealForm({
     if (projectTitle.trim().length < 2) return setError("Tell us the name of your project.");
     if (legalName.trim().length < 2) return setError("Type your full legal name to sign.");
     if (!agreed) return setError("Please tick the box to accept the licence agreement.");
+    setFits(false);
+    setWaiver(false);
+    setReview(true);
+  }
+
+  async function pay() {
+    if (!type || !fits || !waiver) return;
     setBusy(true);
     try {
       const res = await fetch("/api/licensing/checkout", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ listingId: listing.id, licenceType: type, projectTitle, legalName, agreed, agreementVersion: AGREEMENT_VERSION }),
+        body: JSON.stringify({ listingId: listing.id, licenceType: type, projectTitle, legalName, agreed, agreementVersion: AGREEMENT_VERSION, usageConfirmed: fits, downloadWaiver: waiver }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.url) throw new Error(data.error || "Could not start checkout.");
@@ -109,6 +122,7 @@ export default function DealForm({
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not start checkout.");
       setBusy(false);
+      setReview(false);
     }
   }
 
@@ -319,7 +333,40 @@ export default function DealForm({
         <p className="mt-3 text-[11px] text-gray-500 text-center">
           Your licence starts once payment clears. Questions? <a href="mailto:licensing@grid.app" className="underline">licensing@grid.app</a>
         </p>
+        {!viewer.isOwner && <ReportRights listingId={listing.id} trackTitle={listing.trackTitle} signedIn={viewer.signedIn} loginHref={loginHref} />}
       </aside>
+      {review && type && (
+        <div className="fixed inset-0 z-50 bg-black/50 flex items-end sm:items-center justify-center p-0 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="before-pay-title" onClick={(e) => e.target === e.currentTarget && !busy && setReview(false)} data-testid="before-pay">
+          <div className="bg-white dark:bg-zinc-900 w-full sm:max-w-lg rounded-t-2xl sm:rounded-2xl p-5 sm:p-6 max-h-[calc(100vh-2rem)] overflow-y-auto">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h2 id="before-pay-title" className="text-lg font-bold text-gray-900 dark:text-white">Before you pay</h2>
+                <p className="text-sm text-gray-500 mt-0.5">{LICENCE_INFO[type].name} · “{listing.trackTitle}” by {listing.artistName} · {formatGbp(total)}</p>
+              </div>
+              <button type="button" onClick={() => setReview(false)} disabled={busy} aria-label="Close" className="text-gray-400 hover:text-gray-700"><X className="w-5 h-5" /></button>
+            </div>
+            <div className="grid sm:grid-cols-2 gap-3 mt-4 text-xs">
+              <div className="rounded-lg bg-emerald-50 dark:bg-emerald-900/20 p-3"><p className="font-bold text-emerald-800 dark:text-emerald-300 mb-1">You can</p>
+                <ul className="space-y-1 text-emerald-900 dark:text-emerald-200"><li>✓ Use it in “{projectTitle.trim()}” only</li><li>✓ {LICENCE_INFO[type].examples}</li><li>✓ Edit, loop, fade and shorten it</li></ul></div>
+              <div className="rounded-lg bg-red-50 dark:bg-red-950/30 p-3"><p className="font-bold text-red-800 dark:text-red-300 mb-1">You can&apos;t</p>
+                <ul className="space-y-1 text-red-900 dark:text-red-200"><li>✕ {LICENCE_INFO[type].excluded.charAt(0).toUpperCase() + LICENCE_INFO[type].excluded.slice(1)}</li><li>✕ Release, sell or stream the track itself</li><li>✕ Register it with Content ID</li></ul></div>
+            </div>
+            <ul className="mt-3 space-y-1.5 text-xs text-gray-600 dark:text-gray-400">
+              <li className="flex gap-1.5"><ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" aria-hidden="true" />The licence is with {licensorName}. GRID runs the checkout and pays {licensorName.split(" ")[0]}.</li>
+              <li className="flex gap-1.5"><ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" aria-hidden="true" />If a rights problem is proven, you get a full refund, GRID fee included.</li>
+            </ul>
+            <div className="mt-4 space-y-3">
+              <label className="flex items-start gap-2.5 text-sm text-gray-700 dark:text-gray-300 cursor-pointer"><input type="checkbox" checked={fits} onChange={(e) => setFits(e.target.checked)} className="mt-0.5 w-5 h-5 accent-emerald-600 flex-none" data-testid="tick-fits" />I&apos;ve checked this licence covers how I&apos;ll use the track.</label>
+              <label className="flex items-start gap-2.5 text-sm text-gray-700 dark:text-gray-300 cursor-pointer"><input type="checkbox" checked={waiver} onChange={(e) => setWaiver(e.target.checked)} className="mt-0.5 w-5 h-5 accent-emerald-600 flex-none" data-testid="tick-waiver" />I want the download straight away and understand I lose my 14-day right to cancel once it&apos;s available.</label>
+            </div>
+            {error && <p role="alert" className="mt-3 rounded-lg bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300 p-3 text-sm">{error}</p>}
+            <button type="button" onClick={pay} disabled={busy || !fits || !waiver} className="mt-4 w-full py-3.5 rounded-xl font-bold text-white bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 inline-flex items-center justify-center gap-1.5" data-testid="confirm-pay">
+              <Check className="w-4 h-4" aria-hidden="true" />{busy ? "Opening secure payment…" : `Confirm & pay ${formatGbp(total)}`}
+            </button>
+            <p className="text-[11px] text-gray-400 text-center mt-2">Secure payment by Stripe · signed agreement saved to your account</p>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

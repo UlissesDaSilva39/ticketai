@@ -2,6 +2,8 @@ import Link from "next/link";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { reasonLabel, targetHref } from "@/lib/reports/catalog";
 import ReportControls from "./ReportControls";
+import LicenceRightsControls from "./LicenceRightsControls";
+import { rightsSummary } from "@/lib/licensing/rights";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Reports | GRID admin" };
@@ -24,6 +26,8 @@ export default async function AdminReportsPage({ searchParams }: { searchParams:
     perItem.set(`${r.target_type}:${r.target_id}`, (perItem.get(`${r.target_type}:${r.target_id}`) ?? 0) + 1);
     if (r.target_owner_id) perOwner.set(r.target_owner_id, (perOwner.get(r.target_owner_id) ?? 0) + 1);
   }
+  // Licensed tracks with a rights report: their status and live licences.
+  const tracks = new Map((await Promise.all([...new Set(reports.filter((r) => r.target_type === "licence").map((r) => r.target_id))].map((id) => rightsSummary(id).catch(() => null)))).filter(Boolean).map((t) => [t!.id, t!]));
   const ids = [...new Set(reports.flatMap((r) => [r.reporter_id, r.target_owner_id]).filter(Boolean) as string[])];
   const { data: people } = ids.length ? await admin.from("profiles").select("id, full_name, username").in("id", ids) : { data: [] };
   const who = new Map((people ?? []).map((p) => [p.id as string, p as { full_name: string | null; username: string | null }]));
@@ -59,6 +63,7 @@ export default async function AdminReportsPage({ searchParams }: { searchParams:
                 </div>
                 {r.details && <p className="mt-2 text-sm text-gray-700 dark:text-gray-300 whitespace-pre-line">{r.details}</p>}
                 {r.status !== "open" && <p className="mt-2 text-xs text-gray-500">{r.status === "actioned" ? "Action taken" : "Dismissed"}{r.handled_at ? ` ${when(r.handled_at)}` : ""}{r.resolution ? `: ${r.resolution}` : ""}</p>}
+                {r.target_type === "licence" && tracks.get(r.target_id) && (() => { const t = tracks.get(r.target_id)!; return <><p className="mt-2 text-sm font-semibold text-gray-900 dark:text-white">“{t.title}” by {t.artist}</p><LicenceRightsControls listingId={t.id} reportId={r.id} status={t.status} activeDeals={t.activeDeals} paidPence={t.paidPence} /></>; })()}
                 <ReportControls id={r.id} status={r.status} />
               </li>
             );
