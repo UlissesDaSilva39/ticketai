@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { after } from "next/server";
-import { BadgeCheck, CalendarDays, Check, Crown, Eye, Headphones, MessageCircle, MoreHorizontal, Pencil, Rocket, ShieldCheck, ShoppingBag, Stamp, Star, Users } from "lucide-react";
+import { BadgeCheck, CalendarDays, Check, Crown, Eye, Headphones, MessageCircle, MessageSquareQuote, MoreHorizontal, Music2, Pencil, Rocket, ShieldCheck, ShoppingBag, Stamp, Star, Users } from "lucide-react";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { PUBLIC_PROFILE_COLUMNS } from "@/lib/db/public-columns";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -26,6 +26,10 @@ import { myPromotions } from "@/lib/promote/server";
 import { profileExtras, publicName, publicProfile, similarFor } from "@/lib/profile/server";
 import type { Event } from "@/lib/types";
 import ReviewsSection from "@/components/reviews/ReviewsSection";
+import { loadSpace, type Space } from "@/lib/profile/space-server";
+import { themeOf } from "@/lib/profile/space-core";
+import CustomiseSpace from "@/components/profile/space/CustomiseSpace";
+import Wall from "@/components/profile/space/Wall";
 
 export const dynamic = "force-dynamic";
 
@@ -77,7 +81,7 @@ export default async function PublicProfilePage({ params, searchParams }: { para
   };
 
   // Blocks, follow/friend state, roles and events: all at the same time.
-  const [block, { data: rolesRow }, x, followRow, friendRow, interestRes] = await Promise.all([
+  const [block, { data: rolesRow }, x, followRow, friendRow, interestRes, space] = await Promise.all([
     // Someone who blocked you is hidden from you; someone you blocked shows an Unblock button.
     visitor ? blockBetween(visitor, profile.id) : Promise.resolve(null),
     supabase.from("profiles").select("music_roles").eq("id", profile.id).maybeSingle(),
@@ -85,6 +89,8 @@ export default async function PublicProfilePage({ params, searchParams }: { para
     visitor ? supabase.from("follows").select("id").eq("follower_id", visitor).eq("target_id", profile.id).maybeSingle() : Promise.resolve({ data: null }),
     visitor ? supabase.from("friendships").select("status, user_id").or("and(user_id.eq." + visitor + ",friend_id.eq." + profile.id + "),and(user_id.eq." + profile.id + ",friend_id.eq." + visitor + ")").maybeSingle() : Promise.resolve({ data: null }),
     supabase.from("event_interest").select("event_id, status").eq("user_id", profile.id),
+    // "My space": theme, status, profile song, Top 8 and Wall (defaults if it isn't set up yet).
+    loadSpace(profile.id, user?.id ?? null, ownerTools).catch((): Space => ({ theme: "grid", status: null, wallOn: true, song: null, top8: [], wall: [], options: null })),
   ]);
   if (block === "blocked_me") return notFound();
   // If you blocked them, their EPK sections (music, services) stay hidden, as before.
@@ -131,18 +137,27 @@ export default async function PublicProfilePage({ params, searchParams }: { para
     x.shop.length && ["shop", "Shop"], (events.length || e?.upcoming.length) && ["events", "Events"], ["about", "About"],
   ].filter(Boolean) as [string, string][];
   const initials = name.split(/\s+/).map((w) => w[0]).join("").slice(0, 2).toUpperCase();
+  const theme = themeOf(space.theme);
+  const showSpace = block !== "i_blocked";
 
   return (
-    <div className="bg-[#f4f2ee] dark:bg-black min-h-[calc(100vh-56px)]">
+    <div className={`${theme.page} dark:bg-black min-h-[calc(100vh-56px)]`} data-theme-space={theme.id}>
       <div className="mx-auto max-w-[1180px] px-4 sm:px-6 py-6 grid grid-cols-12 gap-6">
         <main className="col-span-12 lg:col-span-8 space-y-4 min-w-0">
           {ownerTools && <MyPromotions items={promos} />}
           {isMe && view === "visitor" && <p className="rounded-lg bg-sky-50 dark:bg-sky-900/20 text-sky-900 dark:text-sky-200 px-4 py-2 text-sm" role="status">This is how visitors see your profile. <Link href={`/u/${profile.username}`} className="font-bold underline">Back to your view</Link></p>}
           <section className={card} data-testid="profile-hero">
-            {profile.cover_image ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={profile.cover_image} alt="" className="h-40 w-full object-cover rounded-t-xl" />
-            ) : <div className="h-40 rounded-t-xl bg-gradient-to-r from-zinc-900 via-emerald-900 to-emerald-600" />}
+            <div className="relative">
+              {profile.cover_image ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={profile.cover_image} alt="" className="h-40 w-full object-cover rounded-t-xl" />
+              ) : <div className={`h-40 rounded-t-xl ${theme.cover}`} data-testid="profile-cover" />}
+              {ownerTools && space.options && (
+                <div className="absolute top-3 right-3">
+                  <CustomiseSpace init={{ theme: theme.id, status: space.status, songId: space.song?.id ?? null, top8: space.top8, wallOn: space.wallOn }} songs={space.options.songs} people={space.options.people} />
+                </div>
+              )}
+            </div>
             <div className="px-5 sm:px-6 pb-5 -mt-16">
               {profile.avatar_url ? (
                 // eslint-disable-next-line @next/next/no-img-element
@@ -159,6 +174,14 @@ export default async function PublicProfilePage({ params, searchParams }: { para
               {ownerTools && roleBadges.length === 0 && <p className="mt-2 text-sm"><Link href="/profile/edit" className="font-semibold text-emerald-700 dark:text-emerald-400 hover:underline">+ Add your roles</Link> <span className="text-gray-500">(artist, producer, DJ, songwriter…)</span></p>}
               <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm" data-testid="profile-stats">{stats.map((s) => <span key={s.l}><b className="text-gray-900 dark:text-white">{s.v}</b> <span className="text-gray-500">{s.l}</span></span>)}</div>
 
+              {showSpace && space.status && <p className={`mt-3 rounded-lg px-3 py-2 text-sm italic flex items-start gap-2 ${theme.soft}`} data-testid="profile-status"><MessageSquareQuote className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />&ldquo;{space.status}&rdquo;</p>}
+              {showSpace && space.song && (
+                <div className="mt-3 rounded-xl bg-zinc-950 text-white px-3 py-2.5 flex items-center gap-3" data-testid="profile-song">
+                  <PlayCover id={`song-${space.song.id}`} url={space.song.audio} label={`Play ${space.song.title}`} size="w-11 h-11" round="rounded-full" />
+                  <span className="min-w-0 flex-1"><span className="block text-[10px] font-bold tracking-widest text-gray-400">PROFILE SONG</span><b className="block truncate">{space.song.title}</b></span>
+                  <Link href={`/post/${space.song.id}`} className="text-xs font-bold text-gray-300 hover:text-white"><Music2 className="w-4 h-4 inline" aria-hidden="true" /> Open</Link>
+                </div>
+              )}
               <div className="mt-4 flex flex-wrap items-center gap-2" data-testid="profile-actions">
                 {block === "i_blocked" ? (
                   <><p className="text-sm text-gray-600 dark:text-gray-400">You blocked this account. You can&apos;t message or connect with each other.</p><BlockButton userId={profile.id} name={name} blocked /></>
@@ -225,6 +248,31 @@ export default async function PublicProfilePage({ params, searchParams }: { para
               </div>
             </section>
           )}
+
+          {showSpace && (space.top8.length > 0 || (ownerTools && space.options)) && (
+            <section id="top8" className={`${card} p-5 scroll-mt-20`} data-testid="profile-top8">
+              <h2 className={h2}><Users className={`w-5 h-5 ${theme.accent}`} aria-hidden="true" />{ownerTools ? "My" : `${first}'s`} Top 8</h2>
+              {space.top8.length === 0 ? <p className="mt-2 text-sm text-gray-500">Show off your favourite artists and collaborators. Pick them in <b>Customise my space</b>.</p> : (
+                <ul className="mt-3 grid grid-cols-4 gap-3">
+                  {space.top8.map((p) => (
+                    <li key={p.id}>
+                      <Link href={p.username ? `/u/${p.username}` : "#"} className="group block text-center">
+                        {p.avatar ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img src={p.avatar} alt="" className="mx-auto aspect-square w-full max-w-[84px] rounded-xl object-cover" />
+                        ) : <span className={`mx-auto aspect-square w-full max-w-[84px] rounded-xl grid place-items-center text-2xl font-bold text-white ${theme.swatch}`} aria-hidden="true">{p.name.slice(0, 1).toUpperCase()}</span>}
+                        <span className="mt-1 block truncate text-xs sm:text-sm text-gray-800 dark:text-gray-200 group-hover:underline">{p.name}</span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          )}
+
+          {showSpace && (space.wallOn || ownerTools) && <Wall ownerId={profile.id} first={first} posts={space.wall} isOwner={isMe} signedIn={!!user} canPost={!!user && space.wallOn} wallOn={space.wallOn} loginHref={`/login?redirect=/u/${profile.username}%23wall`} accent={theme.accent} />}
+
+          {!o && !isMe && e && <p className={`${card} p-4 text-center text-sm text-gray-600 dark:text-gray-400`}>Booking? <Link href={`/epk/${profile.username}`} className="font-semibold text-emerald-700 dark:text-emerald-400 underline" data-testid="profile-see-epk">See {first}&apos;s EPK →</Link></p>}
 
           {block !== "i_blocked" && <div id="reviews" className="scroll-mt-20"><ReviewsSection personId={profile.id} ownerName={name} viewerId={user?.id ?? null} card={card} /></div>}
 

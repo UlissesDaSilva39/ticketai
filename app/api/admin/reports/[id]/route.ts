@@ -27,6 +27,13 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   if (!data) return NextResponse.json({ error: "Not found." }, { status: 404 });
   // A reported review that's actioned is taken down (GRID only removes abuse); reopening puts it back.
   if (data.target_type === "review") await setReviewStatus(data.target_id as string, action === "actioned" ? "removed" : "visible");
+  // A reported wall post that's actioned stays down; dismissing or reopening puts it back
+  // (only if GRID hid it: removed_by is empty. Posts the owner or writer removed stay removed).
+  if (data.target_type === "wall") {
+    const walls = createAdminClient().from("profile_wall");
+    if (action === "actioned") await walls.update({ removed_at: new Date().toISOString(), removed_by: null }).eq("id", data.target_id as string);
+    else await walls.update({ removed_at: null }).eq("id", data.target_id as string).is("removed_by", null);
+  }
   await audit(gate.user.id, `report.${action}`, { type: "report", id }, { target: `${data.target_type}:${data.target_id}`, note: resolution });
   return NextResponse.json({ ok: true });
 }
