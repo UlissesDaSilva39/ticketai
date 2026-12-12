@@ -4,7 +4,7 @@ import { displayName, roleLabel } from "@/lib/display";
 import { getEntitlements } from "@/lib/entitlements/server";
 import { hiddenUserIds } from "@/lib/privacy/blocks";
 import { cachedPublic } from "@/lib/cache/public-pages";
-import { BOOKER_ROLES, epkChecks, strength, type Check, type Highlight } from "./core";
+import { BOOKER_ROLES, cleanVenues, epkChecks, nextDays, strength, type CalDay, type Check, type Highlight } from "./core";
 import { ratingsFor } from "@/lib/reviews/server";
 import { withBuyerFee } from "@/lib/services/catalog";
 
@@ -39,7 +39,11 @@ export type Epk = {
   services: { id: string; title: string; fromPence: number | null; rating: number | null; reviews: number }[];
   fromPence: number | null;
   upcoming: { id: string; kind: "event" | "session"; title: string; when: string; where: string | null; href: string }[];
-  press: { highlights: Highlight[]; photos: string[]; riderUrl: string | null };
+  press: { highlights: Highlight[]; photos: string[]; riderUrl: string | null; venues: string[]; contact: string | null; travels: string | null; available: boolean };
+  /** Latest public Spotify followers / YouTube views (from Insights snapshots). */
+  reach: { spotify: number | null; youtube: number | null };
+  /** Next 4 weeks: which days are already blocked or booked. */
+  calendar: CalDay[];
   owner: null | { checks: Check[]; strength: number; views30: number; bookers30: number; requests30: number; canSeeViewers: boolean; viewers: { id: string; name: string; role: string }[] };
 };
 
@@ -67,7 +71,9 @@ async function buildEpk(username: string, viewerId: string | null): Promise<Epk 
   if (!isOwner && p.is_public === false) return null;
   const nowIso = new Date().toISOString();
 
-  const [followers, posts, licences, remixTracks, remixListings, services, gigs, events, sessions, press, ent] = await Promise.all([
+  const today = nowIso.slice(0, 10);
+  const until = new Date(Date.now() + 27 * 864e5).toISOString().slice(0, 10);
+  const [followers, posts, licences, remixTracks, remixListings, services, gigs, events, sessions, press, ent, snaps, taken] = await Promise.all([
     admin.from("follows").select("id", { count: "exact", head: true }).eq("target_type", "user").eq("target_id", id),
     quiet(admin.from("posts").select("id, audio_url, audio_title, created_at").eq("author_id", id).not("audio_url", "is", null).order("created_at", { ascending: false }).limit(4)),
     quiet(admin.from("licence_listings").select("id, track_title, price_creator, price_commercial, price_sync, deals_count, status").eq("owner_id", id).eq("status", "active").limit(6)),
@@ -77,8 +83,11 @@ async function buildEpk(username: string, viewerId: string | null): Promise<Epk 
     admin.from("service_orders").select("id", { count: "exact", head: true }).eq("seller_id", id).eq("status", "completed"),
     quiet(admin.from("events").select("id, title, start_date, venue_name, venue_city, status").eq("organizer_id", id).eq("status", "published").gte("start_date", nowIso).order("start_date").limit(4)),
     quiet(admin.from("live_streams").select("id, title, scheduled_for, status").eq("host_id", id).eq("status", "scheduled").gte("scheduled_for", nowIso).order("scheduled_for").limit(3)),
-    one(admin.from("epk_press").select("highlights, photos, rider_url").eq("user_id", id).maybeSingle()),
+    // "*" so the page still works before the booking columns are added.
+    one(admin.from("epk_press").select("*").eq("user_id", id).maybeSingle()),
     getEntitlements(id).catch(() => null),
+    quiet(admin.from("platform_stats").select("platform, followers, views, captured_on").eq("user_id", id).order("captured_on", { ascending: false }).limit(10)),
+    quiet(admin.from("service_availability").select("day, status").eq("seller_id", id).gte("day", today).lte("day", until).limit(60)),
   ]);
 
   const name = displayName(p);
@@ -108,7 +117,17 @@ async function buildEpk(username: string, viewerId: string | null): Promise<Epk 
     pro: !!ent && ent.tier !== "free", links,
     stats: { followers: followers.count ?? 0, gigs: gigs.count ?? 0, rating, reviews, licences: licences.reduce((t, l) => t + (Number(l.deals_count) || 0), 0), remixes: remixListings.length },
     tracks, services: svc, fromPence: svc.map((s) => s.fromPence).filter((n): n is number => n !== null).sort((a, b) => a - b)[0] ?? null,
-    upcoming, press: { highlights, photos, riderUrl: (press?.rider_url as string) ?? null }, owner: null,
+    upcoming,
+    press: {
+      highlights, photos, riderUrl: (press?.rider_url as string) ?? null, venues: cleanVenues(press?.venues),
+      contact: (press?.booking_contact as string) || null, travels: (press?.travels as string) || null, available: press?.available !== false,
+    },
+    reach: {
+      spotify: Number(snaps.find((r) => r.platform === "spotify" && Number(r.followers) > 0)?.followers) || null,
+      youtube: Number(snaps.find((r) => r.platform === "youtube" && Number(r.views) > 0)?.views) || null,
+    },
+    calendar: nextDays(taken as { day: string; status: string }[], today),
+    owner: null,
   };
 
   if (isOwner) {
@@ -125,7 +144,7 @@ async function buildEpk(username: string, viewerId: string | null): Promise<Epk 
       const rows = ids.length ? await quiet(admin.from("profiles").select("id, full_name, username, role").in("id", ids)) : [];
       viewers = ids.map((vid) => rows.find((r) => r.id === vid)).filter(Boolean).map((r) => ({ id: r!.id as string, name: displayName(r!), role: roleLabel(r!.role as string, null) }));
     }
-    const checks = epkChecks({ avatar: !!p.avatar_url, bio: !!p.bio, genreCity: !!p.genre && !!p.city, links: links.length > 0, tracks: tracks.length > 0, services: svc.length > 0, press: highlights.length > 0 || photos.length > 0 || !!press?.rider_url });
+    const checks = epkChecks({ avatar: !!p.avatar_url, bio: !!p.bio, genreCity: !!p.genre && !!p.city, links: links.length > 0, tracks: tracks.length > 0, services: svc.length > 0, press: highlights.length > 0 || photos.length > 0 || !!press?.rider_url || epk.press.venues.length > 0 });
     epk.owner = { checks, strength: strength(checks), views30: views.length, bookers30: bookerIds.length, requests30: requests.count ?? 0, canSeeViewers, viewers };
   }
   return epk;
