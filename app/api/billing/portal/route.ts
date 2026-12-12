@@ -18,7 +18,10 @@ export async function POST(req: NextRequest) {
 
   const origin = req.headers.get("origin") ?? new URL(req.url).origin;
   try {
-    const portal = await stripe.billingPortal.sessions.create({ customer: profile.stripe_customer_id, return_url: `${origin}/pro` });
+    // Back to where they came from (only GRID's own billing pages).
+    const body = await req.json().catch(() => ({}));
+    const back = ["/settings/payments", "/settings/subscriptions", "/pro"].includes(body?.returnTo) ? body.returnTo : "/pro";
+    const portal = await stripe.billingPortal.sessions.create({ customer: profile.stripe_customer_id, return_url: `${origin}${back}` });
     return NextResponse.json({ url: portal.url });
   } catch (e) {
     console.error("[billing/portal]", e);
