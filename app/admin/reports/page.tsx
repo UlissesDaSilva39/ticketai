@@ -24,7 +24,11 @@ export default async function AdminReportsPage({ searchParams }: { searchParams:
     perItem.set(`${r.target_type}:${r.target_id}`, (perItem.get(`${r.target_type}:${r.target_id}`) ?? 0) + 1);
     if (r.target_owner_id) perOwner.set(r.target_owner_id, (perOwner.get(r.target_owner_id) ?? 0) + 1);
   }
-  const ids = [...new Set(reports.flatMap((r) => [r.reporter_id, r.target_owner_id]).filter(Boolean) as string[])];
+  // Reported Wall posts: show the text here so the team doesn't have to hunt for it.
+  const wallIds = reports.filter((r) => r.target_type === "wall").map((r) => r.target_id);
+  const { data: wallRows } = wallIds.length ? await admin.from("profile_wall").select("id, owner_id, author_id, body, removed_at, removed_by").in("id", wallIds) : { data: [] };
+  const walls = new Map((wallRows ?? []).map((w) => [w.id as string, w as { owner_id: string; author_id: string; body: string; removed_at: string | null; removed_by: string | null }]));
+  const ids = [...new Set([...reports.flatMap((r) => [r.reporter_id, r.target_owner_id]), ...[...walls.values()].map((w) => w.owner_id)].filter(Boolean) as string[])];
   const { data: people } = ids.length ? await admin.from("profiles").select("id, full_name, username").in("id", ids) : { data: [] };
   const who = new Map((people ?? []).map((p) => [p.id as string, p as { full_name: string | null; username: string | null }]));
   const name = (id: string | null) => { const p = id ? who.get(id) : null; return p ? (p.full_name && !p.full_name.includes("@") ? p.full_name : p.username ?? "member") : "unknown"; };
@@ -43,7 +47,9 @@ export default async function AdminReportsPage({ searchParams }: { searchParams:
         <ul className="mt-4 space-y-3">
           {reports.map((r) => {
             const owner = r.target_owner_id ? who.get(r.target_owner_id) : null;
-            const href = targetHref(r.target_type, r.target_id, { username: r.target_type === "profile" ? owner?.username : null });
+            const wall = r.target_type === "wall" ? walls.get(r.target_id) : undefined;
+            const wallOwner = wall ? who.get(wall.owner_id) : null;
+            const href = wall ? (wallOwner?.username ? `/u/${wallOwner.username}#wall` : null) : targetHref(r.target_type, r.target_id, { username: r.target_type === "profile" ? owner?.username : null });
             const sameItem = perItem.get(`${r.target_type}:${r.target_id}`) ?? 0;
             const sameOwner = r.target_owner_id ? perOwner.get(r.target_owner_id) ?? 0 : 0;
             return (
@@ -57,6 +63,13 @@ export default async function AdminReportsPage({ searchParams }: { searchParams:
                   {r.status === "open" && sameOwner > 1 && <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-xs font-bold">{sameOwner} open reports on this member</span>}
                   <span className="ml-auto text-xs text-gray-500">{when(r.created_at)} · reported by {name(r.reporter_id)}</span>
                 </div>
+                {wall && (
+                  <div className="mt-2 rounded-lg border-l-4 border-red-300 bg-gray-50 dark:bg-zinc-800 px-3 py-2 text-sm" data-testid="report-wall-preview">
+                    <p className="text-xs text-gray-500">Wall post on {name(wall.owner_id)}&apos;s profile · {!wall.removed_at ? "visible now" : wall.removed_by === wall.owner_id ? "removed by the profile owner" : wall.removed_by === wall.author_id ? "removed by the writer" : "hidden by GRID (reports)"}</p>
+                    <p className="mt-0.5 text-gray-900 dark:text-white whitespace-pre-line break-words">&ldquo;{wall.body}&rdquo;</p>
+                    <p className="mt-1 text-xs text-gray-500">Action taken keeps it hidden. Dismiss puts it back (unless the owner or writer removed it).</p>
+                  </div>
+                )}
                 {r.details && <p className="mt-2 text-sm text-gray-700 dark:text-gray-300 whitespace-pre-line">{r.details}</p>}
                 {r.status !== "open" && <p className="mt-2 text-xs text-gray-500">{r.status === "actioned" ? "Action taken" : "Dismissed"}{r.handled_at ? ` ${when(r.handled_at)}` : ""}{r.resolution ? `: ${r.resolution}` : ""}</p>}
                 <ReportControls id={r.id} status={r.status} />
