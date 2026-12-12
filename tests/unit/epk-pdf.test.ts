@@ -9,7 +9,7 @@ const base: Epk = {
   stats: { followers: 12400, gigs: 12, rating: 4.9, reviews: 31, licences: 3, remixes: 0 },
   tracks: [{ id: "t1", title: "Lagos Nights", audio: null, kind: "post", href: null, note: null, action: null }],
   services: [{ id: "s1", title: "DJ set", fromPence: 25000, rating: 4.9, reviews: 31 }], fromPence: 25000,
-  upcoming: [], press: { highlights: [], photos: [], riderUrl: null }, owner: null,
+  upcoming: [], press: { highlights: [], photos: [], riderUrl: null, venues: [], contact: null, travels: null, available: true }, reach: { spotify: null, youtube: null }, calendar: [], owner: null,
 };
 const pages = (b: Buffer) => (b.toString("latin1").match(/\/Type \/Page\b/g) ?? []).length;
 

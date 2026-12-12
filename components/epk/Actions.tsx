@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { CalendarDays, Link2, MessageCircle, Plus, Rocket, Share2, Trash2 } from "lucide-react";
+import { Link2, MessageCircle, Plus, Rocket, Send, Share2, Trash2 } from "lucide-react";
 import { MAX_HIGHLIGHTS, MAX_PHOTOS, type Highlight } from "@/lib/epk/core";
 
 const btn2 = "rounded-full border border-emerald-600 text-emerald-700 dark:text-emerald-400 font-bold px-4 py-2 text-sm inline-flex items-center gap-1 hover:bg-emerald-50 dark:hover:bg-emerald-900/20 disabled:opacity-60";
@@ -48,7 +48,7 @@ const gbp = (n: number) => `£${(n / 100).toLocaleString("en-GB", { minimumFract
 type Svc = { id: string; title: string; fromPence: number | null; rating: number | null; reviews: number };
 
 /** The booking box on a public press kit: pick a service, then request it (or message first). */
-export function BookBox({ services, first, userId, name, username, signedIn }: { services: Svc[]; first: string; userId: string; name: string; username: string; signedIn: boolean }) {
+export function BookBox({ services, first, userId, name, username, signedIn, children }: { services: Svc[]; first: string; userId: string; name: string; username: string; signedIn: boolean; children?: ReactNode }) {
   const cheapest = services.filter((s) => s.fromPence).sort((a, b) => a.fromPence! - b.fromPence!)[0] ?? services[0];
   const [pick, setPick] = useState(cheapest?.id ?? "");
   if (!services.length) return null;
@@ -67,7 +67,8 @@ export function BookBox({ services, first, userId, name, username, signedIn }: {
           );
         })}
       </fieldset>
-      <Link href={`/services/${pick}`} className="mt-4 w-full rounded-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 inline-flex justify-center items-center gap-1.5" data-testid="epk-request"><CalendarDays className="w-4 h-4" aria-hidden="true" />Request this booking</Link>
+      {children}
+      <Link href={`/services/${pick}`} className="mt-4 w-full rounded-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 inline-flex justify-center items-center gap-1.5" data-testid="epk-request"><Send className="w-4 h-4" aria-hidden="true" />Send booking request</Link>
       <div className="mt-2 [&>span]:flex"><MessageButton userId={userId} name={name} username={username} signedIn={signedIn} label={`Message ${first} first`} className={`${btn2} w-full justify-center`} testId="epk-message-first" /></div>
     </div>
   );
@@ -95,12 +96,17 @@ export function BoostButton({ userId }: { userId: string }) {
 
 const input = "w-full rounded-lg border border-gray-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 px-3 py-2 text-sm";
 
-export function PressEditor({ initial }: { initial: { highlights: Highlight[]; photos: string[]; riderUrl: string | null } }) {
+type PressInit = { highlights: Highlight[]; photos: string[]; riderUrl: string | null; venues: string[]; contact: string | null; travels: string | null; available: boolean };
+export function PressEditor({ initial }: { initial: PressInit }) {
   const router = useRouter();
   const [h, setH] = useState<Highlight[]>(initial.highlights.length ? initial.highlights : [{ text: "", url: null }]);
   const [photos, setPhotos] = useState<string[]>(initial.photos);
   const [photo, setPhoto] = useState("");
   const [rider, setRider] = useState(initial.riderUrl ?? "");
+  const [venues, setVenues] = useState(initial.venues.join(", "));
+  const [contact, setContact] = useState(initial.contact ?? "");
+  const [travels, setTravels] = useState(initial.travels ?? "");
+  const [available, setAvailable] = useState(initial.available);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const box = useRef<HTMLDetailsElement>(null);
@@ -108,16 +114,25 @@ export function PressEditor({ initial }: { initial: { highlights: Highlight[]; p
   useEffect(() => { if (window.location.hash === "#press-edit" && box.current) { box.current.open = true; box.current.scrollIntoView({ block: "start" }); } }, []);
   async function save() {
     setBusy(true); setMsg(null);
-    const r = await fetch("/api/epk/press", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ highlights: h.filter((x) => x.text.trim()).map((x) => ({ text: x.text, url: x.url?.trim() || null })), photos, riderUrl: rider.trim() || null }) }).catch(() => null);
+    const r = await fetch("/api/epk/press", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ highlights: h.filter((x) => x.text.trim()).map((x) => ({ text: x.text, url: x.url?.trim() || null })), photos, riderUrl: rider.trim() || null, venues, contact, travels, available }) }).catch(() => null);
     const j = r ? await r.json().catch(() => ({})) : {};
     setBusy(false);
     if (!r?.ok) return setMsg({ ok: false, text: j.error || "Couldn't save." });
-    setMsg({ ok: true, text: "Saved. Your public EPK is updated." });
+    setMsg({ ok: true, text: j.note || "Saved. Your public EPK is updated." });
     router.refresh();
   }
   return (
     <details ref={box} id="press-edit" className="bg-white dark:bg-zinc-900 rounded-xl border border-gray-200 dark:border-zinc-800 shadow-sm p-5 scroll-mt-20" data-testid="press-editor">
-      <summary className="cursor-pointer font-bold text-gray-900 dark:text-white">Edit press highlights, photos and tech rider</summary>
+      <summary className="cursor-pointer font-bold text-gray-900 dark:text-white">Edit booking details, press, photos and tech rider</summary>
+      <p className="mt-3 text-sm font-semibold">Booking details</p>
+      <label className="mt-2 flex items-center gap-2 text-sm"><input type="checkbox" checked={available} onChange={(e) => setAvailable(e.target.checked)} className="h-4 w-4 accent-emerald-600" data-testid="press-available" />Show &ldquo;Available for bookings&rdquo;</label>
+      <div className="mt-2 grid sm:grid-cols-2 gap-2">
+        <label className="text-xs font-semibold text-gray-600 dark:text-gray-400">I travel<input value={travels} maxLength={40} onChange={(e) => setTravels(e.target.value)} placeholder="e.g. UK-wide" className={`${input} mt-1`} data-testid="press-travels" /></label>
+        <label className="text-xs font-semibold text-gray-600 dark:text-gray-400">Booking contact (no email or phone)<input value={contact} maxLength={120} onChange={(e) => setContact(e.target.value)} placeholder="e.g. Management: Echo Chamber" className={`${input} mt-1`} data-testid="press-contact" /></label>
+      </div>
+      <label className="mt-2 block text-xs font-semibold text-gray-600 dark:text-gray-400">Played at (venues, festivals, separated by commas)<textarea value={venues} rows={2} onChange={(e) => setVenues(e.target.value)} placeholder="Jazz Café, Koko, Boiler Room" className={`${input} mt-1`} data-testid="press-venues" /></label>
+      <p className="mt-1 text-xs text-gray-500">Bookers message you on GRID, so your payment is held safely until the gig is done.</p>
+      <p className="mt-4 text-sm font-semibold">Press quotes &amp; highlights</p>
       <p className="mt-2 text-xs text-gray-500">Only add press you can link to. Promoters trust what they can check.</p>
       <div className="mt-3 space-y-2">
         {h.map((x, i) => (
