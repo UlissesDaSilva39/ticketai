@@ -117,6 +117,13 @@ export default function GuideAssistant({ guest = false }: { guest?: boolean }) {
     launcherRef.current?.focus();
   }, []);
 
+  // Other pages can open Remi (e.g. Settings → Help Center → "Ask Remi").
+  useEffect(() => {
+    const openIt = () => setOpen(true);
+    window.addEventListener("grid-open-guide", openIt);
+    return () => window.removeEventListener("grid-open-guide", openIt);
+  }, []);
+
   // Esc closes; focus the panel when it opens.
   useEffect(() => {
     if (!open) return;

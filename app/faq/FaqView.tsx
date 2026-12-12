@@ -41,6 +41,14 @@ export default function FaqView() {
   const [q, setQ] = useState("");
   const [open, setOpen] = useState<Set<string>>(new Set());
 
+  // A search passed in the link (/faq?q=refund), e.g. from Settings → Help Center.
+  useEffect(() => {
+    const q0 = new URLSearchParams(window.location.search).get("q");
+    if (!q0) return;
+    const t = setTimeout(() => setQ(q0.slice(0, 80)), 0);
+    return () => clearTimeout(t);
+  }, []);
+
   // Open (and scroll to) a question linked as /faq#question-id.
   useEffect(() => {
     let t: ReturnType<typeof setTimeout> | undefined;
